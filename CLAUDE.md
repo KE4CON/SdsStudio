@@ -161,6 +161,9 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   not re-sent on HA restart (relies on retained discovery messages).
 - Map (Phase 9): how the radio interprets `[Rectangle]` records / "Rectangles" location type;
   mouse drag/pan/zoom only checked via unit-tested math, not real pointer input.
+- Station server (Phase 14): hold/next on talkgroups in ID Search mode (GSI doesn't say which mode;
+  sends TGID with the index); the `CCHIT` target keyword; whether a serial ErrorReceived should force
+  a reconnect (it currently does). Volume/squelch are read-only — the v1.02 spec has no set command.
 - Rig link (Phase 15): Hamlib has no narrow-FM mode, so NFM tunes as FM with the rig's default
   passband.
 
@@ -179,7 +182,9 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   exists but pins a PREVIEW SkiaSharp (3.119.4-preview) beside Avalonia's own and adds ~15
   transitive packages. OSM tiles follow the OSM tile usage policy (identifying User-Agent, cache
   headers honored with a 7-day floor, ETag revalidation, no prefetch, attribution always drawn).
-- ASP.NET Core (Phase 14) is a shared-framework reference, not a NuGet package.
+- ASP.NET Core (Phase 14) is a shared-framework reference, not a NuGet package. DECIDED 2026-10-18:
+  used instead of IcomRigControl's hand-rolled TcpListener server for correct HTTP/WebSocket/TLS
+  and SIGTERM handling; cost: the Pi needs aspnetcore-runtime-10.0 or a self-contained build.
 
 ## What NOT to do
 - Do not implement features out of phase order without explicit instruction.

@@ -3,6 +3,7 @@
   <Project Path="SdsStudio.Core/SdsStudio.Core.csproj" />
   <Project Path="SdsStudio.Desktop/SdsStudio.Desktop.csproj" />
   <Project Path="SdsStudio.Protocol/SdsStudio.Protocol.csproj" />
+  <Project Path="SdsStudio.Server/SdsStudio.Server.csproj" />
   <Project Path="SdsStudio.Services/SdsStudio.Services.csproj" />
   <Project Path="SdsStudio.Tests/SdsStudio.Tests.csproj" />
 </Solution>

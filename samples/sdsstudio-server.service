@@ -1,0 +1,23 @@
+# systemd unit for the SDS Studio station server (Raspberry Pi / Linux).
+# Install: copy to /etc/systemd/system/, then
+#   sudo systemctl daemon-reload && sudo systemctl enable --now sdsstudio-server
+# Put the token in /etc/sdsstudio/token.env (owner root, mode 600) as one line:
+#   SDSSTUDIO_TOKEN=<the output of: sdsstudio-server --generate-token>
+[Unit]
+Description=SDS Studio station server (SDS100/SDS200 web remote)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sdsstudio
+# dialout: access to /dev/ttyACM* (USB serial scanners)
+SupplementaryGroups=dialout
+EnvironmentFile=/etc/sdsstudio/token.env
+ExecStart=/opt/sdsstudio/sdsstudio-server --config /etc/sdsstudio/station.json
+Restart=on-failure
+RestartSec=5
+StateDirectory=sdsstudio
+
+[Install]
+WantedBy=multi-user.target

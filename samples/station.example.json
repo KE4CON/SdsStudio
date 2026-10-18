@@ -1,0 +1,25 @@
+{
+  // SDS Studio station server config. Copy to /etc/sdsstudio/station.json (outside this repo)
+  // and edit. Do NOT put the access token in a file you commit — use SDSSTUDIO_TOKEN instead.
+  "port": 8536,
+  "bind": "0.0.0.0",
+  "https": false,
+  // Optional: where the hit database lives (default: the OS app-data folder).
+  // "activityDb": "/var/lib/sdsstudio/activity.db",
+  "scanners": [
+    {
+      "id": "sds200",
+      "name": "Shack SDS200",
+      "udp": "192.168.1.50",
+      "udpPort": 50536,
+      "pollIntervalMs": 250
+    },
+    {
+      "id": "sds100",
+      "name": "SDS100 on USB",
+      "serial": "/dev/ttyACM0",
+      "pollIntervalMs": 250,
+      "hitsCsv": "/var/lib/sdsstudio/sds100-hits.csv"
+    }
+  ]
+}
