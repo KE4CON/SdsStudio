@@ -67,6 +67,9 @@ public sealed record Ics205ImportOptions
 /// </summary>
 public static class Ics205
 {
+    /// <summary>System name used when the user doesn't name one — shared by the desktop window and <c>sds import-ics205</c>.</summary>
+    public const string DefaultSystemName = "ICS 205";
+
     public const string HZone = "Zone/Grp", HChannel = "Ch #", HFunction = "Function",
         HName = "Channel Name/Trunked Radio System Talkgroup", HAssignment = "Assignment",
         HRxFreq = "RX Freq N or W", HRxTone = "RX Tone/NAC", HTxFreq = "TX Freq N or W",

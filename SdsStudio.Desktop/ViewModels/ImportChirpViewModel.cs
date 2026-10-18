@@ -14,7 +14,7 @@ namespace SdsStudio.Desktop.ViewModels;
 /// </summary>
 public partial class ImportChirpViewModel : ViewModelBase
 {
-    public const string DefaultSystemName = "CHIRP Import";
+    public const string DefaultSystemName = ChirpCsvImporter.DefaultSystemName;
     public const string DefaultServiceType = "Ham";
 
     private readonly AppServices _app;

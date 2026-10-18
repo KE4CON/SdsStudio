@@ -11,7 +11,7 @@ namespace SdsStudio.Desktop.ViewModels;
 /// </summary>
 public partial class ImportIcs205ViewModel : ViewModelBase
 {
-    public const string DefaultSystemName = "ICS 205";
+    public const string DefaultSystemName = Ics205.DefaultSystemName;
 
     private readonly AppServices _app;
 

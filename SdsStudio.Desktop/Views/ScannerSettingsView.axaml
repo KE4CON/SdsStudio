@@ -210,7 +210,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                       <Button Content="{Binding AddText}" Command="{Binding AddCommand}" IsEnabled="{Binding CanAdd}"
                               IsVisible="{Binding CanAddOrRemove}"
-                              ToolTip.Tip="Add a new row (greyed out when the limit is reached)." />
+                              ToolTip.Tip="Add a new row (grayed out when the limit is reached)." />
                       <TextBlock Classes="label" Text="{Binding CountText}" Margin="6,0,0,6" />
                     </StackPanel>
                   </StackPanel>

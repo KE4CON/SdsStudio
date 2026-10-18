@@ -16,7 +16,7 @@
     "Troubleshooting"
   ],
   "blocks": [
-    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Connect the SDS200 on the **Live** tab over the network. Click the **Audio** panel under **Recent hits**, check **SDS200 address**, and click **Listen: OFF** so it reads **Listening: ON**. Use the **Volume** slider and **Mute** as you like. To save each transmission as a sound file, click **Record each transmission: OFF** to turn it ON. A **▶ Play** button then appears on each recorded hit. To turn recordings into text, switch **Transcription** ON on the **Preferences** tab and choose a Whisper model file."}},
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Connect the SDS200 on the **Live** tab over the network. Click the **Audio** panel under **Recent hits**, check **SDS200 address**, and click **Listen: OFF** so it reads **Listen: ON**. Use the **Volume** slider and **Mute** as you like. To save each transmission as a sound file, click **Record each transmission: OFF** to turn it ON. A **▶ Play** button then appears on each recorded hit. To turn recordings into text, switch **Transcription** ON on the **Preferences** tab and choose a Whisper model file."}},
 
     {"h1": "What Network Audio Is"},
     {"p": "The SDS200 can send what it is receiving over your home network, as a live audio stream. SDS Studio plays that stream on your computer, so you can listen from another room. The scanner uses a standard way of streaming called **RTSP** (Real Time Streaming Protocol) on network port 554, carrying telephone-quality sound."},
@@ -37,8 +37,8 @@
       "widths": [2.4, 4.1],
       "rows": [
         ["**SDS200 address**", "The scanner's network address, for example `192.168.1.50`. Filled in from the connection bar when you connect over the network."],
-        ["**Listen: OFF** / **Listening: ON**", "Starts or stops the audio stream."],
-        ["**Mute: OFF** / **Muted**", "Silences your speakers. Recording, if on, keeps going."],
+        ["**Listen: OFF** / **Listen: ON**", "Starts or stops the audio stream."],
+        ["**Mute: OFF** / **Mute: ON**", "Silences your speakers. Recording, if on, keeps going."],
         ["**Volume**", "Your computer's playback volume, 0–200% (100% = as sent). The scanner's own volume knob is separate."],
         ["**Record each transmission: OFF / ON**", "While listening, saves each transmission as its own sound file."],
         ["**Recordings folder:**", "Where the files go. Change it on the **Preferences** tab."],
@@ -51,9 +51,9 @@
     {"steps": [
       "On the **Live** tab, connect to the SDS200 over **Network (SDS200)** (Chapter 9). Listening also works without connecting first, as long as **SDS200 address** is filled in.",
       "Click the **Audio** panel tab under **Recent hits**.",
-      "Click **Listen: OFF**. It changes to **Listening: ON** and the status goes from **Connecting to the scanner's audio…** to **Listening**.",
+      "Click **Listen: OFF**. It changes to **Listen: ON** and the status goes from **Connecting to the scanner's audio…** to **Listening**.",
       "You hear the scanner. While nothing is being received, the scanner sends silence — that is normal.",
-      "To stop, click **Listening: ON** again."
+      "To stop, click **Listen: ON** again."
     ]},
     {"p": "If the stream drops, SDS Studio waits and tries again by itself, starting with a short pause and waiting longer (up to a minute) each time. The status shows **Audio lost — trying again…** meanwhile."},
 
@@ -78,7 +78,7 @@
       "Set the **Volume** slider to a comfortable level, for example 120%.",
       "Click **Record each transmission: OFF** so it reads **ON**. From now on, each transmission gets a **▶ Play** button in **Recent hits**.",
       "Later, on the **Activity** tab, type `Fire` in the search box to see only the fire calls, click one, and press **▶ Play**.",
-      "When you are done, click **Listening: ON** to stop, then **Disconnect**."
+      "When you are done, click **Listen: ON** to stop, then **Disconnect**."
     ]},
     {"callout": {"kind": "tip", "label": "One listener at a time.", "text": "If someone else in the house is already listening to the SDS200 with another program, SDS Studio will keep trying and show **Audio lost — trying again…** until that program stops. Close the other program rather than waiting."}},
 
@@ -124,7 +124,7 @@
       "**Connecting to the scanner's audio… never changes to Listening.** — Another program is probably listening. Close it, wait about a minute, and try again. Check the address.",
       "**Listening, but silence.** — Normal while nothing is received. Check **Mute** and the **Volume** slider, and your computer's own volume.",
       "**Speaker problem: … in the status.** — The computer could not play sound. Mac: install SoX. Linux: install `alsa-utils`. Check your sound output device.",
-      "**No ▶ Play buttons appear.** — Recording needs both **Listening: ON** and **Connect**. Check **Record each transmission: ON**.",
+      "**No ▶ Play buttons appear.** — Recording needs both **Listen: ON** and **Connect**. Check **Record each transmission: ON**.",
       "**The recording is gone (deleted by the size/age limit?).** — Old files were removed by **Maximum size** or **Keep for** on Preferences. Raise them.",
       "**Transcription is on but no Whisper model file is chosen.** — Choose the model file on Preferences, or turn transcription off.",
       "**No transcripts appear.** — Save Preferences, then stop and start listening. Transcripts arrive a few seconds after each recording."

@@ -121,7 +121,7 @@
                     <TextBlock Classes="label" Text="Trigger" />
                     <ComboBox ItemsSource="{Binding $parent[UserControl].((vm:AlertsViewModel)DataContext).TriggerNames}"
                               SelectedIndex="{Binding TriggerIndex}" HorizontalAlignment="Stretch" />
-                    <TextBlock Classes="help" Text="&quot;Starts talking&quot; alerts fastest. &quot;Stop talking&quot; waits for the end of the transmission, so it knows how long it lasted and who was talking." />
+                    <TextBlock Classes="help" Text="&quot;When someone starts talking&quot; alerts fastest. &quot;When they stop talking&quot; waits for the end of the transmission, so it knows how long it lasted and who was talking." />
 
                     <TextBlock Classes="label" Text="Minimum length (seconds)" />
                     <NumericUpDown Value="{Binding MinimumDurationSeconds}" Minimum="0" Maximum="3600" Increment="1" FormatString="0.#"

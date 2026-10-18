@@ -94,7 +94,7 @@
         ["Audio never starts", "Close any other listener, wait about a minute, and try again. Check **SDS200 address**."],
         ["Silence while listening", "Normal while nothing is received. Check **Mute**, **Volume**, and the computer's volume."],
         ["**Speaker problem:** in the status", "Mac: install SoX. Linux: install `alsa-utils`."],
-        ["No **▶ Play** buttons", "Recording needs **Listening: ON**, **Record each transmission: ON**, and **Connect**."],
+        ["No **▶ Play** buttons", "Recording needs **Listen: ON**, **Record each transmission: ON**, and **Connect**."],
         ["Recordings disappear", "**Maximum size** or **Keep for** on Preferences removed old ones."],
         ["No transcripts", "Choose a Whisper model file, **Save** Preferences, then restart listening."]
       ]

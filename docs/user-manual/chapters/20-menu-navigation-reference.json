@@ -94,7 +94,7 @@
         ["**Control**", "**Act on:** **Channel** / **Department** / **System**; **Hold …** / **Release …**, **Avoid (temporary)**, **Resume scan**, **◀ Previous**, **Next ▶**; **Yes, avoid it** / **Cancel**", "9"],
         ["**Scanner keys**", "**Menu**, **Func**, **Avoid key**, **Replay**, **◀ Knob**, **Knob push**, **Knob ▶**", "9"],
         ["**Recent hits**", "**Clear list**; per row **▶ Play**, **Tune rig**", "9, 10, 11"],
-        ["Panel **Audio**", "**SDS200 address**, **Listen: OFF** / **Listening: ON**, **Mute: OFF** / **Muted**, **Volume**, **Record each transmission: ON/OFF**, **Recordings folder:**", "10"],
+        ["Panel **Audio**", "**SDS200 address**, **Listen: OFF** / **Listen: ON**, **Mute: OFF** / **Mute: ON**, **Volume**, **Record each transmission: ON/OFF**, **Recordings folder:**", "10"],
         ["Panel **Rig link**", "**rigctld computer**, **Port**, **Rig link: ON/OFF**, **Follow scanner: ON/OFF**, **Tune rig to scanner now**, **Last result**", "11"],
         ["Panel **Waterfall**", "**Enter waterfall mode**, **Start waterfall** / **Stop waterfall**, **Read band edges**, **Clear**, line count", "11"],
         ["Panel **Site analysis**", "**Mode**, **Site index**, **Use current site**, **Start**, **Pause** / **Resume**, **Clear**", "11"]

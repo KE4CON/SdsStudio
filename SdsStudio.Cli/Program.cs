@@ -18,7 +18,7 @@ return await Cli.RunAsync(args);
 
 static class Cli
 {
-    const string Usage = """
+    const string Usage = $"""
         sds — SDS100 / SDS200 programming and control
 
         SD card / favorites lists
@@ -36,8 +36,8 @@ static class Cli
                                                        Search the card's HomePatrol database (read-only)
 
         Import / export
-          sds import-chirp  <in.csv> <file.hpd> [--system "Ham Radio"] [--dept "Repeaters"]
-          sds import-ics205 <in.csv> <file.hpd> [--system "Incident"]
+          sds import-chirp  <in.csv> <file.hpd> [--system "{ChirpCsvImporter.DefaultSystemName}"] [--dept "Repeaters"]
+          sds import-ics205 <in.csv> <file.hpd> [--system "{Ics205.DefaultSystemName}"]
           sds export-ics205 <file.hpd> <out.csv | out.html> [--incident "Name"]
 
         Live control (serial: --serial /dev/ttyACM0 | COM3; network SDS200: --udp 192.168.1.50 [--udp-port 50536])
@@ -45,7 +45,8 @@ static class Cli
           sds status   <conn>                          Model, firmware and what it's doing now
           sds monitor  <conn> [--log hits.csv]         Live display; every hit saved to the activity database,
                                                        alerts/Home Assistant per your saved settings (Ctrl+C to stop)
-          sds key      <conn> <Key> [press|long|hold]  Press a key, e.g. Avoid, KnobPush, D5
+          sds key      <conn> <Key> [press|long|hold|release]
+                                                       Press a key, e.g. Avoid, KnobPush, D5
           sds hold     <conn> <SYS|DEPT|CFREQ|TGID> <index>
           sds scan     <conn>                          Resume scanning
           sds raw      <conn> "<command>"              Send any command, e.g. "GLT,FL"
@@ -71,8 +72,8 @@ static class Cli
                 "new-list" => NewList(Arg(args, 1), Arg(args, 2)),
                 "profile" => Profile(Arg(args, 1)),
                 "db" => Database(args),
-                "import-chirp" => ImportChirp(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? "Ham Radio", Option(args, "--dept")),
-                "import-ics205" => ImportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? "Incident"),
+                "import-chirp" => ImportChirp(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? ChirpCsvImporter.DefaultSystemName, Option(args, "--dept")),
+                "import-ics205" => ImportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? Ics205.DefaultSystemName),
                 "export-ics205" => ExportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--incident") ?? ""),
                 "report" => await Report(int.TryParse(Option(args, "--days"), out var d) ? d : 7),
                 "check-update" => await CheckUpdate(),

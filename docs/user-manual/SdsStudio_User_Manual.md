@@ -672,8 +672,8 @@ A trunked system type the SDS100/SDS200 cannot follow is still listed, with **�
 | **2. Date / time prepared** and **Time** | Filled in with today's date and the current time; change if needed. |
 | **3. Operational period from**, **Time from** | When the plan starts, for example `07:00`. |
 | **Operational period to**, **Time to** | When it ends, for example `19:00`. |
-| **6. Prepared by (name)** | Your name and call sign, for example `Jim Smith, KE4CON`. |
 | **5. Special instructions** | Any notes for the form (several lines allowed). |
+| **6. Prepared by (name)** | Your name and call sign, for example `Jim Smith, KE4CON`. |
 
 The numbers match the box numbers on the paper ICS 205 form, which is why **6** comes before **5** in the window.
 
@@ -1223,7 +1223,7 @@ Saving some settings on the **Alerts** or **Preferences** tabs restarts the live
 
 *Hear an SDS200 through your computer's speakers over the network, save each transmission as a sound file, and turn recordings into text on your own computer.*
 
-> **In a nutshell** — Connect the SDS200 on the **Live** tab over the network. Click the **Audio** panel under **Recent hits**, check **SDS200 address**, and click **Listen: OFF** so it reads **Listening: ON**. Use the **Volume** slider and **Mute** as you like. To save each transmission as a sound file, click **Record each transmission: OFF** to turn it ON. A **▶ Play** button then appears on each recorded hit. To turn recordings into text, switch **Transcription** ON on the **Preferences** tab and choose a Whisper model file.
+> **In a nutshell** — Connect the SDS200 on the **Live** tab over the network. Click the **Audio** panel under **Recent hits**, check **SDS200 address**, and click **Listen: OFF** so it reads **Listen: ON**. Use the **Volume** slider and **Mute** as you like. To save each transmission as a sound file, click **Record each transmission: OFF** to turn it ON. A **▶ Play** button then appears on each recorded hit. To turn recordings into text, switch **Transcription** ON on the **Preferences** tab and choose a Whisper model file.
 
 
 ## What Network Audio Is
@@ -1250,8 +1250,8 @@ The **SDS100 has no network port**, so this panel is for the SDS200 only. If you
 | Control | What it does |
 | --- | --- |
 | **SDS200 address** | The scanner's network address, for example `192.168.1.50`. Filled in from the connection bar when you connect over the network. |
-| **Listen: OFF** / **Listening: ON** | Starts or stops the audio stream. |
-| **Mute: OFF** / **Muted** | Silences your speakers. Recording, if on, keeps going. |
+| **Listen: OFF** / **Listen: ON** | Starts or stops the audio stream. |
+| **Mute: OFF** / **Mute: ON** | Silences your speakers. Recording, if on, keeps going. |
 | **Volume** | Your computer's playback volume, 0–200% (100% = as sent). The scanner's own volume knob is separate. |
 | **Record each transmission: OFF / ON** | While listening, saves each transmission as its own sound file. |
 | **Recordings folder:** | Where the files go. Change it on the **Preferences** tab. |
@@ -1264,9 +1264,9 @@ SDS Studio remembers the address, volume, mute and recording choice for next tim
 
 1. On the **Live** tab, connect to the SDS200 over **Network (SDS200)** (Chapter 9). Listening also works without connecting first, as long as **SDS200 address** is filled in.
 2. Click the **Audio** panel tab under **Recent hits**.
-3. Click **Listen: OFF**. It changes to **Listening: ON** and the status goes from **Connecting to the scanner's audio…** to **Listening**.
+3. Click **Listen: OFF**. It changes to **Listen: ON** and the status goes from **Connecting to the scanner's audio…** to **Listening**.
 4. You hear the scanner. While nothing is being received, the scanner sends silence — that is normal.
-5. To stop, click **Listening: ON** again.
+5. To stop, click **Listen: ON** again.
 
 If the stream drops, SDS Studio waits and tries again by itself, starting with a short pause and waiting longer (up to a minute) each time. The status shows **Audio lost — trying again…** meanwhile.
 
@@ -1296,7 +1296,7 @@ The SDS200 is in your radio room at `192.168.1.60` (use your scanner's real addr
 5. Set the **Volume** slider to a comfortable level, for example 120%.
 6. Click **Record each transmission: OFF** so it reads **ON**. From now on, each transmission gets a **▶ Play** button in **Recent hits**.
 7. Later, on the **Activity** tab, type `Fire` in the search box to see only the fire calls, click one, and press **▶ Play**.
-8. When you are done, click **Listening: ON** to stop, then **Disconnect**.
+8. When you are done, click **Listen: ON** to stop, then **Disconnect**.
 
 > **One listener at a time.** — If someone else in the house is already listening to the SDS200 with another program, SDS Studio will keep trying and show **Audio lost — trying again…** until that program stops. Close the other program rather than waiting.
 
@@ -1353,7 +1353,7 @@ Transcripts appear in italics under the channel name in **Recent hits**, in the 
 - **Connecting to the scanner's audio… never changes to Listening.** — Another program is probably listening. Close it, wait about a minute, and try again. Check the address.
 - **Listening, but silence.** — Normal while nothing is received. Check **Mute** and the **Volume** slider, and your computer's own volume.
 - **Speaker problem: … in the status.** — The computer could not play sound. Mac: install SoX. Linux: install `alsa-utils`. Check your sound output device.
-- **No ▶ Play buttons appear.** — Recording needs both **Listening: ON** and **Connect**. Check **Record each transmission: ON**.
+- **No ▶ Play buttons appear.** — Recording needs both **Listen: ON** and **Connect**. Check **Record each transmission: ON**.
 - **The recording is gone (deleted by the size/age limit?).** — Old files were removed by **Maximum size** or **Keep for** on Preferences. Raise them.
 - **Transcription is on but no Whisper model file is chosen.** — Choose the model file on Preferences, or turn transcription off.
 - **No transcripts appear.** — Save Preferences, then stop and start listening. Transcripts arrive a few seconds after each recording.
@@ -1538,7 +1538,7 @@ The controls along the top apply to all three inner tabs.
 | **Show** | **Today**, **Last 7 days**, **Last 30 days**, or **Custom range**. |
 | **From** / **To** | Appear with **Custom range**: pick the first and last day. The **To** day is included. |
 | **System** | **All systems**, or one system you have heard. |
-| Search box | Shows **Search channel, talkgroup, frequency, transcript…** when empty. Finds hits whose system, department, channel, frequency, talkgroup ID, service type, favorites list or transcript contains what you type. |
+| Search box | Shows **Search channel, talkgroup, frequency, transcript…** when empty. Finds hits whose system, department, channel, frequency, talkgroup ID, service type, favorites list, transcript, unit ID or unit name contains what you type. |
 | **Refresh** | Reads the database again. It also refreshes by itself a couple of seconds after each new hit. |
 
 
@@ -1581,7 +1581,7 @@ Click a hit to see it on the right. Until you do, the panel says **Pick a hit on
 | The fire call you heard around 2 PM yesterday | **Show**: **Custom range**, **From** and **To** both yesterday. Type `Fire`. Page with **Older ▶** to the afternoon. |
 | Everything on one system today | **Show**: **Today**. Pick the system in **System**. |
 | A call where someone said “Oak Street” | Turn on transcription first (Chapter 10). Then type `Oak Street` in the search box — transcripts are searched too. |
-| How often a particular radio talks | Open **Unit names** and find its unit ID: **Hits**, **Airtime** and **Last heard** are on its row. (The search box does not search unit IDs.) |
+| How often a particular radio talks | Open **Unit names** and find its unit ID: **Hits**, **Airtime** and **Last heard** are on its row. To list its calls, type its unit ID or its name in the search box. |
 
 
 ## Reports
@@ -2022,11 +2022,11 @@ In the rest of this chapter, Windows users type `& "C:\Program Files\SDS Studio\
 
 | Command | What it does | Example |
 | --- | --- | --- |
-| `import-chirp` | Imports a CHIRP CSV into a list file. `--system` names the system (**Ham Radio** if left out); `--dept` the department (the file's name if left out). | `sds import-chirp radio.csv f_000001.hpd --system "Ham Radio" --dept "Repeaters"` |
-| `import-ics205` | Imports an ICS 205 CSV. `--system` names the system (**Incident** if left out). | `sds import-ics205 plan.csv f_000001.hpd --system "River Flood"` |
+| `import-chirp` | Imports a CHIRP CSV into a list file. `--system` names the system (**CHIRP Import** if left out); `--dept` the department (the file's name if left out). | `sds import-chirp radio.csv f_000001.hpd --system "Ham Radio" --dept "Repeaters"` |
+| `import-ics205` | Imports an ICS 205 CSV. `--system` names the system (**ICS 205** if left out). | `sds import-ics205 plan.csv f_000001.hpd --system "River Flood"` |
 | `export-ics205` | Writes an ICS 205 plan. A name ending in `.html` makes the printable form (with today's date and `--incident` as the incident name); anything else makes a CSV. | `sds export-ics205 f_000001.hpd plan.html --incident "Fox River Flood"` |
 
-Each import prints every skipped row, warning and note, then a one-line summary. Note that the default system names differ from the desktop windows (**CHIRP Import** and **ICS 205** there).
+Each import prints every skipped row, warning and note, then a one-line summary. The default system names are the same as in the desktop import windows.
 
 
 ## Live Control Commands
@@ -2337,7 +2337,7 @@ Each scanner in the settings file has an `id`, a `name`, and either `serial` (fo
 | Audio never starts | Close any other listener, wait about a minute, and try again. Check **SDS200 address**. |
 | Silence while listening | Normal while nothing is received. Check **Mute**, **Volume**, and the computer's volume. |
 | **Speaker problem:** in the status | Mac: install SoX. Linux: install `alsa-utils`. |
-| No **▶ Play** buttons | Recording needs **Listening: ON**, **Record each transmission: ON**, and **Connect**. |
+| No **▶ Play** buttons | Recording needs **Listen: ON**, **Record each transmission: ON**, and **Connect**. |
 | Recordings disappear | **Maximum size** or **Keep for** on Preferences removed old ones. |
 | No transcripts | Choose a Whisper model file, **Save** Preferences, then restart listening. |
 
@@ -2665,7 +2665,7 @@ Click once on the map so it has the keyboard focus, then:
 | **Control** | **Act on:** **Channel** / **Department** / **System**; **Hold …** / **Release …**, **Avoid (temporary)**, **Resume scan**, **◀ Previous**, **Next ▶**; **Yes, avoid it** / **Cancel** | 9 |
 | **Scanner keys** | **Menu**, **Func**, **Avoid key**, **Replay**, **◀ Knob**, **Knob push**, **Knob ▶** | 9 |
 | **Recent hits** | **Clear list**; per row **▶ Play**, **Tune rig** | 9, 10, 11 |
-| Panel **Audio** | **SDS200 address**, **Listen: OFF** / **Listening: ON**, **Mute: OFF** / **Muted**, **Volume**, **Record each transmission: ON/OFF**, **Recordings folder:** | 10 |
+| Panel **Audio** | **SDS200 address**, **Listen: OFF** / **Listen: ON**, **Mute: OFF** / **Mute: ON**, **Volume**, **Record each transmission: ON/OFF**, **Recordings folder:** | 10 |
 | Panel **Rig link** | **rigctld computer**, **Port**, **Rig link: ON/OFF**, **Follow scanner: ON/OFF**, **Tune rig to scanner now**, **Last result** | 11 |
 | Panel **Waterfall** | **Enter waterfall mode**, **Start waterfall** / **Stop waterfall**, **Read band edges**, **Clear**, line count | 11 |
 | Panel **Site analysis** | **Mode**, **Site index**, **Use current site**, **Start**, **Pause** / **Resume**, **Clear** | 11 |

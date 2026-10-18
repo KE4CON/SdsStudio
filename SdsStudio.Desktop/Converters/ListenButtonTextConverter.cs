@@ -13,7 +13,7 @@ public static class ListenButtonTextConverter
 public class ListenButtonTextConverterInstance : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is true ? "Listening: ON" : "Listen: OFF";
+        value is true ? "Listen: ON" : "Listen: OFF";
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();

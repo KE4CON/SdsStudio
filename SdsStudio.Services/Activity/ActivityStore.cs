@@ -500,7 +500,10 @@ public sealed class ActivityStore : IHitSink, IDisposable
         {
             And("(system LIKE $text ESCAPE '\\' OR department LIKE $text ESCAPE '\\' OR channel LIKE $text ESCAPE '\\' " +
                 "OR frequency LIKE $text ESCAPE '\\' OR tgid LIKE $text ESCAPE '\\' OR service_type LIKE $text ESCAPE '\\' " +
-                "OR favorites_list LIKE $text ESCAPE '\\' OR transcript LIKE $text ESCAPE '\\')");
+                "OR favorites_list LIKE $text ESCAPE '\\' OR transcript LIKE $text ESCAPE '\\' " +
+                "OR CAST(unit_id AS TEXT) LIKE $text ESCAPE '\\' " +
+                "OR EXISTS (SELECT 1 FROM unit_names n WHERE n.system = hits.system AND n.unit_id = hits.unit_id " +
+                "AND n.name LIKE $text ESCAPE '\\'))");
             extra.Add(("$text", "%" + EscapeLike(query.Text.Trim()) + "%"));
         }
         if (!string.IsNullOrEmpty(query.ScannerId)) { And("scanner_id = $scanner"); extra.Add(("$scanner", query.ScannerId)); }

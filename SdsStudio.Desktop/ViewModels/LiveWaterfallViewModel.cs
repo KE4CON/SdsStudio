@@ -60,7 +60,7 @@ public partial class LiveWaterfallViewModel : ViewModelBase
     [ObservableProperty] public partial string LowerLabel { get; set; } = "";
     [ObservableProperty] public partial string CenterLabel { get; set; } = "";
     [ObservableProperty] public partial string UpperLabel { get; set; } = "";
-    [ObservableProperty] public partial string StatusText { get; set; } = "Press \"Enter waterfall mode\", then \"Start\".";
+    [ObservableProperty] public partial string StatusText { get; set; } = "Press \"Enter waterfall mode\", then \"Start waterfall\".";
     [ObservableProperty] public partial int LinesReceived { get; set; }
 
     internal void Attach(ScannerClient client) => client.WaterfallFftPushed += OnFft;
