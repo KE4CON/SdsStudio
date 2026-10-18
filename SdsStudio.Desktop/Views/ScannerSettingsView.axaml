@@ -1,7 +1,225 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+             xmlns:conv="using:SdsStudio.Desktop.Converters"
+             xmlns:val="using:SdsStudio.Core.Validation"
              x:Class="SdsStudio.Desktop.Views.ScannerSettingsView"
              x:DataType="vm:ScannerSettingsViewModel">
-  <TextBlock Text="Scanner settings (Phase 8) — coming soon." Margin="12" />
+
+  <UserControl.Styles>
+    <!-- On/Off toggles: the full three-selector set (house rule; Avalonia 12 CheckBox bug). -->
+    <Style Selector="ToggleButton.onoff:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton.onoff:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D7E3F0" />
+    </Style>
+    <Style Selector="ToggleButton.onoff:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <!-- A field whose value the validator rejects gets a red outline. -->
+    <Style Selector="TextBox.error, ComboBox.error">
+      <Setter Property="BorderBrush" Value="#C62828" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.model">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="#B5651D" />
+    </Style>
+    <Style Selector="Border.caution">
+      <Setter Property="Background" Value="#33FFA000" />
+      <Setter Property="BorderBrush" Value="#99E09000" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="Margin" Value="0,4,0,6" />
+    </Style>
+    <Style Selector="TextBlock.note">
+      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.Resources>
+
+    <!-- One setting in a form: label (+ model note) on the left, its editor on the right. -->
+    <DataTemplate x:Key="FormField" x:DataType="vm:SettingFieldViewModel">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Margin="0,2,16,2" ToolTip.Tip="{Binding TipText}">
+        <StackPanel Width="{Binding LabelWidth}" VerticalAlignment="Center" Margin="0,0,8,0">
+          <TextBlock Classes="label" Text="{Binding Label}" TextWrapping="Wrap" />
+          <TextBlock Classes="model" Text="{Binding ModelNote}" IsVisible="{Binding HasModelNote}" />
+        </StackPanel>
+        <Panel Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center">
+          <ComboBox IsVisible="{Binding IsChoice}" ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}"
+                    MinWidth="170" Classes.error="{Binding HasError}" />
+          <ToggleButton Classes="onoff" IsVisible="{Binding IsToggle}" IsChecked="{Binding IsOn}" MinWidth="64"
+                        Content="{Binding IsOn, Converter={x:Static conv:SettingFieldToggleTextConverter.Instance}}" />
+          <TextBox IsVisible="{Binding IsEditableText}" Text="{Binding Text}" Width="170"
+                   PlaceholderText="{Binding Placeholder}" Classes.error="{Binding HasError}" />
+          <TextBlock IsVisible="{Binding IsReadOnly}" Text="{Binding Text}" VerticalAlignment="Center" />
+        </Panel>
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Error}" IsVisible="{Binding HasError}"
+                   Foreground="#C62828" FontSize="11" TextWrapping="Wrap" />
+      </Grid>
+    </DataTemplate>
+
+    <!-- One setting as a table cell (no label: the column header names it). -->
+    <DataTemplate x:Key="CellField" x:DataType="vm:SettingFieldViewModel">
+      <Panel Width="{Binding Width}" Margin="0,0,0,4" ToolTip.Tip="{Binding TipText}">
+        <ComboBox IsVisible="{Binding IsChoice}" ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}"
+                  HorizontalAlignment="Stretch" Margin="0,0,4,0" Padding="8,0,0,0" Classes.error="{Binding HasError}" />
+        <ToggleButton Classes="onoff" IsVisible="{Binding IsToggle}" IsChecked="{Binding IsOn}" HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Center" Margin="0,0,4,0"
+                      Content="{Binding IsOn, Converter={x:Static conv:SettingCellToggleTextConverter.Instance}}" />
+        <TextBox IsVisible="{Binding IsEditableText}" Text="{Binding Text}" Margin="0,0,4,0"
+                 PlaceholderText="{Binding Placeholder}" Classes.error="{Binding HasError}" />
+        <TextBlock IsVisible="{Binding IsReadOnly}" Text="{Binding Text}" VerticalAlignment="Center" Margin="2,0,4,0"
+                   TextTrimming="CharacterEllipsis" Opacity="0.85" />
+      </Panel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <DockPanel>
+
+    <!-- Toolbar -->
+    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+      <Button Content="Save to card" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" Classes="accent"
+              ToolTip.Tip="Write profile.cfg / discvery.cfg to the card. The old copies are backed up to SdsStudio_backups first, and app_data.cfg is deleted so the scanner rebuilds it." />
+      <Button Content="Revert" Command="{Binding RevertCommand}" IsEnabled="{Binding HasProfile}"
+              ToolTip.Tip="Throw away unsaved changes and reload the settings from the card." />
+      <TextBlock Classes="label" Text="Scanner model:" Margin="12,0,4,6" />
+      <TextBlock Text="{Binding ModelText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,0,6"
+                 ToolTip.Tip="Read from the card (profile.cfg ProductName, then scanner.inf). Settings that only one model has are shown only for that model." />
+      <TextBlock Text="{Binding CardPath}" Classes="label" Margin="12,0,0,6" />
+    </WrapPanel>
+
+    <!-- Status + validation (same look as the Program tab) -->
+    <StackPanel DockPanel.Dock="Bottom">
+      <ListBox ItemsSource="{Binding Issues}" MaxHeight="140" IsVisible="{Binding Issues.Count}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="val:ValidationIssue">
+            <TextBlock Text="{Binding}" FontFamily="monospace" FontSize="12" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock Text="{Binding Status}" Margin="0,6,0,0" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Panel>
+      <!-- No card / no profile.cfg -->
+      <TextBlock Text="{Binding Message}" IsVisible="{Binding !HasProfile}" Margin="12" TextWrapping="Wrap" FontSize="15" />
+
+      <Grid ColumnDefinitions="190,6,*" IsVisible="{Binding HasProfile}">
+
+        <!-- Section list -->
+        <DockPanel Grid.Column="0">
+          <TextBlock DockPanel.Dock="Top" Classes="h" Text="Settings" />
+          <ListBox ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SettingsSectionViewModel">
+                <TextBlock Text="{Binding Title}" ToolTip.Tip="{Binding Description}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+
+        <GridSplitter Grid.Column="1" />
+
+        <!-- Selected section -->
+        <ScrollViewer Grid.Column="2" Padding="8,0,8,0" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel DataContext="{Binding SelectedSection}" x:DataType="vm:SettingsSectionViewModel">
+            <TextBlock Classes="title" Text="{Binding Title}" Margin="0,4,0,2" />
+            <TextBlock Classes="note" Text="{Binding Description}" />
+            <Border Classes="caution" IsVisible="{Binding HasCaution}">
+              <TextBlock Text="{Binding Caution, StringFormat='ⓘ {0}'}" TextWrapping="Wrap" />
+            </Border>
+            <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding HasEmptyText}" TextWrapping="Wrap" Margin="0,6" />
+
+            <!-- Form groups -->
+            <ItemsControl ItemsSource="{Binding Groups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SettingsGroupViewModel">
+                  <StackPanel Margin="0,0,0,8">
+                    <TextBlock Classes="h" Text="{Binding Header}" />
+                    <Border Classes="caution" IsVisible="{Binding HasNote}">
+                      <TextBlock Text="{Binding Note, StringFormat='ⓘ {0}'}" TextWrapping="Wrap" />
+                    </Border>
+                    <!-- One column: a plain stack (each row sizes to its own content, e.g. an error line). -->
+                    <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FormField}"
+                                  IsVisible="{Binding IsSingleColumn}" />
+                    <!-- Several columns (service types, bands, frequency slots): evenly spaced grid. -->
+                    <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FormField}"
+                                  IsVisible="{Binding !IsSingleColumn}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <UniformGrid Columns="{Binding Columns}" x:DataType="vm:SettingsGroupViewModel" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Tables -->
+            <ItemsControl ItemsSource="{Binding Tables}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SettingsTableViewModel">
+                  <StackPanel Margin="0,0,0,12">
+                    <TextBlock Classes="h" Text="{Binding Header}" />
+                    <Border Classes="caution" IsVisible="{Binding HasNote}">
+                      <TextBlock Text="{Binding Note, StringFormat='ⓘ {0}'}" TextWrapping="Wrap" />
+                    </Border>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" AllowAutoHide="False">
+                      <StackPanel>
+                        <ItemsControl ItemsSource="{Binding ColumnHeaders}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SettingsColumn">
+                              <TextBlock Text="{Binding Label}" Width="{Binding Width}" ToolTip.Tip="{Binding Tooltip}"
+                                         FontWeight="SemiBold" FontSize="12" Margin="0,0,0,4" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SettingsRowViewModel">
+                              <StackPanel Orientation="Horizontal">
+                                <ItemsControl ItemsSource="{Binding Cells}" ItemTemplate="{StaticResource CellField}">
+                                  <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                  </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                                <Button Content="Remove" Command="{Binding Table.RemoveCommand}" CommandParameter="{Binding}"
+                                        IsVisible="{Binding Table.CanRemove}" Margin="4,0,0,4"
+                                        ToolTip.Tip="Delete this row from the file (takes effect when you save)." />
+                              </StackPanel>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </ScrollViewer>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                      <Button Content="{Binding AddText}" Command="{Binding AddCommand}" IsEnabled="{Binding CanAdd}"
+                              IsVisible="{Binding CanAddOrRemove}"
+                              ToolTip.Tip="Add a new row (greyed out when the limit is reached)." />
+                      <TextBlock Classes="label" Text="{Binding CountText}" Margin="6,0,0,6" />
+                    </StackPanel>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Panel>
+  </DockPanel>
 </UserControl>
