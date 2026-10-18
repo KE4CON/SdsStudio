@@ -128,6 +128,8 @@ public partial class DatabaseViewModel : ViewModelBase
         switch (e.PropertyName)
         {
             case nameof(AppServices.Card):
+                _zipTable = null;
+                _zipTableLoaded = false;
                 LoadTask = LoadCatalogAsync(_app.Card);
                 break;
             case nameof(AppServices.CurrentList) or nameof(AppServices.CurrentEntry):
@@ -249,6 +251,52 @@ public partial class DatabaseViewModel : ViewModelBase
             LocationSource = "Filled in from the scanner's saved location (profile.cfg).";
             UseScannerLocation();
         }
+    }
+
+    /// <summary>The ZIP / postal code typed into the Location search.</summary>
+    [ObservableProperty] public partial string ZipCode { get; set; } = "";
+
+    private ZipTable? _zipTable;
+    private bool _zipTableLoaded;
+
+    /// <summary>
+    /// Fills latitude/longitude from the scanner's own ZIP table on the open card (the table the radio
+    /// itself uses when you enter a ZIP code) and narrows "Search in" to the code's state.
+    /// </summary>
+    [RelayCommand]
+    private void UseZipCode()
+    {
+        if (_app.Card is not { } card)
+        {
+            Status = "Open an SD card first — the ZIP table comes from the card.";
+            return;
+        }
+        if (!_zipTableLoaded)
+        {
+            _zipTableLoaded = true;
+            try { _zipTable = card.LoadZipTable(); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                Status = $"Couldn't read the card's ZIP table: {ex.Message}";
+                return;
+            }
+        }
+        if (_zipTable is null)
+        {
+            Status = "This card has no ZIP table (BCDx36HP/firmware/ZipTable_….dat). Type a latitude and longitude instead.";
+            return;
+        }
+        if (_zipTable.Find(ZipCode) is not { } entry)
+        {
+            Status = $"'{ZipCode.Trim()}' isn't in the scanner's ZIP table. Check the code, or type a latitude and longitude.";
+            return;
+        }
+        Latitude = entry.Location.Latitude.ToString("0.000000", CultureInfo.InvariantCulture);
+        Longitude = entry.Location.Longitude.ToString("0.000000", CultureInfo.InvariantCulture);
+        if (_catalog?.FindState(entry.StateCode) is { } state && StateFilters.FirstOrDefault(f => f.Id == state.Id) is { } filter)
+            LocationStateFilter = filter;
+        LocationSource = $"ZIP {entry.Code} ({entry.StateCode}) — center point from the scanner's ZIP table.";
+        Status = "";
     }
 
     /// <summary>Puts the scanner's saved location (profile.cfg) back into the latitude/longitude/radius boxes.</summary>

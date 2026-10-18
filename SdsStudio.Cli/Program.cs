@@ -32,6 +32,7 @@ static class Cli
           sds profile   <card>                         Show and check the scanner's own settings (profile.cfg)
           sds db        <card> --state IL [--county McHenry] [--statewide]
           sds db        <card> --near 42.31,-88.45 --radius 20 [--state IL]
+          sds db        <card> --zip 60098 [--radius 20]   (the scanner's own ZIP table on the card)
           sds db        <card> --name "Starcom" [--state IL]
                                                        Search the card's HomePatrol database (read-only)
 
@@ -330,10 +331,19 @@ static class Cli
         HpdbState? state = null;
         if (Option(args, "--state") is { } st && (state = catalog.FindState(st)) is null)
             throw new ArgumentException($"No state or province named '{st}' in this database.");
+        string? near = Option(args, "--near");
+        if (Option(args, "--zip") is { } zip)
+        {
+            var table = card.LoadZipTable() ?? throw new ArgumentException("This card has no ZIP table (BCDx36HP/firmware/ZipTable_….dat).");
+            var entry = table.Find(zip) ?? throw new ArgumentException($"'{zip}' isn't in the scanner's ZIP table.");
+            near = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{entry.Location.Latitude},{entry.Location.Longitude}");
+            state ??= catalog.FindState(entry.StateCode);
+            Console.WriteLine($"ZIP {entry.Code} ({entry.StateCode}): {near}");
+        }
         var states = state is null ? catalog.States.Select(s => s.Id).ToList() : [state.Id];
 
         IEnumerable<(HpdbSystem System, string Extra)> rows;
-        if (Option(args, "--near") is { } near)
+        if (near is not null)
         {
             var parts = near.Split(',');
             if (parts.Length != 2 || !double.TryParse(parts[0], System.Globalization.CultureInfo.InvariantCulture, out var lat)
@@ -357,7 +367,7 @@ static class Cli
             rows = catalog.SystemsInCounty(county.Id, args.Contains("--statewide")).Select(s => (s, ""));
         }
         else if (state is not null) rows = catalog.SystemsInState(state.Id).Select(s => (s, ""));
-        else throw new ArgumentException("Give --state, --near or --name. Run 'sds help' for examples.");
+        else throw new ArgumentException("Give --state, --near, --zip or --name. Run 'sds help' for examples.");
 
         var n = 0;
         foreach (var (sys, extra) in rows)

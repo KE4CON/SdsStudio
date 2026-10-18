@@ -88,6 +88,17 @@
               <TextBlock Classes="label" Text="Search in" Margin="0,6,0,0" />
               <ComboBox ItemsSource="{Binding StateFilters}" SelectedItem="{Binding LocationStateFilter}" HorizontalAlignment="Stretch"
                         ToolTip.Tip="Which state files to search. &quot;All states&quot; reads every state's file on the card, which is slow the first time on a full database." />
+              <TextBlock Classes="label" Text="ZIP code (US) or postal code (Canada)" Margin="0,6,0,0" />
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBox Text="{Binding ZipCode}" Width="110" PlaceholderText="e.g. 60098"
+                         ToolTip.Tip="Looks the code up in the scanner's own ZIP table on this card — the same table the radio uses when you enter a ZIP code on it.">
+                  <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding UseZipCodeCommand}" />
+                  </TextBox.KeyBindings>
+                </TextBox>
+                <Button Content="Use ZIP code" Command="{Binding UseZipCodeCommand}"
+                        ToolTip.Tip="Fills in the latitude and longitude of the ZIP code's center and picks its state." />
+              </StackPanel>
               <Button Content="Use the scanner's saved location" Command="{Binding UseScannerLocationCommand}" Margin="0,6,0,0"
                       ToolTip.Tip="Fills in the location and range saved in the scanner's profile.cfg on this card." />
               <TextBlock Text="{Binding LocationSource}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
