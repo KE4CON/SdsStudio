@@ -153,6 +153,12 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   frequency units (assumed 100 Hz); band-scope span/step tables (garbled in the spec text);
   LCN Finder accuracy digit meanings; activity-log line format. AST RAW_DATA_OUTPUT is
   deliberately not offered (binary over USB would break text framing).
+- Unit IDs (Phase 10): the spec lists `U_Id` on ConvFrequency/SrchFrequency/discovery elements
+  but NOT on TGID, so talkgroup hits may never carry a unit ID. Placement of exported `UnitIds`
+  lines in a favorites file (written right after the Trunk line) must be checked against a
+  Sentinel-written file; the 64-char name limit comes from the remote-command spec.
+- Alerts (Phase 11): untested against a live ntfy server or MQTT broker; Home Assistant config is
+  not re-sent on HA restart (relies on retained discovery messages).
 - Rig link (Phase 15): Hamlib has no narrow-FM mode, so NFM tunes as FM with the rig's default
   passband.
 
@@ -161,8 +167,11 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   CommunityToolkit.Mvvm — UI.
 - System.IO.Ports — USB serial (Protocol).
 - xunit, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk, coverlet.collector — tests.
-- PLANNED, add only when the phase starts: Microsoft.Data.Sqlite + SQLitePCLRaw.lib.e_sqlite3
-  pinned 3.50.3+ (Phase 10); MQTTnet (Phase 11); NAudio (Windows audio output, Phase 12);
+- Microsoft.Data.Sqlite 10.0.13 + SQLitePCLRaw.lib.e_sqlite3 3.53.3 (CVE-2025-6965 pin; Services,
+  Phase 10 activity store). A test asserts the loaded native SQLite is >= 3.50.2.
+- MQTTnet 5.2.0.1603 (Services, Phase 11 MQTT / Home Assistant). MQTTnet.Server is NOT added;
+  an in-process broker test would need it (test project only).
+- PLANNED, add only when the phase starts: NAudio (Windows audio output, Phase 12);
   Whisper.net + runtime (optional transcription, Phase 12); a map control only if it supports
   Avalonia 12 (Phase 9 — otherwise a custom-drawn control, no package).
 - ASP.NET Core (Phase 14) is a shared-framework reference, not a NuGet package.
