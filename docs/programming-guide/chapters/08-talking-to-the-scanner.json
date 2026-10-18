@@ -1,0 +1,396 @@
+{
+ "order": 8,
+ "title": "Talking to the Scanner",
+ "subtitle": "Transports, response framing, request/response matching, and the parsers for status, waterfall and analyze data.",
+ "in_this_chapter": [
+  "Transports: serial and UDP",
+  "ResponseFramer: cutting the stream into replies",
+  "ScannerClient: one command at a time",
+  "ScannerCommands: every wire keyword in one place",
+  "ScannerInfo: parsing GSI and PSI",
+  "Waterfall and analyze commands"
+ ],
+ "blocks": [
+  {
+   "h1": "What This Is / What It Is For"
+  },
+  {
+   "p": "The SDS100 and SDS200 can be controlled by a computer: asked what they are doing, told to hold on a channel, avoid a talkgroup, press a key, change mode, or stream waterfall and site-analysis data. Uniden documents this in the **SDS100/SDS200 Remote Command Specification v1.02**. This chapter covers the Protocol layer that speaks it: the transports that carry bytes, the framer that cuts the byte stream into replies, the client that matches replies to requests, and the parsers for the status, waterfall and analyze data."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "The one-sentence version",
+    "text": "A transport moves text to and from the radio, `ResponseFramer` turns that text into complete replies (plain CR-terminated lines or multi-line XML documents), and `ScannerClient` sends one command at a time, matches its reply by three-letter code, and raises everything else — pushed status, waterfall and analyze data — as events."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**Remote command** — a short text command such as `MDL` (get model) sent to the radio, ending in a carriage return. **CR** (carriage return, `\\r`) — the character that ends each command and reply. **Transport** — whatever carries the bytes: a USB serial port or a network socket. **UDP** (User Datagram Protocol) — a simple network protocol that sends separate packets with no connection and no delivery guarantee. **Push** — data the radio sends on its own, without being asked each time."
+   }
+  },
+  {
+   "h1": "Transports: Serial and UDP"
+  },
+  {
+   "p": "**What it does.** Every connection to a scanner is an `IScannerTransport`: something that can open, write text, and raise an event when text arrives or the link fails."
+  },
+  {
+   "code": [
+    "public interface IScannerTransport : IAsyncDisposable",
+    "{",
+    "    string Description { get; }",
+    "    bool IsOpen { get; }",
+    "    Task OpenAsync(CancellationToken ct = default);",
+    "    Task WriteAsync(string text, CancellationToken ct = default);",
+    "    /// <summary>Raised on a background thread with each chunk of text received.</summary>",
+    "    event Action<string>? DataReceived;",
+    "    event Action<Exception>? Faulted;",
+    "}"
+   ]
+  },
+  {
+   "p": "**Why it was built this way.** `CLAUDE.md` requires all scanner I/O to go through this interface so it can be faked in tests. The client above it never knows whether it is talking to a USB cable, a network socket or the in-memory `FakeTransport` the tests use (Chapter 14)."
+  },
+  {
+   "h2": "USB serial"
+  },
+  {
+   "p": "**How it works.** Both models appear as a USB CDC serial device when the scanner's USB mode is set to \"Serial Port\" (in mass-storage mode the card appears as a drive instead): `/dev/ttyACM0` on Linux, `/dev/cu.usbmodem…` on macOS, `COMn` on Windows. Because it is USB CDC, the baud rate is nominal. The port is opened with Latin-1 encoding so every byte survives, and data is delivered from the port's background event:"
+  },
+  {
+   "code": [
+    "public SerialScannerTransport(string portName, int baudRate = 115200)",
+    "{",
+    "    _port = new SerialPort(portName, baudRate, Parity.None, 8, StopBits.One)",
+    "    {",
+    "        Encoding = Encoding.Latin1,",
+    "        NewLine = \"\\r\",",
+    "        DtrEnable = true,",
+    "        RtsEnable = true,",
+    "        ReadTimeout = 500,",
+    "        WriteTimeout = 1000,",
+    "    };",
+    "    _port.DataReceived += (_, _) =>",
+    "    {",
+    "        try { var text = _port.ReadExisting(); if (text.Length > 0) DataReceived?.Invoke(text); }",
+    "        catch (Exception ex) { Faulted?.Invoke(ex); }",
+    "    };",
+    "    _port.ErrorReceived += (_, e) => Faulted?.Invoke(new IOException($\"Serial error: {e.EventType}\"));",
+    "}"
+   ]
+  },
+  {
+   "h2": "UDP to the SDS200"
+  },
+  {
+   "p": "The SDS200 also accepts the same commands as UDP datagrams on port 50536 (the port is documented by the community `sds200` library, cited in `CLAUDE.md`). The transport runs a receive loop on a background task. An ICMP \"port unreachable\" (Windows reports it as `ConnectionReset`) just means the scanner is not listening yet, so the loop keeps waiting and lets the client's timeout decide:"
+  },
+  {
+   "code": [
+    "private async Task ReceiveLoop(CancellationToken ct)",
+    "{",
+    "    while (!ct.IsCancellationRequested && _client is not null)",
+    "    {",
+    "        try",
+    "        {",
+    "            var result = await _client.ReceiveAsync(ct);",
+    "            DataReceived?.Invoke(Encoding.Latin1.GetString(result.Buffer));",
+    "        }",
+    "        catch (OperationCanceledException) { break; }",
+    "        catch (SocketException ex) when (ex.SocketErrorCode == SocketError.ConnectionReset)",
+    "        {",
+    "            // ICMP port-unreachable: scanner not listening (yet). Keep waiting; the client times out.",
+    "        }",
+    "        catch (Exception ex) { Faulted?.Invoke(ex); await Task.Delay(500, ct).ConfigureAwait(false); }",
+    "    }",
+    "}"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Security",
+    "text": "The remote-command protocol has no authentication at all. Anyone who can send a UDP packet to port 50536 can control the radio. `CLAUDE.md` forbids exposing it beyond a trusted LAN or VPN, and the transport's own comment repeats the warning."
+   }
+  },
+  {
+   "h1": "ResponseFramer: Cutting the Stream into Replies"
+  },
+  {
+   "p": "**What it does.** Text arrives in arbitrary pieces — a few bytes from a serial read, a datagram from UDP. `ResponseFramer.Feed` appends each piece to a buffer and returns every complete reply it can find."
+  },
+  {
+   "p": "**Why it was built this way.** There are two reply shapes. Most replies are one line ending in CR, such as `MDL,SDS200`. But GSI, PSI, GLT, MSI and some AST replies start with `XXX,<XML>,` and then continue with an XML document spread over **many** CR-terminated lines. A naive line splitter would cut those documents into pieces. The framer recognizes the XML header and waits until the document's root element closes."
+  },
+  {
+   "p": "**How it works.** For an XML reply the framer finds the first real element (skipping the `<?xml …?>` declaration), builds its closing tag, and only takes the reply once that closing tag has arrived:"
+  },
+  {
+   "code": [
+    "var header = XmlHeader().Match(s);",
+    "if (header.Success)",
+    "{",
+    "    var xmlStart = header.Length;",
+    "    var root = FirstElement().Matches(s, xmlStart).FirstOrDefault(m => !s.AsSpan(m.Index).StartsWith(\"<?\"));",
+    "    if (root is null) return false;                     // root element not received yet",
+    "    var close = $\"</{root.Groups[1].Value}>\";",
+    "    var closeAt = s.IndexOf(close, root.Index, StringComparison.Ordinal);",
+    "    if (closeAt < 0) return false;                      // document not complete yet",
+    "    var end = closeAt + close.Length;",
+    "    var xml = s[xmlStart..end].Trim('\\r', '\\n', ' ');",
+    "    var cmd = header.Groups[1].Value;",
+    "    response = new ScannerResponse(cmd, new[] { ScannerCommands.XmlMarker }, xml, s[..end]);",
+    "    _buffer.Remove(0, end);",
+    "    return true;",
+    "}"
+   ]
+  },
+  {
+   "p": "Otherwise the reply is the text up to the next CR or LF. A partial header such as `GSI,<XM` has no line end yet, so it naturally waits for more data:"
+  },
+  {
+   "code": [
+    "var eol = s.IndexOfAny(new[] { '\\r', '\\n' });",
+    "if (eol < 0)",
+    "{",
+    "    // A partial \"XXX,<XM\" header must wait for more data rather than be treated as a line.",
+    "    return false;",
+    "}",
+    "var line = s[..eol];",
+    "_buffer.Remove(0, eol + 1);",
+    "response = ScannerResponse.ParseLine(line);",
+    "return true;"
+   ]
+  },
+  {
+   "p": "A parsed reply is a `ScannerResponse`: the three-letter command, its comma-separated fields, the XML document if any, and the raw text. Two reply words mean failure: `ERR` (unknown command) and `NG` (\"not good\" — refused in the current mode):"
+  },
+  {
+   "code": [
+    "public bool IsError => Command == ScannerCommands.Error ||",
+    "    (Fields.Count > 0 && (Fields[0] == ScannerCommands.NotGood || Fields[0] == ScannerCommands.Error));",
+    "public bool IsOk => Fields.Count > 0 && Fields[0] == ScannerCommands.Ok;"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Edge case: a lost UDP datagram",
+    "text": "Over UDP a long GSI reply arrives as several datagrams and is reassembled by the framer, but there is no retransmission. If a middle datagram is lost, the buffered document never closes until the **next** document of the same type supplies a closing tag; that one reply is then garbled — its XML fails to parse, so a GSI poll reports an error to its caller and a PSI push is reported through `Faulted` — and the stream resynchronizes. This is listed as unverified on hardware."
+   }
+  },
+  {
+   "h1": "ScannerClient: One Command at a Time"
+  },
+  {
+   "p": "**What it does.** `ScannerClient` is the protocol's public face. It offers typed methods — `GetModelAsync`, `GetScannerInfoAsync`, `PressKeyAsync`, `HoldAsync`, `AvoidAsync`, `NextAsync`, `JumpNumberTagAsync`, `ScanAsync`, `SetLocationAsync`, waterfall and analyze starts — plus raw `SendAsync` for anything else."
+  },
+  {
+   "p": "**Why it was built this way.** The protocol has no request ids. The only way to know which reply belongs to which command is that a reply starts with the same three-letter code, so the client allows **one outstanding command at a time** and matches by code. A semaphore serializes callers, which makes it safe for the station's polling loop and a user's button press to share one client."
+  },
+  {
+   "p": "**How it works.** `SendAsync` records the pending code, writes the command with its CR terminator, and waits with a timeout (2 seconds by default). A timeout becomes a `TimeoutException` naming the command and the transport; cancellation by the caller stays an `OperationCanceledException`:"
+  },
+  {
+   "code": [
+    "public async Task<ScannerResponse> SendAsync(string command, TimeSpan? timeout = null, CancellationToken ct = default)",
+    "{",
+    "    var code = ScannerCommands.CodeOf(command);",
+    "    await _sendLock.WaitAsync(ct);",
+    "    try",
+    "    {",
+    "        var tcs = new TaskCompletionSource<ScannerResponse>(TaskCreationOptions.RunContinuationsAsynchronously);",
+    "        lock (_pendingLock) _pending = (code, tcs);",
+    "        await _transport.WriteAsync(command + ScannerCommands.Terminator, ct);",
+    "",
+    "        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);",
+    "        cts.CancelAfter(timeout ?? DefaultTimeout);",
+    "        try { return await tcs.Task.WaitAsync(cts.Token); }",
+    "        catch (OperationCanceledException) when (!ct.IsCancellationRequested)",
+    "        {",
+    "            throw new TimeoutException($\"No reply to '{command}' from {_transport.Description}.\");",
+    "        }",
+    "        finally { lock (_pendingLock) if (_pending?.Tcs == tcs) _pending = null; }",
+    "    }",
+    "    finally { _sendLock.Release(); }",
+    "}"
+   ]
+  },
+  {
+   "p": "Every reply goes through `Dispatch`. If it matches the pending code (or is `ERR`, which can answer anything), it completes the waiting task. Then, independently, pushes are parsed and raised as events. A push parser that fails reports through `Faulted` and never throws into the transport's thread. Anything that was neither expected nor a known push is raised as `Unsolicited`:"
+  },
+  {
+   "code": [
+    "private void Dispatch(ScannerResponse r)",
+    "{",
+    "    TaskCompletionSource<ScannerResponse>? match = null;",
+    "    lock (_pendingLock)",
+    "    {",
+    "        if (_pending is { } p && (p.Code == r.Command || r.Command == ScannerCommands.Error))",
+    "        {",
+    "            match = p.Tcs;",
+    "            _pending = null;",
+    "        }",
+    "    }",
+    "    match?.TrySetResult(r);",
+    "",
+    "    bool handled = r.Command switch",
+    "    {",
+    "        ScannerCommands.PushScannerInfo when r.Xml is not null =>",
+    "            Raise(() => ScannerInfo.Parse(r.Xml), ScannerInfoPushed),",
+    "        ScannerCommands.PushWaterfallFft when WaterfallFft.IsData(r) =>",
+    "            Raise(() => WaterfallFft.Parse(r), WaterfallFftPushed),",
+    "        ScannerCommands.AnalyzeStart when r.Xml is not null =>",
+    "            Raise(() => AnalyzeParser.ParseXml(r.Xml), AnalyzeReportReceived),",
+    "        ScannerCommands.AnalyzeStart when r.Field(0) == ScannerCommands.AnalyzeModes.ActivityLog =>",
+    "            Raise(() => ActivityLogEntry.Parse(r), ActivityLogReceived),",
+    "        ScannerCommands.AnalyzeStart when r.Field(0) == ScannerCommands.AnalyzeModes.BandScope =>",
+    "            Raise(() => BandScopeSample.Parse(r), BandScopeReceived),",
+    "        _ => false,",
+    "    };",
+    "    if (!handled && match is null) Unsolicited?.Invoke(r);",
+    "}"
+   ]
+  },
+  {
+   "p": "Notice that a reply can do both: the first PSI push after `StartPushAsync` completes the `PSI` request **and** is raised as a status event. That is how stream-starting commands with no documented acknowledgement (PWF, BAND_SCOPE, ACTIVITY_LOG) work — `SendStreamStartAsync` waits for the first data line and returns `false` on a timeout instead of throwing, because a quiet site may simply send nothing."
+  },
+  {
+   "p": "`CheckedAsync` wraps `SendAsync` and turns `ERR`/`NG` into a `ScannerCommandException` carrying the raw reply, so higher layers can show the user exactly what the radio said."
+  },
+  {
+   "h1": "ScannerCommands: Every Wire Keyword in One Place"
+  },
+  {
+   "p": "**What it does.** `ScannerCommands` holds every command code, reply word, separator and fixed argument as a named constant, numbered as in the specification's \"Command List\" sheet."
+  },
+  {
+   "p": "**Why it was built this way.** The house rule is \"no magic command strings\". With the codes in one file, a reviewer can check them against the specification in a minute, and a typo cannot hide in a method body."
+  },
+  {
+   "code": [
+    "public const string Model = \"MDL\";                  //  1 Get Model Info",
+    "public const string Version = \"VER\";                //  2 Get Firmware Version",
+    "public const string Key = \"KEY\";                    //  3 Push KEY",
+    "public const string QuickSearchHold = \"QSH\";        //  4 Go to quick search hold mode",
+    "public const string Status = \"STS\";                 //  5 Get Current Status",
+    "public const string JumpNumberTag = \"JNT\";          //  6 Jump Number tag",
+    "public const string Next = \"NXT\";                   //  7 Next",
+    "public const string Previous = \"PRV\";               //  8 Previous",
+    "public const string FavoritesQuickKeys = \"FQK\";     //  9 Get/Set Favorites List Quick Keys Status",
+    "public const string SystemQuickKeys = \"SQK\";        // 10 Get/Set System Quick Keys Status",
+    "public const string DepartmentQuickKeys = \"DQK\";    // 11 Get/Set Department Quick Keys Status",
+    "public const string PushScannerInfo = \"PSI\";        // 12 Push Scanner Information",
+    "public const string GetScannerInfo = \"GSI\";         // 13 Get Scanner Information",
+    "public const string GetList = \"GLT\";                // 14 Get xxx list",
+    "public const string Hold = \"HLD\";                   // 15 Hold"
+   ]
+  },
+  {
+   "p": "Arguments the specification leaves unexplained are constants too, each with a comment saying what was assumed. For example the JPM \"reserved\" index is sent as `0`, and the KEY press-mode letters `P`/`L`/`H`/`R` come from existing community software because the specification does not document them. `Build` joins a code and its fields with commas, and `CodeOf` extracts the code used for reply matching. The Target keywords (`SYS`, `DEPT`, `CFREQ`, `TGID`, `AFREQ`, …) live in a small `Target` class next to the client."
+  },
+  {
+   "h2": "Frequency units"
+  },
+  {
+   "p": "Several commands take a frequency as a number with no unit in the specification. The spec's own `AVD,AFREQ,4060000` example avoids 406.0 MHz, which implies **100 Hz units**; `QuickSearchHoldAsync` and the analyze commands use that assumption, and it is listed as unverified."
+  },
+  {
+   "h1": "ScannerInfo: Parsing GSI and PSI"
+  },
+  {
+   "p": "**What it does.** `GSI` (Get Scanner Information) returns an XML document describing what the scanner is doing right now: the mode, the favorites list, system, department, site and channel, signal and volume properties, and the display lines. `PSI` (Push Scanner Information) asks the radio to send the same document repeatedly. `ScannerInfo.Parse` turns either into an object."
+  },
+  {
+   "p": "**Why it was built this way.** Which elements appear depends on the mode (scan, search, Close Call, weather, tone-out, discovery, analyze, waterfall). Rather than one class per mode, `ScannerInfo` exposes each element as an optional `InfoElement` with case-insensitive attribute access, plus a few convenience properties. The XML reader prohibits DTDs and tolerates odd characters, because the document comes from a device on the network."
+  },
+  {
+   "code": [
+    "private static readonly string[] ChannelElements =",
+    "    { \"ConvFrequency\", \"TGID\", \"SrchFrequency\", \"CcHitsChannel\", \"WxChannel\", \"ToneOutChannel\" };",
+    "…",
+    "public string Frequency => Channel?[\"Freq\"] is { Length: > 0 } f ? f : SiteFrequency?[\"Freq\"] ?? \"\";",
+    "/// <summary>TGID without the \"TGID:\" prefix the scanner adds.</summary>",
+    "public string Tgid => Channel?.Element == \"TGID\" ? Channel[\"TGID\"].Replace(\"TGID:\", \"\").Trim() : \"\";",
+    "public string ServiceType => Channel?[\"SvcType\"] ?? \"\";",
+    "public int? Volume => Int(Property?[\"VOL\"]);",
+    "public int? Squelch => Int(Property?[\"SQL\"]);",
+    "/// <summary>Signal bars 0-4.</summary>",
+    "public int? Signal => Int(Property?[\"Sig\"]);",
+    "public double? Rssi => double.TryParse(Property?[\"Rssi\"], NumberStyles.Float, CultureInfo.InvariantCulture, out var r) ? r : null;",
+    "/// <summary>True when audio is open (a transmission is being heard).</summary>",
+    "public bool IsReceiving => Property?[\"Mute\"] == \"Unmute\";"
+   ]
+  },
+  {
+   "p": "`IsReceiving` — audio open — is what the hit logger in Chapter 10 watches. The spec lists the unit-ID attribute `U_Id` on conventional, search and discovery elements but **not** on the `TGID` element, so trunked talkgroup hits may never carry a unit ID; the parsers read it wherever it appears."
+  },
+  {
+   "p": "`GltParser` parses the `GLT` (Get List) reply into the same `InfoElement` rows, for browsing favorites lists, systems and departments on the radio."
+  },
+  {
+   "h1": "Waterfall and Analyze Commands"
+  },
+  {
+   "p": "**What it does.** `Waterfall.cs` parses `GST` (scanner status for the waterfall: display lines, mode, marker, band edges, FFT size) and the `GWF`/`PWF` FFT lines. `Analyze.cs` covers `AST` and `APR`: current activity on a trunked site, LCN monitor and finder, the control-channel activity log, band scope, system status and RF power plot."
+  },
+  {
+   "p": "**Why it was built this way.** These are the least-documented parts of the specification: units, value ranges and several tables are missing or garbled. The parsers therefore keep values as raw strings wherever the specification gives no unit, accept the specification's own typos, and say so in comments. `GST` does not assume exactly 20 display lines; it counts them from the reply by subtracting the twelve fixed trailing fields:"
+  },
+  {
+   "code": [
+    "var lineFieldCount = f.Count - 1 - TrailingFieldCount;",
+    "if (lineFieldCount < 0 || lineFieldCount % 2 != 0)",
+    "    throw new FormatException($\"GST reply has {f.Count} fields; expected DSP_FORM, pairs of line fields and {TrailingFieldCount} trailing fields: {r.Raw}\");",
+    "",
+    "var lines = new List<DisplayLine>(lineFieldCount / 2);",
+    "for (int i = 1; i < 1 + lineFieldCount; i += 2)",
+    "    lines.Add(new DisplayLine(f[i].Replace('\\t', ','), f[i + 1]));"
+   ]
+  },
+  {
+   "p": "The analyze XML is read with a deliberately tolerant regular expression instead of an XML reader, because the specification's own examples are not well-formed:"
+  },
+  {
+   "code": [
+    "// Deliberately tolerant row scanner rather than XmlReader: the spec's own LCN_FINDER example has",
+    "// unterminated elements (\"<LcnFinder Freq=… AccuracyStatus=…\" with no \"/>\"), and the LCN_MONITOR",
+    "// example has spaces around \"=\". Each \"<Name attr=\"v\" …\" up to the next '<' or '>' is one row.",
+    "[GeneratedRegex(@\"<([A-Za-z_][\\w\\-.]*)\\b([^<>]*)\")]",
+    "private static partial Regex ElementRegex();"
+   ]
+  },
+  {
+   "p": "`AST,RAW_DATA_OUTPUT` is deliberately **not** offered: it makes the radio stream binary discriminator samples whose layout is missing from the specification text, and binary data would corrupt the text framer. `ToggleAnalyzePauseAsync` refuses modes that the specification does not list for `APR`."
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Unverified on hardware",
+    "text": "KEY press-mode letters (P/L/H/R); the `PSI,<ms>` interval argument format; QSH and analyze frequency units (assumed 100 Hz); large GSI replies over UDP (reassembly works, no retransmission); GST field units and formats; GWF/PWF on/off values (1/0 sent), FFT value range, and whether PWF start/stop is acknowledged; the JPM WF_MODE index (`0` sent); band-scope span/step tables; LCN Finder accuracy digits; activity-log line format."
+   }
+  },
+  {
+   "h1": "Why It Matters / Design Takeaways"
+  },
+  {
+   "bullets": [
+    "The transport interface makes every byte of scanner I/O fakeable, so the whole protocol stack is tested without a radio.",
+    "The framer understands both reply shapes, so XML documents split across many reads are reassembled correctly.",
+    "One command at a time, matched by code, is the only safe design for a protocol without request ids.",
+    "Pushes are parsed in a no-throw wrapper and raised as events; a malformed push can never break the link.",
+    "Wherever the specification is silent, the assumption is a named constant with a comment and an entry in \"Unverified on hardware\"."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Maintainer's rule",
+    "text": "Every new command code or fixed argument goes in `ScannerCommands` with its specification reference, every new reply shape gets a framer test fed in small chunks, and nothing in Protocol may throw from a transport event handler."
+   }
+  }
+ ]
+}

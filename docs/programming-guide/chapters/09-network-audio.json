@@ -1,0 +1,379 @@
+{
+ "order": 9,
+ "title": "Network Audio",
+ "subtitle": "SDS200 audio from RTSP handshake to speaker, per-hit recordings, and optional offline transcription.",
+ "in_this_chapter": [
+  "What Uniden documents",
+  "The RTSP handshake",
+  "RTP: packets, order and lost audio",
+  "G.711: from bytes to samples",
+  "ScannerAudioPlayer: never stop, never throw",
+  "AudioDevices: the one construction site",
+  "HitRecorder: one WAV per hit",
+  "Transcription: optional, offline, off the hot path"
+ ],
+ "blocks": [
+  {
+   "h1": "What This Is / What It Is For"
+  },
+  {
+   "p": "The SDS200 can stream what it is hearing over the network. SDS Studio plays that audio through the computer's speakers, saves a WAV recording of each hit, and can optionally turn recordings into text with a local speech-to-text model. This chapter follows the audio from the scanner's socket to the speaker: the RTSP session, the RTP packets, the G.711 decoder, the player, the per-platform outputs, the hit recorder and the transcription queue."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "The one-sentence version",
+    "text": "`RtspAudioStream` performs Uniden's documented RTSP handshake and turns the RTP packet stream into ordered 16-bit PCM frames; `ScannerAudioPlayer` keeps that stream alive with backoff and fans the PCM out to a speaker queue and to `HitRecorder`, which writes one WAV per hit and hands it to a background transcriber."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**RTSP** (Real Time Streaming Protocol) — a text protocol, much like HTTP, used to set up and control a media stream. **RTP** (Real-time Transport Protocol) — the packets that carry the audio itself, each with a sequence number and a timestamp. **SDP** (Session Description Protocol) — a short text description of the stream's format. **G.711 μ-law** — a telephone audio code from the 1970s that packs each sample into one byte; the SDS200 uses it. **PCM** (pulse-code modulation) — plain, uncompressed audio samples. **Jitter** — variation in when packets arrive."
+   }
+  },
+  {
+   "h1": "What Uniden Documents"
+  },
+  {
+   "p": "**What it does.** Uniden publishes a packet trace of its own client talking to the SDS200's \"Scanner Audio Server\" (`RTSP.pdf`, cited in `CLAUDE.md`). Everything the code treats as fact comes from that trace and is gathered in one place:"
+  },
+  {
+   "code": [
+    "public static class ScannerAudio",
+    "{",
+    "    /// <summary>RTSP control port (Uniden RTSP.pdf: \"dst port=554(rtsp)\").</summary>",
+    "    public const int DefaultRtspPort = 554;",
+    "    /// <summary>Media path (Uniden RTSP.pdf: <c>rtsp://ip/au:scanner.au</c>).</summary>",
+    "    public const string DefaultMediaPath = \"/au:scanner.au\";",
+    "    /// <summary>Session timeout the scanner advertises (Uniden RTSP.pdf: <c>Session: ...;timeout=60</c>).</summary>",
+    "    public const int DefaultSessionTimeoutSeconds = 60;",
+    "    /// <summary>",
+    "    /// Keepalive cadence when none is configured: a third of the session timeout (20 s for the",
+    "    /// SDS200). Uniden gives no interval; community clients use 15–20 s (unverified).",
+    "    /// </summary>",
+    "    public const int KeepAliveDivisor = 3;",
+    "    /// <summary>Non-RTP datagram sent to the scanner's RTP port to open stateful host firewalls",
+    "    /// (community practice from github.com/2E0LXY/SDS200; harmless if ignored — unverified).</summary>",
+    "    public static ReadOnlySpan<byte> FirewallPunchPayload => [0xCE, 0xFA, 0xED, 0xFE];",
+    "}"
+   ]
+  },
+  {
+   "p": "**Why it was built this way.** Other details — 320-byte, 40 ms packets; one listener at a time; lockups after rapid reconnects; the need for keepalives; μ-law silence while squelched — come from community reports, not Uniden. The code uses them only as defaults (most of them configurable) and labels them \"community\" or \"unverified\" in its comments. The four-byte \"firewall punch\" datagram, for example, is harmless if ignored and can be turned off."
+  },
+  {
+   "h1": "The RTSP Handshake"
+  },
+  {
+   "p": "**What it does.** `RtspClient` (in `SdsStudio.Protocol/Audio/RtspClient.cs`) is a minimal RTSP/1.0 client; `RtspAudioStream` drives it through OPTIONS → DESCRIBE → SETUP → PLAY, then sends GET_PARAMETER as a keepalive and TEARDOWN at the end."
+  },
+  {
+   "p": "**Why it was built this way.** RTSP servers in small devices are fussy about URLs. The trace shows exactly which form each request uses, and the client copies it:"
+  },
+  {
+   "code": [
+    "/// Request URLs follow Uniden's RTSP.pdf packet trace exactly: OPTIONS and DESCRIBE use the",
+    "/// presentation URL <em>without</em> a trailing slash (<c>rtsp://ip/au:scanner.au</c>); SETUP uses",
+    "/// Content-Base + the SDP track control (<c>.../au:scanner.au/trackID=1</c>); PLAY, GET_PARAMETER",
+    "/// and TEARDOWN use the Content-Base <em>with</em> the trailing slash (<c>.../au:scanner.au/</c>)."
+   ]
+  },
+  {
+   "p": "**How it works.** Requests are serialized, each carries an incrementing `CSeq`, and the reply is matched by that number (the SDS200 spells the header `Cseq`, so headers are compared case-insensitively). One background reader parses everything on the TCP connection, so the same loop can also receive RTP frames interleaved into the connection with a `$` prefix. The stream's start-up code reads like the trace:"
+  },
+  {
+   "code": [
+    "await _rtsp.ConnectAsync(ct).ConfigureAwait(false);",
+    "_rtsp.ConnectionLost += ex => Fail(ex);",
+    "await _rtsp.OptionsAsync(ct).ConfigureAwait(false);",
+    "var sdp = await _rtsp.DescribeAsync(ct).ConfigureAwait(false);",
+    "var selected = sdp.SelectG711Audio()",
+    "               ?? throw new RtspException(\"The scanner's session description has no G.711 (PCMU/PCMA) audio track.\");",
+    "Format = selected.Map;",
+    "var controlUrl = _rtsp.ResolveControlUrl(selected.Media.Control);",
+    "…",
+    "if (_options.Transport == RtpTransportMode.Udp)",
+    "{",
+    "    _udp = new UdpClient(new IPEndPoint(IPAddress.Any, _options.LocalRtpPort));",
+    "    int port = ((IPEndPoint)_udp.Client.LocalEndPoint!).Port;",
+    "    // Uniden's trace requests a single client_port (no RTCP pair).",
+    "    transport = $\"RTP/AVP;unicast;client_port={port.ToString(CultureInfo.InvariantCulture)}\";",
+    "…",
+    "await _rtsp.PlayAsync(ct).ConfigureAwait(false);",
+    "",
+    "int timeout = _rtsp.SessionTimeoutSeconds ?? ScannerAudio.DefaultSessionTimeoutSeconds;",
+    "KeepAliveInterval = _options.KeepAliveInterval",
+    "                    ?? TimeSpan.FromSeconds(Math.Max(1, timeout / ScannerAudio.KeepAliveDivisor));",
+    "_keepAliveLoop = Task.Run(() => KeepAliveLoopAsync(_cts.Token));",
+    "if (_options.DataTimeout is { } dt) _watchdogLoop = Task.Run(() => WatchdogLoopAsync(dt, _cts.Token));"
+   ]
+  },
+  {
+   "p": "If any step fails, the `catch` shuts down with a best-effort TEARDOWN and rethrows. That TEARDOWN matters: by community reports, a session left open blocks the scanner for about 60 seconds, because it serves one listener at a time."
+  },
+  {
+   "h2": "SDP with no rtpmap line"
+  },
+  {
+   "p": "Uniden's SDP shows only `m=audio 0 RTP/AVP 0` with no `a=rtpmap` line. The parser falls back to the static payload-type assignments of RFC 3551 (payload 0 is PCMU at 8000 Hz):"
+  },
+  {
+   "code": [
+    "/// <summary>",
+    "/// The rtpmap for a payload type, falling back to the RFC 3551 static assignments",
+    "/// (PT 0 = PCMU/8000, PT 8 = PCMA/8000) when the SDP has no a=rtpmap line — which is the",
+    "/// case for the SDS200: Uniden's RTSP.pdf shows only <c>m=audio 0 RTP/AVP 0</c>.",
+    "/// </summary>",
+    "public RtpMap? ResolveRtpMap(int payloadType) =>",
+    "    RtpMaps.TryGetValue(payloadType, out var map) ? map : Sdp.StaticRtpMap(payloadType);"
+   ]
+  },
+  {
+   "h2": "Keeping the session alive, and noticing when it dies"
+  },
+  {
+   "p": "Two background loops run once playing. The keepalive sends GET_PARAMETER every third of the session timeout (20 seconds for 60). The watchdog faults the stream if no RTP packet arrives for 15 seconds — community reports say the radio sends μ-law silence even while squelched, so a long gap means the stream is dead. Both are configurable in `RtspAudioStreamOptions`."
+  },
+  {
+   "h1": "RTP: Packets, Order and Lost Audio"
+  },
+  {
+   "p": "**What it does.** `RtpPacket.TryParse` extracts the payload from a packet, honoring the optional CSRC list, header extension and padding (RFC 3550 §5.1). `RtpDepacketizer` puts packets back in order and fills gaps."
+  },
+  {
+   "p": "**Why it was built this way.** UDP can deliver packets late, twice, or not at all. Playing them in arrival order makes audio stutter; dropping a lost packet silently makes recordings shorter than real time, so a transcript or a timeline drifts. The depacketizer holds a small window of out-of-order packets (four by default), and when a gap cannot be filled it emits **concealment frames** — silence of the right length — so playback and recordings keep real-time length."
+  },
+  {
+   "p": "**How it works.** Sequence numbers are 16-bit and wrap around, so the distance from the expected number is computed as a signed 16-bit difference. Late packets are counted and dropped; a jump of more than 1000 (or a new SSRC, meaning the sender restarted) resynchronizes:"
+  },
+  {
+   "code": [
+    "int distance = (short)(packet.SequenceNumber - _next);",
+    "if (distance < 0)",
+    "{",
+    "    if (-distance > ResyncThreshold) { Resync(); _next = packet.SequenceNumber; distance = 0; }",
+    "    else { _late++; return output; }",
+    "}",
+    "else if (distance > ResyncThreshold)",
+    "{",
+    "    Resync();",
+    "    _next = packet.SequenceNumber;",
+    "    distance = 0;",
+    "}",
+    "",
+    "if (distance == 0)",
+    "{",
+    "    Deliver(packet, output);",
+    "    DrainContiguous(output);",
+    "}",
+    "else",
+    "{",
+    "    if (_pendingBySeq.ContainsKey(packet.SequenceNumber)) { _duplicates++; return output; }",
+    "    _pendingBySeq[packet.SequenceNumber] = packet;",
+    "    _reordered++;",
+    "    if (_pendingBySeq.Count > ReorderWindow) ConcealUpToOldestPending(output);",
+    "}",
+    "return output;"
+   ]
+  },
+  {
+   "p": "Concealment is capped at 50 frames per gap, so a long outage does not produce minutes of silence in one burst. The depacketizer also computes RFC 3550 inter-arrival jitter, exposed in `RtpStatistics` with counts of received, delivered, lost, duplicate, late and reordered packets."
+  },
+  {
+   "h1": "G.711: From Bytes to Samples"
+  },
+  {
+   "p": "**What it does.** `G711` decodes μ-law (and A-law, the other static G.711 payload type) to 16-bit linear PCM, and encodes the other way for test fixtures."
+  },
+  {
+   "p": "**Why it was built this way.** Decoding is a lookup: each byte maps to one sample. The 256-entry tables are built once at start-up from the reference algorithm (the public-domain Sun Microsystems `g711.c`), so every value matches the ITU-T standard tables exactly and the code that builds them is short enough to check by eye:"
+  },
+  {
+   "code": [
+    "private static short DecodeMuLawReference(byte code)",
+    "{",
+    "    int u = ~code & 0xFF;",
+    "    int t = ((u & QuantMask) << 3) + MuLawBias;",
+    "    t <<= (u & SegMask) >> SegShift;",
+    "    return (short)((u & SignBit) != 0 ? MuLawBias - t : t - MuLawBias);",
+    "}"
+   ]
+  },
+  {
+   "h1": "ScannerAudioPlayer: Never Stop, Never Throw"
+  },
+  {
+   "p": "**What it does.** `ScannerAudioPlayer` (in `SdsStudio.Services/Audio/`) owns one `RtspAudioStream` at a time, restarts it with exponential backoff (2 seconds doubling to 60), hands raw PCM to subscribers through `PcmAvailable`, and sends a volume-adjusted copy to the speaker."
+  },
+  {
+   "p": "**Why it was built this way.** Community reports say the SDS200's audio server can lock up after rapid reconnects, hence the backoff. A player that throws would take the desktop app down with it, so every failure becomes a status message instead. And because a command-line audio player can block when its pipe is full, the speaker gets its own bounded queue that drops the **oldest** frames, so a stalled speaker can never stall network receive or recording."
+  },
+  {
+   "p": "**How it works.** Each received frame is first offered raw to subscribers (recordings stay unaffected by volume and mute), then queued for the speaker:"
+  },
+  {
+   "code": [
+    "private void OnFrame(AudioFrame frame)",
+    "{",
+    "    try { PcmAvailable?.Invoke(frame.Samples, frame.SampleRate); }",
+    "    catch (Exception ex) { SetStatus(Status.State, Status.Message, $\"Audio subscriber error: {ex.Message}\"); }",
+    "",
+    "    var queue = _outputQueue;",
+    "    if (queue is null || _muted) return;",
+    "    var volume = Volume;",
+    "    var samples = Math.Abs(volume - 1.0) < 0.001 ? frame.Samples : AudioDsp.ApplyGain(frame.Samples, volume);",
+    "    queue.Writer.TryWrite(samples);",
+    "}"
+   ]
+  },
+  {
+   "p": "The outer loop catches everything, sets a status (`Connecting`, `Playing`, `Reconnecting`, `Stopped`) with the last error, waits, doubles the delay and tries again. A speaker that cannot be opened is reported in `OutputError` while streaming and recording carry on — useful on a headless Pi with no speaker at all (`EnableOutput = false` skips it entirely)."
+  },
+  {
+   "h1": "AudioDevices: The One Construction Site"
+  },
+  {
+   "p": "**What it does.** `AudioDevices.CreateStreamOutput` picks the platform's audio output: NAudio with WASAPI on Windows, a pipe into SoX `play` on macOS, a pipe into ALSA `aplay` on Linux and the Raspberry Pi."
+  },
+  {
+   "code": [
+    "/// <summary>",
+    "/// The single place that picks the platform audio implementation, so every construction site",
+    "/// stays platform-correct (IcomRigControl lesson: a hard-coded <c>new NAudioPlayer()</c> once",
+    "/// crashed macOS). Windows → NAudio (WASAPI); Linux and Raspberry Pi → <c>aplay</c>;",
+    "/// macOS → SoX <c>play</c> (needs <c>brew install sox</c>).",
+    "/// </summary>",
+    "public static class AudioDevices",
+    "{",
+    "    public static IAudioStreamOutput CreateStreamOutput()",
+    "    {",
+    "        if (OperatingSystem.IsWindows()) return new NAudioStreamOutput();",
+    "        if (OperatingSystem.IsMacOS()) return new MacStreamOutput();",
+    "        return new LinuxStreamOutput(); // Linux / Raspberry Pi",
+    "    }",
+    "}"
+   ]
+  },
+  {
+   "p": "**Why it was built this way.** This is the **IcomRigControl construction-site lesson**. In that project a hard-coded `new NAudioPlayer()` in one place crashed the app on macOS, because NAudio only works on Windows. `CLAUDE.md` now requires every platform-specific service to be constructed **only** through its factory, and asks you to grep for every construction site before calling a port done. In SDS Studio the player's constructor defaults to the factory, and only tests pass anything else:"
+  },
+  {
+   "code": [
+    "/// <param name=\"outputFactory\">Defaults to <see cref=\"AudioDevices.CreateStreamOutput\"/> — the only",
+    "/// production construction path. Tests pass a fake.</param>",
+    "public ScannerAudioPlayer(ScannerAudioPlayerOptions options, Func<IAudioStreamOutput>? outputFactory = null)",
+    "{",
+    "    _options = options ?? throw new ArgumentNullException(nameof(options));",
+    "    _outputFactory = outputFactory ?? AudioDevices.CreateStreamOutput;",
+    "}"
+   ]
+  },
+  {
+   "p": "**How it works.** The Linux and macOS outputs share `PipeStreamOutput`, which starts the player process and writes raw little-endian 16-bit mono samples to its standard input. A missing player produces a plain-language message naming the package to install:"
+  },
+  {
+   "code": [
+    "protected override string MissingPlayerMessage =>",
+    "    \"Could not start 'aplay' for audio output. Install ALSA utilities (for example 'sudo apt install alsa-utils').\";",
+    "…",
+    "protected override string BuildArguments(int sampleRateHz, string? deviceName)",
+    "{",
+    "    var device = string.IsNullOrWhiteSpace(deviceName) ? \"\" : $\"-D {deviceName} \";",
+    "    return $\"{device}-f S16_LE -c 1 -r {sampleRateHz} -t raw -q\";",
+    "}"
+   ]
+  },
+  {
+   "p": "On Windows, NAudio 3.x's WASAPI player adapts bit depth and channel count but not sample rate, so `NAudioStreamOutput` resamples the 8 kHz scanner audio to the device's mix rate. NAudio.Wasapi is a separate package because NAudio 3.x ships no playback classes for a plain `net10.0` target."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "Grep before you ship",
+    "text": "Before calling an audio change done, run a search for `new NAudioStreamOutput`, `new LinuxStreamOutput` and `new MacStreamOutput`. The only hits outside tests should be inside `AudioDevices.CreateStreamOutput`."
+   }
+  },
+  {
+   "h1": "HitRecorder: One WAV per Hit"
+  },
+  {
+   "p": "**What it does.** `HitRecorder` listens to the hit logger's `HitStarted` and `HitEnded` events (Chapter 10) and to the player's PCM, and writes one WAV file per hit to `<folder>/yyyy-MM-dd/yyyyMMdd-HHmmss_<channel>.wav`."
+  },
+  {
+   "p": "**Why it was built this way.** Status polling lags the audio by a fraction of a second, so the first syllable would be clipped if recording began only when the poll noticed the hit. A ring buffer keeps the last two seconds (**pre-roll**) and writes them at the start of each file; a short **post-roll** keeps the tail. The hit logger drops very short \"kerchunks\" without raising `HitEnded`, so a recording still open when the next hit starts is known to be one of those and is deleted:"
+  },
+  {
+   "code": [
+    "if (_writer is not null)",
+    "{",
+    "    if (_endedHit is not null) saved = FinishLocked();  // still in post-roll: keep it",
+    "    else DiscardLocked();                              // HitLogger dropped it (too short)",
+    "}"
+   ]
+  },
+  {
+   "p": "Disk use is bounded three ways: a single file is capped at ten minutes (a stuck-open channel cannot fill the disk), recordings older than 30 days are deleted, and the oldest go first once the folder exceeds 2 GB — always with their transcript sidecars, and never the file being written. File names are sanitized for every operating system, including Windows reserved names such as `CON`, because cards and folders get copied between machines. The default folder is under local application data, not Documents, which may be redirected to OneDrive or iCloud. `WavWriter` writes a placeholder header, streams samples, and patches the sizes on close, in pure managed code with no audio library."
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Watch for",
+    "text": "Unlike the speaker and the transcriber, the recorder has no queue of its own: `HitRecorder.OnPcm` appends samples to the WAV file under its lock on the thread that delivered the audio frame — the RTP receive path. On fast storage this is negligible, but a slow microSD card on a Raspberry Pi could delay packet processing. If that shows up in practice, give the recorder a bounded queue like the speaker's."
+   }
+  },
+  {
+   "h1": "Transcription: Optional, Offline, Off the Hot Path"
+  },
+  {
+   "p": "**What it does.** When enabled with a user-supplied Whisper model file, `TranscriptionQueue` transcribes each saved recording with Whisper.net and writes a UTF-8 `.txt` beside the `.wav`. The app never downloads models."
+  },
+  {
+   "p": "**Why it was built this way.** Speech-to-text is slow, especially on a Raspberry Pi. Recording must never wait for it, so jobs go into a bounded channel that drops the **oldest** waiting job when full; one worker processes them one at a time:"
+  },
+  {
+   "code": [
+    "public TranscriptionQueue(ITranscriber transcriber, int capacity = DefaultCapacity)",
+    "{",
+    "    _transcriber = transcriber ?? throw new ArgumentNullException(nameof(transcriber));",
+    "    _queue = Channel.CreateBounded<string>(new BoundedChannelOptions(Math.Max(1, capacity))",
+    "    {",
+    "        FullMode = BoundedChannelFullMode.DropOldest,",
+    "        SingleReader = true,",
+    "    }, _ => Interlocked.Increment(ref _dropped));",
+    "    _worker = Task.Run(() => WorkAsync(_cts.Token));",
+    "}"
+   ]
+  },
+  {
+   "p": "Whisper expects 16 kHz floating-point samples; `AudioDsp.ResampleToFloat` does a linear-interpolation resample from 8 kHz, which is good enough for speech recognition. When a transcript is ready, `LiveSession` attaches it to the stored hit by recording path (Chapter 11)."
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Unverified on hardware",
+    "text": "The whole audio path is tested only against a fake RTSP server that mirrors Uniden's trace. Community-only details: 320-byte/40 ms packets, one listener at a time (~60 s block after a stale session), lockups after rapid reconnects, 20 s keepalive, μ-law silence while squelched (15 s dead-stream check), the 4-byte firewall punch, RTP-over-TCP (probably unsupported). Windows and macOS playback have not been run; Whisper has not been run with a real model; an `aplay`/`play` crash mid-stream is not restarted automatically."
+   }
+  },
+  {
+   "h1": "Why It Matters / Design Takeaways"
+  },
+  {
+   "bullets": [
+    "Only Uniden's own trace is treated as fact; everything else is a named default, labeled as community or unverified.",
+    "Ordering and concealment keep audio and recordings in real time even when packets are lost.",
+    "The speaker and the transcriber each have their own drop-oldest queue, so neither can stall the network; the recorder only appends to an already-open file.",
+    "Platform outputs are built only through `AudioDevices`; that single factory is the lesson learned from IcomRigControl.",
+    "Recording disk use is bounded by length, age and total size."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Maintainer's rule",
+    "text": "Never construct a platform audio output anywhere but `AudioDevices.CreateStreamOutput`, never let audio work block the receive loop, and always send TEARDOWN on the way out."
+   }
+  }
+ ]
+}

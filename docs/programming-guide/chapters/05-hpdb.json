@@ -1,0 +1,388 @@
+{
+ "order": 5,
+ "title": "The HomePatrol Database (HPDB)",
+ "subtitle": "Reading the card's built-in database quickly and safely, finding systems by place, and copying them into favorites.",
+ "in_this_chapter": [
+  "The folder and its ids",
+  "HpdbCatalog: open small, load big files on demand",
+  "HpdStreamReader: reading big files without doubling memory",
+  "HpdbStateFile and HpdbSystem: the same tree, read-only",
+  "Location matching",
+  "Copying to a favorites list",
+  "Avoids in the database"
+ ],
+ "blocks": [
+  {
+   "h1": "What This Is / What It Is For"
+  },
+  {
+   "p": "Every SDS100 and SDS200 card carries Uniden's built-in database of radio systems in a folder called `HPDB` — the **HomePatrol database** (built from RadioReference data, as Chapter 4 notes). It holds systems, departments, sites, channels and talkgroups, one file per state. SDS Studio reads it so a user can pick systems by state, county, name or distance from a point on the map and copy them into a favorites list."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "The one-sentence version",
+    "text": "The HPDB reader opens a small index file (`hpdb.cfg`) up front, streams each large state file only when it is first needed and caches it, answers state/county/name/location questions over the same lossless tree used for favorites lists, and copies a selection into a favorites list by cloning lines and blanking database ids — never modifying the database."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**HPDB** — HomePatrol Database, Uniden's name for the built-in database (it began on the HomePatrol scanner). **Index file** — a small file that says what the big files contain. **Lazy loading** — reading something only when it is first asked for. **Streaming** — reading a file a chunk at a time instead of all at once. **Cache** — a copy kept in memory so the second request is instant."
+   }
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Never redistribute the data",
+    "text": "The HPDB files are Uniden's data. `CLAUDE.md` forbids redistributing them or bundling them in the repository or installers. SDS Studio only reads the copy already on the user's own card. The test fixtures under `SdsStudio.Tests/Fixtures/Hpdb/` are small hand-made files, not Uniden data."
+   }
+  },
+  {
+   "h1": "The Folder and Its Ids"
+  },
+  {
+   "p": "**What it does.** The `HPDB` folder holds `hpdb.cfg` (the list of states and counties, the database date, and \"Locate Me\" data) plus one `s_xxxxxx.hpd` system file and possibly one `s_xxxxxx.avd` avoid file per state. Unlike favorites lists, database records fill in their `MyId` and `ParentId` columns with ids written as `Kind=Number`, for example `CountyId=101` or `TrunkId=1001`."
+  },
+  {
+   "p": "**Why it was built this way.** The ids are how the database links a channel to its department, a department to its system and a system to its county. `HpdbId` parses them without guessing: the specification writes the value as \"xx\" and every example is a decimal integer, so anything else is treated as \"not an id\"."
+  },
+  {
+   "p": "**How it works.** Every id kind ends in `Id` except the talkgroup's, which the specification spells `Tid` — so the suffix check is case-insensitive:"
+  },
+  {
+   "code": [
+    "public static bool TryParse(string? text, out HpdbId id)",
+    "{",
+    "    id = default;",
+    "    if (string.IsNullOrEmpty(text)) return false;",
+    "    var eq = text.IndexOf('=');",
+    "    if (eq <= 0 || eq == text.Length - 1) return false;",
+    "    var kind = text[..eq];",
+    "    // Every kind ends in \"Id\" except the talkgroup's, which the spec spells \"Tid\".",
+    "    if (!kind.EndsWith(\"id\", StringComparison.OrdinalIgnoreCase)) return false;",
+    "    if (!int.TryParse(text.AsSpan(eq + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var value)) return false;",
+    "    id = new HpdbId(kind, value);",
+    "    return true;",
+    "}"
+   ]
+  },
+  {
+   "p": "Some columns are documented only by name (the `StateId` column of an `[AreaState]` record, for instance), and the specification never shows whether they hold `StateId=7` or just `7`. `HpdbId.ValueOf` accepts both forms, and `CLAUDE.md` lists the question under \"Unverified on hardware\"."
+  },
+  {
+   "h1": "HpdbCatalog: Open Small, Load Big Files on Demand"
+  },
+  {
+   "p": "**What it does.** `HpdbCatalog.Load` (reached through `SdCard.OpenHpdb`) reads `hpdb.cfg` and builds the lists of states and counties. State system files are read later, one at a time, the first time something asks for that state."
+  },
+  {
+   "p": "**Why it was built this way.** A state file can be tens of megabytes (the class comment's own estimate). Reading every state at start-up would cost time and a great deal of memory, on a Raspberry Pi as well as a desktop, while most users only ever look at one or two states."
+  },
+  {
+   "p": "**How it works.** Loading the index is a single pass over its records. The specification's heading says `CountyInfo` but its format line shows `County`, so both keywords are accepted until a real card settles it. The \"Locate Me\" records are kept raw because the specification's layout for `LM_Frequency` is garbled:"
+  },
+  {
+   "code": [
+    "public static HpdbCatalog Load(string folder, CancellationToken cancellationToken = default)",
+    "{",
+    "    var path = Path.Combine(folder, ConfigFileName);",
+    "    if (!File.Exists(path)) throw new FileNotFoundException($\"No {ConfigFileName} in '{folder}' — this card has no HomePatrol database.\", path);",
+    "    var config = HpdStreamReader.Load(path, cancellationToken);",
+    "",
+    "    var states = new List<HpdbState>();",
+    "    var counties = new List<HpdbCounty>();",
+    "    var locateMe = new List<HpdRecord>();",
+    "    foreach (var r in config.Records)",
+    "    {",
+    "        switch (r.Keyword)",
+    "        {",
+    "            case StateInfoKeyword:",
+    "                if (HpdbId.ValueOf(r.Get(0), HpdbId.State) is int sid)",
+    "                    states.Add(new HpdbState(sid, HpdbId.ValueOf(r.Get(1), HpdbId.Country), r.Get(2), r.Get(3)));",
+    "                break;",
+    "            case CountyInfoKeyword or CountyInfoAltKeyword:",
+    "                if (HpdbId.ValueOf(r.Get(0), HpdbId.County) is int cid && HpdbId.ValueOf(r.Get(1), HpdbId.State) is int csid)",
+    "                    counties.Add(new HpdbCounty(cid, csid, r.Get(2)));",
+    "                break;",
+    "            case LocateMeKeyword or LocateMeFrequencyKeyword:",
+    "                locateMe.Add(r);",
+    "                break;",
+    "        }",
+    "    }",
+    "    return new HpdbCatalog(folder, config, states, counties, locateMe);",
+    "}"
+   ]
+  },
+  {
+   "p": "Which file belongs to which state is itself an assumption, documented at the point where it is made:"
+  },
+  {
+   "code": [
+    "/// <summary>",
+    "/// The system file for a state. ASSUMPTION (spec is silent): the six digits in s_xxxxxx.hpd are the",
+    "/// state's StateId, zero-padded. The spec's directory listing shows s_000000 … s_000181 \"(each",
+    "/// state)\" but never states the mapping. Unverified on a real card.",
+    "/// </summary>",
+    "public static string StateFileName(int stateId) => string.Create(CultureInfo.InvariantCulture, $\"s_{stateId:000000}.hpd\");"
+   ]
+  },
+  {
+   "h2": "Thread-safe lazy loading"
+  },
+  {
+   "p": "Each state is held in a `Lazy<T>` inside a `ConcurrentDictionary`. If two background tasks ask for the same state at the same moment, `ExecutionAndPublication` guarantees the file is read only once and both get the same result. A read that fails or is cancelled is **removed** from the cache, so the next request tries again instead of returning the same failure forever:"
+  },
+  {
+   "code": [
+    "public HpdbStateFile? LoadState(int stateId, CancellationToken cancellationToken = default)",
+    "{",
+    "    var lazy = _stateFiles.GetOrAdd(stateId, id => new Lazy<HpdbStateFile?>(",
+    "        () => HasStateFile(id) ? HpdbStateFile.Load(StateFilePath(id), id, cancellationToken) : null,",
+    "        LazyThreadSafetyMode.ExecutionAndPublication));",
+    "    try",
+    "    {",
+    "        return lazy.Value;",
+    "    }",
+    "    catch",
+    "    {",
+    "        // Do not cache a failed/cancelled read; the next call retries.",
+    "        _stateFiles.TryRemove(new KeyValuePair<int, Lazy<HpdbStateFile?>>(stateId, lazy));",
+    "        throw;",
+    "    }",
+    "}"
+   ]
+  },
+  {
+   "p": "`Unload(stateId)` drops a cached state to free memory, and `LoadStateAsync` wraps the call in `Task.Run` so a user interface never blocks while a big file is read."
+  },
+  {
+   "h1": "HpdStreamReader: Reading Big Files Without Doubling Memory"
+  },
+  {
+   "p": "**What it does.** `HpdStreamReader` builds the same `HpdFile` object as `HpdFile.Load` (Chapter 2), but reads the file through a 64 KB buffer instead of loading the whole text into one string first."
+  },
+  {
+   "p": "**Why it was built this way.** `HpdFile.Load` reads the entire file as a string and then splits it, so for a moment both the text and the parsed records are in memory. For a state file of tens of megabytes that roughly doubles the peak memory. Streaming avoids it while staying lossless."
+  },
+  {
+   "p": "**How it works.** The reader decides the line-ending style at the first newline it sees. In a CRLF file, a bare LF that is not preceded by CR is **content**, not a line break, and stays inside the line — which is exactly what lets `ToString` reproduce the original bytes. Byte-order-mark detection is turned off so every byte maps 1:1 through Latin-1:"
+  },
+  {
+   "code": [
+    "for (int i = 0; i < read; i++)",
+    "{",
+    "    var ch = buffer[i];",
+    "    if (ch != '\\n') { line.Append(ch); lastWasTerminator = false; continue; }",
+    "",
+    "    crlf ??= line.Length > 0 && line[^1] == '\\r';",
+    "    if (crlf == true)",
+    "    {",
+    "        if (line.Length > 0 && line[^1] == '\\r')",
+    "        {",
+    "            line.Length--;",
+    "            file.Records.Add(HpdRecord.Parse(line.ToString()));",
+    "            line.Clear();",
+    "            lastWasTerminator = true;",
+    "        }",
+    "        else",
+    "        {",
+    "            line.Append(ch); // bare LF inside a CRLF file: content, not a terminator",
+    "            lastWasTerminator = false;",
+    "        }",
+    "    }",
+    "    else",
+    "    {",
+    "        file.Records.Add(HpdRecord.Parse(line.ToString()));",
+    "        line.Clear();",
+    "        lastWasTerminator = true;",
+    "    }",
+    "}"
+   ]
+  },
+  {
+   "p": "Because it decides per line, this reader also handles the mixed-ending case that trips up `HpdFile.Parse` (see the note in Chapter 2)."
+  },
+  {
+   "h1": "HpdbStateFile and HpdbSystem: The Same Tree, Read-Only"
+  },
+  {
+   "p": "**What it does.** A state file uses the same record grammar as a favorites list, so `HpdbStateFile` simply parses it with `FavoritesList.FromHpdFile` and wraps each system in an `HpdbSystem` that knows its coverage area."
+  },
+  {
+   "p": "**Why it was built this way.** Reusing the favorites parser means the database gets the same lossless behavior for free, and code that knows how to show a system, department or site from a favorites list can show one from the database too. `ToString` on a state file reproduces it exactly — a useful self-check."
+  },
+  {
+   "p": "**How it works.** A system's coverage is given by `[AreaState]` and `[AreaCounty]` records. The specification describes them as system-level, but the code collects them from the whole subtree in case one appears after a department:"
+  },
+  {
+   "code": [
+    "internal HpdbSystem(SystemNode node, int stateFileId)",
+    "{",
+    "    Node = node;",
+    "    StateFileId = stateFileId;",
+    "    // Area records are documented as system-level (\"State/County of System\"); collect them from the",
+    "    // whole subtree so a record placed after a department is still counted.",
+    "    var all = node.Flatten().ToList();",
+    "    StateIds = all.Where(r => r.Keyword == AreaStateKeyword)",
+    "        .Select(r => HpdbId.ValueOf(r.Get(AreaValueColumn), HpdbId.State)).OfType<int>().Distinct().ToList();",
+    "    CountyIds = all.Where(r => r.Keyword == AreaCountyKeyword)",
+    "        .Select(r => HpdbId.ValueOf(r.Get(AreaValueColumn), HpdbId.County)).OfType<int>().Distinct().ToList();",
+    "}"
+   ]
+  },
+  {
+   "p": "A system covers a county if it names it in `[AreaCounty]`, or if it is a county-level conventional system whose own `MyId` is that county. \"Statewide\" is an inference the specification does not state — a system that lists the state but no county at all — so it is only included when the caller asks for it:"
+  },
+  {
+   "code": [
+    "public bool CoversCounty(int countyId) =>",
+    "    CountyIds.Contains(countyId) || Id is { Kind: HpdbId.County } id && id.Value == countyId;",
+    "",
+    "/// <summary>Lists the state (ParentId or [AreaState]) and has no [AreaCounty] record at all.</summary>",
+    "public bool IsStatewide(int stateId) =>",
+    "    CountyIds.Count == 0 && Id is not { Kind: HpdbId.County } &&",
+    "    (StateIds.Contains(stateId) || ParentId is { Kind: HpdbId.State } p && p.Value == stateId);"
+   ]
+  },
+  {
+   "p": "`HpdbStateFile.SearchByName` does a case-insensitive substring search: a system whose own name matches is returned whole, otherwise only its matching departments and sites are returned."
+  },
+  {
+   "h1": "Location Matching: \"What Is Near Me?\""
+  },
+  {
+   "p": "**What it does.** `HpdbLocationMatcher` answers whether a department or site overlaps a search circle of a given radius around a point. `HpdbCatalog.FindNear` runs it over the requested states and returns matches nearest first."
+  },
+  {
+   "p": "**Why it was built this way.** Departments and sites carry a center, a range in miles and a location type (\"Circle\" or \"Rectangles\"), but the specification does not say how the radio decides \"in range\". The class comment therefore lists SDS Studio's **own** documented rules, and each is in the \"Unverified on hardware\" list:"
+  },
+  {
+   "bullets": [
+    "\"Rectangles\" with at least one valid `[Rectangle]` record uses the rectangles and ignores the circle; with none it falls back to the circle.",
+    "Range 0, blank or unreadable is treated as a single point.",
+    "Latitude/longitude 0,0 or blank means \"no location\" (Uniden's default for a new record); such items never match a location search.",
+    "Overlap is great-circle distance between centers ≤ search radius + item range, on a spherical Earth (Chapter 7).",
+    "Rectangles that cross the 180° meridian are not handled."
+   ]
+  },
+  {
+   "p": "**How it works.** For a rectangle, the search center is clamped into the box and the distance to that nearest point is compared with the search radius (zero when the center is inside). For a circle, the distances add:"
+  },
+  {
+   "code": [
+    "public static double? DistanceIfOverlapping(NodeLocation item, GeoPoint center, double radiusMiles)",
+    "{",
+    "    var rects = item.IsRectangles ? item.Rectangles : Array.Empty<GeoRect>();",
+    "    if (rects.Count > 0)",
+    "    {",
+    "        double? best = null;",
+    "        foreach (var r in rects)",
+    "        {",
+    "            var d = DistanceToRect(r, center);",
+    "            if (d <= radiusMiles) best = Math.Min(best ?? double.MaxValue, d);",
+    "        }",
+    "        return best;",
+    "    }",
+    "",
+    "    if (item.Center is not { } c) return null;",
+    "    var dist = Geodesy.DistanceMiles(center, c);",
+    "    return dist <= radiusMiles + item.RangeMiles ? dist : null;",
+    "}"
+   ]
+  },
+  {
+   "p": "The matcher reuses `NodeLocation` (Chapter 7), the same class the map uses to read and edit a site's or department's location columns, so the map and the database search can never disagree about where something is."
+  },
+  {
+   "h1": "Copying to a Favorites List"
+  },
+  {
+   "p": "**What it does.** `HpdbFavorites.CopyToFavorites` copies one or more selections — a whole system, or chosen departments and sites — into a favorites list. Options decide whether a copy merges into an existing system of the same name and type, and whether a trunked selection with no sites gets all the system's sites (on by default, because a trunked system cannot be scanned without one)."
+  },
+  {
+   "p": "**Why it was built this way.** The specification states what a favorites list does not need: \"The hpd file which is Favorites List doesn't need MyId/ParentId. just space\" and \"Favorites List doesn't need AreaState / AreaCounty sentence\". Everything else — rectangles, band plans, fleet maps, unknown records — is copied verbatim and in order. Lines are **cloned and edited by column**, never rebuilt, so the copy keeps the database's exact values. The database itself is never modified."
+  },
+  {
+   "p": "**How it works.** Every copied line goes through `Clean`. Node records have `MyId` and `ParentId` blanked. `T-Freq` is special: its first column is documented as \"Reserve(MyId) … always TFreqId=0\", so it is kept and only the parent id is blanked. Attached records such as `Rectangle` have a database id in their first column blanked:"
+  },
+  {
+   "code": [
+    "private static HpdRecord Clean(HpdRecord source)",
+    "{",
+    "    var r = source.Clone();",
+    "    if (r.Keyword == SiteFrequency.Keyword)",
+    "    {",
+    "        // \"Reserve(MyId) is always TFreqId=0\" — kept; ParentId (the HPDB SiteId) is not needed.",
+    "        if (r.Fields.Count > ParentIdColumn) r.Set(ParentIdColumn, string.Empty);",
+    "    }",
+    "    else if (NodeKeywords.Contains(r.Keyword))",
+    "    {",
+    "        if (r.Fields.Count > MyIdColumn) r.Set(MyIdColumn, string.Empty);",
+    "        if (r.Fields.Count > ParentIdColumn) r.Set(ParentIdColumn, string.Empty);",
+    "    }",
+    "    else if (HpdbId.LooksLikeId(r.Get(MyIdColumn)))",
+    "    {",
+    "        r.Set(MyIdColumn, string.Empty);",
+    "    }",
+    "    return r;",
+    "}"
+   ]
+  },
+  {
+   "p": "After cleaning, the lines are re-parsed with the normal favorites parser, so the copy is a proper typed tree and can be validated, edited and saved like anything else. When merging, a department or site whose name already exists in the target system is skipped and listed in the result, so copying the same thing twice never duplicates it."
+  },
+  {
+   "h1": "Avoids in the Database"
+  },
+  {
+   "p": "**What it does.** In the HPDB, every record's Avoid column is always Off; avoids live in per-state `.avd` files instead. `HpdbAvoidList` reads them so a browser can show what the user has avoided on the radio."
+  },
+  {
+   "p": "**How it works.** The specification lists four `[Avoid]` formats by column count — system, department, site and channel. Departments and sites have the same column count, so a third value of the form `SiteId=xx` is read as a site and anything else as a department. Trailing empty columns do not make a longer format:"
+  },
+  {
+   "code": [
+    "// Trailing empty columns do not make a longer format.",
+    "var n = r.Fields.Count;",
+    "while (n > 0 && r.Fields[n - 1].Length == 0) n--;",
+    "HpdbAvoid? e = n switch",
+    "{",
+    "    >= 4 => new(HpdbAvoidLevel.Channel, r.Get(0), r.Get(1), r.Get(2), r.Get(3), r),",
+    "    3 => new(LevelFor(r.Get(2)), r.Get(0), r.Get(1), r.Get(2), null, r),",
+    "    2 => new(HpdbAvoidLevel.System, r.Get(0), r.Get(1), null, null, r),",
+    "    _ => null,",
+    "};"
+   ]
+  },
+  {
+   "p": "Copying to a favorites list does not carry avoids across; they belong to the database view."
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Unverified on hardware",
+    "text": "The `s_xxxxxx.hpd` numbering by zero-padded StateId; `CountyInfo` vs `County`; `LM`/`LM_Frequency` layout (kept raw); `StateId=7` vs `7` in AreaState/AreaCounty; `.avd` vs `*.avoid` naming and department-vs-site avoid rows; all of the location rules above; \"statewide\" as state-listed with no AreaCounty; multi-state systems searched only in the queried state's file; real state-file column order. ZIP-code lookup is **not implemented** because the ZipTable format is not in the specification."
+   }
+  },
+  {
+   "h1": "Why It Matters / Design Takeaways"
+  },
+  {
+   "bullets": [
+    "Open the small index eagerly, the big files lazily, and cache them thread-safely — the database feels instant without costing memory up front.",
+    "Reusing the favorites parser gives the database the same lossless guarantees and lets the copy be a normal favorites tree.",
+    "Every rule the specification does not state is written down where it is made and listed as unverified.",
+    "The database is read-only; copying clones and edits lines by column, exactly as the specification describes."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Maintainer's rule",
+    "text": "Never write into the `HPDB` folder, never bundle Uniden's data, and treat every location or id rule that the specification does not state as an assumption: comment it, test it, and list it in \"Unverified on hardware\"."
+   }
+  }
+ ]
+}

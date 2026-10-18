@@ -1,0 +1,287 @@
+{
+ "order": 12,
+ "title": "Rig Link and Updates",
+ "subtitle": "Tuning a ham rig through Hamlib's rigctld, and telling the user about new releases.",
+ "in_this_chapter": [
+  "RigctldClient: rigctld's text protocol",
+  "HamlibModes: scanner modulation to Hamlib mode",
+  "RigLinkService: tune once, or follow the scanner",
+  "UpdateChecker: tell, never install",
+  "SemanticVersion: ordering releases correctly"
+ ],
+ "blocks": [
+  {
+   "h1": "What This Is / What It Is For"
+  },
+  {
+   "p": "Two small services round out the live side. The **rig link** tunes a ham transceiver to whatever the scanner just heard, through Hamlib's `rigctld` network daemon — handy for answering a call or listening on a better antenna. The **update check** asks GitHub whether a newer SDS Studio release exists and tells the user, without ever downloading or installing anything. Both are small, but both follow the same house rule: a network service never throws into its caller's loop."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "The one-sentence version",
+    "text": "`RigctldClient` speaks rigctld's one-line text protocol and always returns a result instead of throwing, `RigLinkService` maps scanner frequency and modulation to Hamlib commands and can follow the scanner at a rate limit, and `UpdateChecker` compares this build's semantic version with GitHub's latest release and only ever points the user at the project's own release page."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**Hamlib** — the open-source library most ham software uses to control radios. **rigctld** — Hamlib's small server program that accepts radio commands over a TCP connection, so several programs can share one radio. **Passband** — the width of the receive filter. **Semantic versioning** — a version-numbering scheme, MAJOR.MINOR.PATCH, with optional pre-release tags such as `-beta.2`."
+   }
+  },
+  {
+   "h1": "RigctldClient: rigctld's Text Protocol"
+  },
+  {
+   "p": "**What it does.** `RigctldClient` (in `SdsStudio.Services/RigLink/RigctldClient.cs`) connects to `rigctld` (default port 4532) and offers `TrySetFrequencyAsync`, `TrySetModeAsync`, `TryGetFrequencyAsync` and `TryGetModeAsync`."
+  },
+  {
+   "p": "**Why it was built this way.** `CLAUDE.md` says the rig link is \"protocol-level only; no code shared with IcomRigControl — the apps stay separate, as IcomRigControl's Phase 6 decision requires.\" Talking to rigctld rather than to a specific radio means SDS Studio works with any of the hundreds of rigs Hamlib supports, and can share the rig with logging or digital-mode software at the same time. The syntax comes from the rigctld manual page, cited in the class comment:"
+  },
+  {
+   "code": [
+    "/// <summary>",
+    "/// Client for Hamlib's rigctld network daemon (\"default protocol\", one command per line).",
+    "/// Syntax per the rigctld(1)/rigctl(1) manual pages (hamlib.sourceforge.net/html/rigctld.1.html):",
+    "/// <list type=\"bullet\">",
+    "/// <item><c>F &lt;Hz&gt;</c> set frequency; <c>f</c> get frequency (integer Hz on one line).</item>",
+    "/// <item><c>M &lt;Mode&gt; &lt;Passband&gt;</c> set mode; passband in Hz, \"0\" = backend default, \"-1\" = no change.",
+    "/// <c>m</c> get mode: mode token and passband, each on its own line.</item>",
+    "/// <item>Set commands answer one line \"RPRT x\": 0 = success, negative = Hamlib error code.",
+    "/// Get commands answer their values, or \"RPRT x\" on error.</item>",
+    "/// <item>Each command is terminated with a newline. Default port 4532.</item>",
+    "/// </list>",
+    "/// The connection is opened on first use and re-opened after any failure. Commands are serialized.",
+    "/// The public Try* methods never throw: errors (including cancellation and timeouts) come back as a",
+    "/// failed result and are also recorded in <see cref=\"LastError\"/>.",
+    "/// </summary>"
+   ]
+  },
+  {
+   "p": "**How it works.** Every public method starts with `Try` and returns a `RigResult` (success, an error message, and Hamlib's `RPRT` code when there was one). Set commands send one line and read one `RPRT x` reply:"
+  },
+  {
+   "code": [
+    "public async Task<RigResult> TrySetFrequencyAsync(long hz, CancellationToken ct = default)",
+    "{",
+    "    if (hz <= 0) return Record(RigResult.Fail($\"Invalid frequency {hz} Hz.\"));",
+    "    var r = await ExchangeAsync($\"{SetFrequencyCommand} {hz.ToString(CultureInfo.InvariantCulture)}\", 1, ct);",
+    "    return r.Success ? ReportResult(r.Value![0]) : RigResult.Fail(r.Error!);",
+    "}",
+    "…",
+    "public static bool TryParseReport(string line, out int code)",
+    "{",
+    "    code = 0;",
+    "    var t = line.Trim();",
+    "    return t.StartsWith(ReportPrefix + \" \", StringComparison.Ordinal)",
+    "        && int.TryParse(t[(ReportPrefix.Length + 1)..].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out code);",
+    "}"
+   ]
+  },
+  {
+   "h2": "Reconnect and retry once"
+  },
+  {
+   "p": "The connection is opened on first use. If an **existing** connection turns out to be broken — rigctld was restarted, for instance — `ExchangeAsync` disconnects and retries once on a fresh connection. That is safe only because every command used is idempotent: setting the same frequency twice does no harm. A timeout disconnects too, because a late reply could otherwise be read as the answer to the next command:"
+  },
+  {
+   "code": [
+    "catch (OperationCanceledException) when (ct.IsCancellationRequested)",
+    "{",
+    "    Disconnect();   // a reply may still be in flight; start clean next time",
+    "    return new(false, null, \"Canceled.\");",
+    "}",
+    "catch (Exception ex) when (wasConnected && attempt == 0 && ex is IOException or SocketException or ObjectDisposedException)",
+    "{",
+    "    Disconnect();   // stale connection (rigctld restarted?) — reconnect and retry once",
+    "}",
+    "catch (OperationCanceledException)",
+    "{",
+    "    Disconnect();",
+    "    var f = Record(RigResult.Fail($\"No reply from {Description} within {CommandTimeout.TotalSeconds:0.#} s.\"));",
+    "    return new(false, null, f.Error);",
+    "}"
+   ]
+  },
+  {
+   "p": "Commands are serialized with a semaphore, and the `StatusChanged` event is raised through a wrapper that swallows a subscriber's exception (recording it in `LastError`), so even a buggy status handler cannot make a `Try` method throw."
+  },
+  {
+   "h1": "HamlibModes: Scanner Modulation to Hamlib Mode"
+  },
+  {
+   "p": "**What it does.** `HamlibModes` maps the scanner's modulation keywords from GSI (`Auto`, `AM`, `NFM`, `FM`, `WFM`, `FMB`) to Hamlib mode tokens, and parses the scanner's frequency text (`\" 154.4150MHz\"`) into hertz."
+  },
+  {
+   "p": "**Why it was built this way.** Hamlib's documented tokens include AM, FM and WFM but no narrow-FM token. Rather than invent one, NFM and FM both map to `FM` with a passband of `0`, which Hamlib defines as \"the backend's default\". `Auto` and digital or unknown modes return `null`, so the rig keeps its current mode:"
+  },
+  {
+   "code": [
+    "public static HamlibMode? FromScannerModulation(string? modulation) => modulation?.Trim().ToUpperInvariant() switch",
+    "{",
+    "    \"AM\" => new HamlibMode(Am, BackendDefaultPassband),",
+    "    \"NFM\" => new HamlibMode(Fm, BackendDefaultPassband),",
+    "    \"FM\" => new HamlibMode(Fm, BackendDefaultPassband),",
+    "    \"WFM\" => new HamlibMode(Wfm, BackendDefaultPassband),",
+    "    \"FMB\" => new HamlibMode(Wfm, BackendDefaultPassband),   // FM broadcast",
+    "    _ => null,",
+    "};"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Unverified on hardware",
+    "text": "Hamlib has no narrow-FM mode, so NFM tunes as FM with the rig's default passband."
+   }
+  },
+  {
+   "h1": "RigLinkService: Tune Once, or Follow the Scanner"
+  },
+  {
+   "p": "**What it does.** `RigLinkService.TuneAsync` sets the rig to a frequency and, if the modulation maps, to a mode. `TuneToHitAsync` and `TuneToScannerInfoAsync` take a logged hit or a status snapshot. With `FollowScanner` on, `ObserveAsync` is fed every status snapshot and retunes the rig to each new frequency."
+  },
+  {
+   "p": "**Why it was built this way.** Following has to be gentle. A scanner steps through channels many times a second; retuning a real radio that fast would be pointless and could wear relays. So by default the service follows only while audio is open (a real transmission), only on a **new** frequency, at most once a second, and skips a snapshot while a previous tune is still running. A failed tune clears the remembered frequency so the next snapshot tries again:"
+  },
+  {
+   "code": [
+    "public async Task<RigResult?> ObserveAsync(ScannerInfo info, CancellationToken ct = default)",
+    "{",
+    "    if (!FollowScanner) return null;",
+    "    if (FollowOnlyWhenReceiving && !info.IsReceiving) return null;",
+    "    if (HamlibModes.ParseScannerFrequencyHz(info.Frequency) is not { } hz) return null;",
+    "",
+    "    lock (_gate)",
+    "    {",
+    "        var now = _clock();",
+    "        if (hz == _lastFollowedHz) return null;",
+    "        if (now - _lastFollowAt < MinFollowInterval) return null;",
+    "        if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0) return null;",
+    "        _lastFollowAt = now;",
+    "        _lastFollowedHz = hz;",
+    "    }",
+    "    try",
+    "    {",
+    "        var r = await TuneAsync(hz, ModulationOf(info), ct);",
+    "        if (!r.Success) lock (_gate) _lastFollowedHz = null;   // retry on the next snapshot",
+    "        return r;",
+    "    }",
+    "    finally { Interlocked.Exchange(ref _busy, 0); }",
+    "}"
+   ]
+  },
+  {
+   "p": "**How it works.** In the desktop composition, `LiveSession` calls `ObserveAsync` from its `InfoPolled` handler without awaiting it, and reports any fault through its `Problem` property — the polling thread never waits on the rig:"
+  },
+  {
+   "code": [
+    "if (RigLink is { FollowScanner: true } rig)",
+    "    _ = rig.ObserveAsync(info).ContinueWith(t => { if (t.Exception is { } e) Report($\"Rig link: {e.GetBaseException().Message}\"); },",
+    "        TaskScheduler.Default);"
+   ]
+  },
+  {
+   "h1": "UpdateChecker: Tell, Never Install"
+  },
+  {
+   "p": "**What it does.** `UpdateChecker.CheckAsync` calls GitHub's \"get the latest release\" API for `KE4CON/SdsStudio` and returns an `UpdateInfo` (version, release page link, release notes) if that release is newer than this build, or `null` if not."
+  },
+  {
+   "p": "**Why it was built this way.** The policy, shared with IcomRigControl, is that the app only **tells** the user — it never downloads or installs anything; the user runs the installer. The check is opt-out (`UpdateCheckOptions.Enabled`), uses a five-second timeout so a slow network never delays start-up, and never throws: any failure returns `null` and is recorded in `LastError` for the status bar. GitHub's API rejects requests without a User-Agent, so one is sent. Drafts and pre-releases are ignored."
+  },
+  {
+   "p": "**How it works.** The link shown to the user is accepted only if it is an HTTPS URL on `github.com` under this project's own path; anything else is replaced with the project's releases page. That means a compromised or spoofed API response cannot send the user to some other download site:"
+  },
+  {
+   "code": [
+    "// Only ever send the user to this project's own GitHub pages.",
+    "var url = Uri.TryCreate(Str(root, \"html_url\"), UriKind.Absolute, out var u)",
+    "          && u.Scheme == Uri.UriSchemeHttps",
+    "          && u.Host.Equals(\"github.com\", StringComparison.OrdinalIgnoreCase)",
+    "          && u.AbsolutePath.StartsWith($\"/{RepositoryOwner}/{RepositoryName}/\", StringComparison.OrdinalIgnoreCase)",
+    "    ? u",
+    "    : ReleasesPage;"
+   ]
+  },
+  {
+   "p": "This build's own version comes from the entry assembly's informational version, which the release workflow sets from the git tag (`-p:Version=1.2.3`). The SDK appends `+<commit>` to that string, which is stripped; a local build reports `0.0.0-dev`:"
+  },
+  {
+   "code": [
+    "public static string GetCurrentVersion(Assembly? assembly = null)",
+    "{",
+    "    var info = (assembly ?? Assembly.GetEntryAssembly())",
+    "        ?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;",
+    "    if (string.IsNullOrWhiteSpace(info)) return \"0.0.0-dev\";",
+    "    var plus = info.IndexOf('+'); // the SDK appends \"+<commit>\" — not part of the version",
+    "    return plus >= 0 ? info[..plus] : info;",
+    "}"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "CLI uses a different version source",
+    "text": "`sds check-update` builds the current version from `typeof(Cli).Assembly.GetName().Version?.ToString(3)` rather than `UpdateChecker.GetCurrentVersion`. The assembly version drops any pre-release tag, so a `1.2.0-beta.1` build of the CLI would compare as `1.2.0` and never be offered `1.2.0`. Using `GetCurrentVersion` in the CLI would make it match the desktop app."
+   }
+  },
+  {
+   "h1": "SemanticVersion: Ordering Releases Correctly"
+  },
+  {
+   "p": "**What it does.** `SemanticVersion` parses `MAJOR.MINOR.PATCH`, an optional pre-release (`-beta.2`, `-rc.1`) and optional build metadata (`+abc123`, ignored for ordering). A leading `v`, as in the git tag `v1.2.3`, is accepted, and `1.2` is read as `1.2.0` for robustness."
+  },
+  {
+   "p": "**Why it was built this way.** Comparing version strings as text gets `1.10.0` versus `1.9.0` wrong, and treats `1.0.0-rc.1` as newer than `1.0.0`. The class follows semver.org §11: a pre-release sorts before its release, numeric identifiers compare as numbers (`beta.2 < beta.10`), and a numeric identifier sorts before a textual one:"
+  },
+  {
+   "code": [
+    "public int CompareTo(SemanticVersion? other)",
+    "{",
+    "    if (other is null) return 1;",
+    "    var c = Major.CompareTo(other.Major);",
+    "    if (c != 0) return c;",
+    "    c = Minor.CompareTo(other.Minor);",
+    "    if (c != 0) return c;",
+    "    c = Patch.CompareTo(other.Patch);",
+    "    if (c != 0) return c;",
+    "",
+    "    // A release outranks any pre-release of the same MAJOR.MINOR.PATCH.",
+    "    if (!IsPreRelease && other.IsPreRelease) return 1;",
+    "    if (IsPreRelease && !other.IsPreRelease) return -1;",
+    "",
+    "    for (var i = 0; i < Math.Min(PreRelease.Count, other.PreRelease.Count); i++)",
+    "    {",
+    "        c = CompareIdentifier(PreRelease[i], other.PreRelease[i]);",
+    "        if (c != 0) return c;",
+    "    }",
+    "    return PreRelease.Count.CompareTo(other.PreRelease.Count);",
+    "}"
+   ]
+  },
+  {
+   "p": "Because records compare collection members by reference, `Equals` and `GetHashCode` are overridden to compare the pre-release identifiers by value. (One small departure from the standard: identifiers are compared case-insensitively, where semver specifies plain ASCII ordering; it only matters for tags that differ in case alone.)"
+  },
+  {
+   "h1": "Why It Matters / Design Takeaways"
+  },
+  {
+   "bullets": [
+    "`Try` methods that return results, not exceptions, make network helpers safe to call from any loop.",
+    "Idempotent commands make \"reconnect and retry once\" a safe recovery strategy.",
+    "Following the scanner is rate-limited and gated on real transmissions, so the rig is never hammered.",
+    "The update check can only ever send users to the project's own release page, and never installs anything.",
+    "Version ordering follows semver, so pre-releases and two-digit components sort correctly."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Maintainer's rule",
+    "text": "Rig-link and update code must never throw to its caller and must never block the polling thread; and the update checker must never download, install, or link anywhere but this project's own GitHub pages."
+   }
+  }
+ ]
+}

@@ -1,0 +1,291 @@
+{
+ "order": 1,
+ "title": "Introduction",
+ "subtitle": "What SDS Studio is, how the repository is laid out, and the house rules that shape every file.",
+ "in_this_chapter": [
+  "What SDS Studio does",
+  "The repository layout",
+  "The layer rule",
+  "Building and testing",
+  "The house standards that shape the code",
+  "How to read the rest of this book"
+ ],
+ "blocks": [
+  {
+   "h1": "What This Is / What It Is For"
+  },
+  {
+   "p": "This is the maintainer's book for **SDS Studio**, the open-source program that programs and controls the Uniden **SDS100** and **SDS200** scanners. The User Manual tells a person which buttons to press. This book tells the next programmer — or a curious ham who wants to know what is going on inside — how each part of the code works and, just as important, **why it was built the way it was**."
+  },
+  {
+   "p": "Every chapter follows the same pattern. It opens with what the part is for and a one-sentence summary. Each section then answers three questions in order: **What it does**, **Why it was built this way**, and **How it works**, with real excerpts copied out of the source files. Each chapter closes with the design takeaways and a **Maintainer's rule** — the one thing you must not break when you change that part."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "The one-sentence version",
+    "text": "SDS Studio is a stack of small, separately tested C# libraries — file formats, scanner protocol, and services — with three thin programs (desktop app, command line, station server) sitting on top, all built around one promise: never damage the user's SD card and never lose a logged hit."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**Scanner** — a radio receiver that steps through many channels and stops on the one that is active. **SD card** (Secure Digital memory card) — the removable memory card inside the scanner that holds all of its programming. **Favorites list** — the scanner's word for a user-made collection of systems and channels. **Hit** — one transmission the scanner heard, from the moment the audio opened until it closed."
+   }
+  },
+  {
+   "h1": "What SDS Studio Does"
+  },
+  {
+   "p": "**What it does.** SDS Studio replaces and extends Uniden's own Sentinel software. It reads and writes the scanner's microSD card offline (favorites lists, the scanner's own settings, and the built-in HomePatrol database), checks the programming for mistakes before it goes on the card, imports channels from CHIRP, ICS-205 radio plans and RadioReference, draws systems on a map, controls a connected scanner live over USB or the SDS200's network port, logs every hit to a local database, raises phone and Home Assistant alerts, plays and records the SDS200's network audio, and can run headless on a Raspberry Pi with a phone-friendly web remote."
+  },
+  {
+   "p": "**Why it was built this way.** The project's rules (in `CLAUDE.md` at the repository root) lock the scope to the two scanners the author owns, so every feature can be tested on real hardware. Uniden's file specification also covers the SDS150, and the BCD436HP/BCD536HP share the same file format; the code stays tolerant of those files, but no document, label or release note may claim support for them."
+  },
+  {
+   "p": "**How it works.** The code is split into libraries by concern, and the programs are thin. The rest of this chapter walks the repository, the layer rule that keeps it tidy, how to build and test it, and the house standards you will see repeated in every later chapter."
+  },
+  {
+   "h1": "The Repository Layout"
+  },
+  {
+   "p": "**What it does.** The solution file lists every project. It uses the newer XML solution format (`.slnx`), which is short enough to read in full:"
+  },
+  {
+   "code": [
+    "<Solution>",
+    "  <Project Path=\"SdsStudio.Cli/SdsStudio.Cli.csproj\" />",
+    "  <Project Path=\"SdsStudio.Core/SdsStudio.Core.csproj\" />",
+    "  <Project Path=\"SdsStudio.Desktop/SdsStudio.Desktop.csproj\" />",
+    "  <Project Path=\"SdsStudio.Protocol/SdsStudio.Protocol.csproj\" />",
+    "  <Project Path=\"SdsStudio.Server/SdsStudio.Server.csproj\" />",
+    "  <Project Path=\"SdsStudio.Services/SdsStudio.Services.csproj\" />",
+    "  <Project Path=\"SdsStudio.Tests/SdsStudio.Tests.csproj\" />",
+    "</Solution>"
+   ]
+  },
+  {
+   "p": "The table below says what each project is for and which chapters cover it."
+  },
+  {
+   "table": {
+    "headers": [
+     "Project",
+     "Layer",
+     "What lives there",
+     "Chapters"
+    ],
+    "widths": [
+     1.55,
+     0.75,
+     3.0,
+     1.2
+    ],
+    "rows": [
+     [
+      "`SdsStudio.Core`",
+      "1a",
+      "SD-card file formats (`.hpd`/`.cfg`), the favorites tree, the HomePatrol database reader, validation, CSV/CHIRP/ICS-205, diff, geography math. No radio, no network, no UI.",
+      "2–7"
+     ],
+     [
+      "`SdsStudio.Protocol`",
+      "1b",
+      "The Uniden remote-command protocol: transports, response framing, `ScannerClient`, GSI/waterfall/analyze parsing, and the RTSP/RTP/G.711 audio framing.",
+      "8, 9"
+     ],
+     [
+      "`SdsStudio.Services`",
+      "2",
+      "Everything with a lifetime or a network: hit logging, the SQLite activity store, alerts (ntfy, MQTT), audio playback/recording/transcription, RadioReference, map tiles, rig link, settings, update check, the station host and the desktop `LiveSession`.",
+      "4, 7, 9–12"
+     ],
+     [
+      "`SdsStudio.Desktop`",
+      "3",
+      "The Avalonia desktop app (`SdsStudio` executable). Being rebuilt; this book covers only its composition root.",
+      "13"
+     ],
+     [
+      "`SdsStudio.Cli`",
+      "3",
+      "The `sds` command-line tool.",
+      "1, 11"
+     ],
+     [
+      "`SdsStudio.Server`",
+      "3",
+      "The headless station server and phone web remote (`sdsstudio-server`).",
+      "11"
+     ],
+     [
+      "`SdsStudio.Tests`",
+      "—",
+      "xUnit tests for every layer, with fakes for transports, scanners, audio servers and web services.",
+      "14"
+     ]
+    ]
+   }
+  },
+  {
+   "p": "Outside the projects you will find `docs/` (these guides and their generator), `scripts/` (packaging and the one-command setup scripts), `build/` (Linux package files, macOS entitlements, the Windows signing shim), `samples/` (an example favorites list, a CSV template and an example station config) and `.github/workflows/` (continuous integration and the release pipeline)."
+  },
+  {
+   "h1": "The Layer Rule"
+  },
+  {
+   "p": "**What it does.** `CLAUDE.md` defines four layers and forbids mixing concerns across them. Core (1a) and Protocol (1b) are pure libraries. Services (2) consumes only Core and Protocol. The three hosts (3) consume Services and the Core/Protocol models, and **never speak the wire protocol or parse files themselves**."
+  },
+  {
+   "p": "**Why it was built this way.** Two reasons. First, testing: a class that only turns text into objects can be tested with a string, and a class that only talks through an interface can be tested with a fake. Second, sharing: the desktop app, the command line and the Raspberry Pi server all need the same polling, hit logging and alerting. If that logic lived in a view-model, the server would have to copy it — and copies drift. Putting it in Services means there is exactly one implementation."
+  },
+  {
+   "p": "**How it works.** The rule is enforced by the project references themselves: a project simply cannot call code it does not reference. The Services project file references only the two layer-1 libraries:"
+  },
+  {
+   "code": [
+    "<ItemGroup>",
+    "  <ProjectReference Include=\"..\\SdsStudio.Core\\SdsStudio.Core.csproj\" />",
+    "  <ProjectReference Include=\"..\\SdsStudio.Protocol\\SdsStudio.Protocol.csproj\" />",
+    "</ItemGroup>"
+   ]
+  },
+  {
+   "p": "The station server shows the other half of the rule. Its source files import only the Services namespace for station work; every scanner command goes through `StationHost`, never through `ScannerClient` directly. Its class comment says so in as many words:"
+  },
+  {
+   "code": [
+    "/// The web side of the station: ASP.NET Core minimal APIs + WebSockets over a <see cref=\"StationHost\"/>.",
+    "/// Serves the self-contained phone page, a small JSON API and a live WebSocket feed. Every API and",
+    "/// WebSocket request must carry the access token (<c>?token=</c> or <c>Authorization: Bearer</c>);",
+    "/// the page itself holds no data and is served to anyone so it can ask for the token.",
+    "/// This class never speaks the scanner protocol — commands go through <see cref=\"StationHost\"/>."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "A small wrinkle",
+    "text": "`SdsStudio.Protocol.csproj` references `SdsStudio.Core`, but no Protocol source file uses anything from Core today. The reference is harmless but unnecessary; removing it would make the 1a/1b split explicit."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**Layer** — a group of code that is only allowed to call the groups beneath it. **Project reference** — a line in a `.csproj` file that lets one library use another; without it the compiler refuses. **Host** — a program that starts things up and owns the window, console or web server; the real work happens in the libraries it hosts."
+   }
+  },
+  {
+   "h1": "Building and Testing"
+  },
+  {
+   "p": "**What it does.** SDS Studio targets **.NET 10** and builds with the standard `dotnet` command-line tools on Windows, macOS and Linux (including a Raspberry Pi). The session checklist in `CLAUDE.md` asks you to build and run the tests before changing anything:"
+  },
+  {
+   "code": [
+    "dotnet build SdsStudio.slnx",
+    "dotnet test SdsStudio.slnx"
+   ]
+  },
+  {
+   "p": "**Why it was built this way.** Building the whole solution at once means a change in Core that breaks the server is caught immediately, not when someone packages a release. The shared `Directory.Build.props` turns on the same compiler settings for every project — latest C# language version, nullable reference types and implicit `using` directives (warnings are reported but do not fail the build):"
+  },
+  {
+   "code": [
+    "<PropertyGroup>",
+    "  <LangVersion>latest</LangVersion>",
+    "  <Nullable>enable</Nullable>",
+    "  <ImplicitUsings>enable</ImplicitUsings>",
+    "  <TreatWarningsAsErrors>false</TreatWarningsAsErrors>",
+    "</PropertyGroup>"
+   ]
+  },
+  {
+   "p": "**How it works.** The continuous-integration workflow (Chapter 14) runs the same restore, build and test commands on Ubuntu, Windows and macOS for every push and pull request. The test project copies its fixture files (sample `.hpd` and `.cfg` files, a small fake HomePatrol database, RadioReference captures) next to the test assembly so tests can open them by path."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "Running one program",
+    "text": "To try the command-line tool while developing, run it through the project: `dotnet run --project SdsStudio.Cli -- validate samples/sample_favorites.hpd`. The two dashes separate `dotnet` options from the tool's own arguments."
+   }
+  },
+  {
+   "h1": "The House Standards That Shape the Code"
+  },
+  {
+   "p": "Several rules in `CLAUDE.md` show up in almost every file. Knowing them in advance makes the code much easier to read."
+  },
+  {
+   "h2": "Lossless edits"
+  },
+  {
+   "p": "The scanner's files must survive a load and save **byte for byte** when nothing was changed. Unknown records and columns are kept verbatim and in position, and typed properties read and write a single column by index — they never rebuild a line from scratch. Chapter 2 shows how `HpdRecord` and the node classes achieve this; Chapters 5 and 6 reuse the same idea for the HomePatrol database and the scanner settings."
+  },
+  {
+   "h2": "Backup-of-record"
+  },
+  {
+   "p": "Two things in SDS Studio are treated as the user's irreplaceable record. On the card, every save first copies `favorites_lists` to an `SdsStudio_backups` folder beside `BCDx36HP`, then deletes `app_data.cfg` as Uniden's specification requires (Chapter 2). For live activity, the local SQLite hit log is the record: MQTT, ntfy, the web remote and every other integration are one-way, best-effort extras that may fail without stopping a hit from being logged and without ever throwing back into the scanner polling loop (Chapter 10)."
+  },
+  {
+   "h2": "Spec-sourced values and \"Unverified on hardware\""
+  },
+  {
+   "p": "Every protocol command, file keyword, column index and range comes from Uniden's published specifications, cited in comments. Where the specification is silent or garbled, the code says so in a comment **and** the item is listed under \"Unverified on hardware\" in `CLAUDE.md` until it is confirmed against a real radio. You will see warning callouts with that label throughout this book; Chapter 15 collects them all."
+  },
+  {
+   "h2": "No magic strings or numbers"
+  },
+  {
+   "p": "Command codes, ports and file keywords are named constants: `ScannerCommands.GetScannerInfo` rather than `\"GSI\"`, `UdpScannerTransport.DefaultPort` rather than `50536`, `ConventionalChannel.Keyword` rather than `\"C-Freq\"`. If you need a new one, add a constant next to its siblings and cite where it came from."
+  },
+  {
+   "h2": "No CheckBox, and other UI rules"
+  },
+  {
+   "p": "Avalonia 12's `CheckBox` control has a confirmed rendering bug (found in the author's IcomRigControl project), so the desktop app uses `ToggleButton` with a full three-selector style set instead. The same section of `CLAUDE.md` has rules for tabular lists, evenly spaced items and per-row lookups. They matter only to the desktop app, which this book covers briefly in Chapter 13."
+  },
+  {
+   "h2": "Never throw into someone else's loop"
+  },
+  {
+   "p": "Network-calling services catch their own failures, record them in a `LastError`-style property or an event, and return normally. The pattern recurs in the update checker, the tile store, the alert sinks, the rig link, the RadioReference client and the audio player. When you read a `catch (Exception ex)` that \"just\" records a message, that is deliberate — and it is never silent, because the message is always surfaced somewhere a user can see it."
+  },
+  {
+   "h2": "Test timing"
+  },
+  {
+   "p": "Tests that relay through background tasks or real sockets use generous timeouts (5–10 seconds) or poll for a condition with a clear failure message — never a single tight fixed delay. This rule was learned the hard way: a 500 ms fake-transport timeout flaked under full-suite load. Chapter 14 shows the polling helpers."
+  },
+  {
+   "h1": "How to Read the Rest of This Book"
+  },
+  {
+   "p": "Chapters 2 through 7 cover the offline side: the card's files, validation, imports, the HomePatrol database, the scanner's own settings and the map math. Chapters 8 through 12 cover the live side: the remote-command protocol, network audio, hit logging and alerts, the station server, and the rig link and update check. Chapter 13 introduces the desktop shell as the integration point the other agents are rebuilding. Chapter 14 covers tests, CI and packaging, and Chapter 15 is a reference: a glossary, keyword and command tables, and the full \"Unverified on hardware\" list."
+  },
+  {
+   "p": "Excerpts are copied from the source files exactly; a line containing only **…** means lines were left out at that point. Indentation common to every line of an excerpt has been removed so it fits the page."
+  },
+  {
+   "h1": "Why It Matters / Design Takeaways"
+  },
+  {
+   "bullets": [
+    "The scanner card holds hours of a user's work. Every design choice in the file layer starts from \"what if this goes wrong on their only copy?\"",
+    "The layer rule is what lets three different programs share one implementation of polling, logging and alerting.",
+    "Spec citations and the \"Unverified on hardware\" list keep guesses from quietly becoming facts.",
+    "Best-effort integrations never get to break the things that matter: the card and the hit log."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Maintainer's rule",
+    "text": "Put new logic in the lowest layer that can hold it, cite the specification for every protocol or file value, and if you cannot cite it, add it to \"Unverified on hardware\" in `CLAUDE.md` in the same commit."
+   }
+  }
+ ]
+}

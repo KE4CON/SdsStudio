@@ -1,0 +1,447 @@
+{
+ "order": 10,
+ "title": "Hits, Activity, and Alerts",
+ "subtitle": "Turning status snapshots into hits, storing them safely in SQLite, and raising alerts through ntfy and MQTT.",
+ "in_this_chapter": [
+  "HitLogger: from snapshots to hits",
+  "IHitSink: one interface, isolated failures",
+  "ActivityStore: the backup-of-record",
+  "Unit IDs",
+  "Alert rules and matching",
+  "AlertEngine: match now, deliver later",
+  "ntfy and MQTT sinks"
+ ],
+ "blocks": [
+  {
+   "h1": "What This Is / What It Is For"
+  },
+  {
+   "p": "Neither Sentinel nor ARC536 keeps a history of what the scanner heard. SDS Studio does: every transmission becomes a **hit** with its start, end, system, department, channel, frequency, talkgroup and (when the radio reports one) unit ID. Hits are stored in a local SQLite database for reports, checked against the user's alert rules, and optionally pushed to a phone through ntfy or to Home Assistant through MQTT. This chapter covers the hit logger, the sink interface that isolates every destination, the activity store, unit IDs, and the alert engine with its two sinks."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "The one-sentence version",
+    "text": "`HitLogger` turns a stream of status snapshots into discrete hits and hands each one to a list of `IHitSink`s — the SQLite `ActivityStore` first, as the backup-of-record, then the best-effort alert engine and MQTT — catching anything a sink throws so a failing integration can never stop logging or polling."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**SQLite** — a small database stored in one ordinary file, with no server. **WAL** (write-ahead logging) — a SQLite mode in which writes go to a side file first, so readers and a writer can work at the same time. **Schema migration** — a numbered script that upgrades the database layout from one version to the next. **MQTT** (Message Queuing Telemetry Transport) — a lightweight publish/subscribe messaging protocol used by home-automation systems. **ntfy** — a free service (or self-hosted server) that delivers push notifications to a phone from a simple HTTP POST. **Unit ID** — the ID of the individual radio that transmitted."
+   }
+  },
+  {
+   "h1": "HitLogger: From Snapshots to Hits"
+  },
+  {
+   "p": "**What it does.** `HitLogger.Observe` is fed every status snapshot (a GSI poll or a PSI push, Chapter 8). A hit **starts** when audio opens on a channel and **ends** when it closes or the channel changes. `Close` ends any open hit, for example on disconnect."
+  },
+  {
+   "p": "**Why it was built this way.** The scanner reports state, not events. Comparing a small key built from the system, department and channel indexes plus frequency and talkgroup is a cheap, reliable way to see \"something new started\". The unit ID often arrives a moment after the channel opens, so the logger keeps the latest one seen during the hit:"
+  },
+  {
+   "code": [
+    "public void Observe(ScannerInfo info, DateTime? at = null)",
+    "{",
+    "    var now = at ?? DateTime.Now;",
+    "    var key = info.IsReceiving && info.Channel is not null",
+    "        ? $\"{info.System?.Index}|{info.Department?.Index}|{info.Channel.Index}|{info.Frequency}|{info.Tgid}\"",
+    "        : \"\";",
+    "",
+    "    if (key == _openKey)",
+    "    {",
+    "        // The unit ID often arrives a moment after the channel opens; keep the latest one seen.",
+    "        if (key.Length > 0 && Activity.UnitIdParser.FromInfo(info) is { } uid) _openUnitId = uid;",
+    "        return;",
+    "    }",
+    "    Close(now);",
+    "    if (key.Length > 0)",
+    "    {",
+    "        _openKey = key;",
+    "        _openInfo = info;",
+    "        _openStart = now;",
+    "        _openUnitId = Activity.UnitIdParser.FromInfo(info);",
+    "        HitStarted?.Invoke(info);",
+    "        if (Sinks.Count > 0)",
+    "        {",
+    "            var provisional = ToHit(info, now, now, _openUnitId);",
+    "            foreach (var sink in Sinks) Safe(sink, () => sink.OnHitStarted(provisional));",
+    "        }",
+    "    }",
+    "}"
+   ]
+  },
+  {
+   "p": "Hits shorter than `MinimumDuration` (half a second by default) are dropped as squelch \"kerchunks\". Sinks get a **provisional** hit at the start (end time equal to start, unit ID possibly missing) so alerts can fire immediately, and the final hit at the end."
+  },
+  {
+   "h2": "Ending a hit, sinks first"
+  },
+  {
+   "p": "**How it works.** When a hit ends, sinks are called first, then the optional CSV file, then the `HitEnded` event. The order is deliberate: the local activity store is the record and must not depend on the CSV file or on whoever subscribed to the event:"
+  },
+  {
+   "code": [
+    "public void Close(DateTime? at = null)",
+    "{",
+    "    if (_openInfo is null) return;",
+    "    var hit = ToHit(_openInfo, _openStart, at ?? DateTime.Now, _openUnitId);",
+    "    _openInfo = null;",
+    "    _openKey = \"\";",
+    "    _openUnitId = null;",
+    "    if (hit.Duration < MinimumDuration) return;",
+    "    // Sinks first: the local activity store is the record and must not depend on CSV or events.",
+    "    foreach (var sink in Sinks) Safe(sink, () => sink.OnHitEnded(hit));",
+    "    if (CsvPath is not null)",
+    "    {",
+    "        Safe(null, () =>",
+    "        {",
+    "            var exists = File.Exists(CsvPath);",
+    "            File.AppendAllText(CsvPath, (exists ? \"\" : Hit.CsvHeader + \"\\n\") + hit.ToCsv() + \"\\n\", Encoding.UTF8);",
+    "        });",
+    "    }",
+    "    HitEnded?.Invoke(hit);",
+    "}"
+   ]
+  },
+  {
+   "p": "Every sink call goes through `Safe`, which records the failure in `LastSinkError`, raises `SinkFaulted`, and even protects against a `SinkFaulted` handler that itself throws:"
+  },
+  {
+   "code": [
+    "private void Safe(IHitSink? sink, Action action)",
+    "{",
+    "    try { action(); }",
+    "    catch (Exception ex)",
+    "    {",
+    "        LastSinkError = ex;",
+    "        try { SinkFaulted?.Invoke(sink, ex); }",
+    "        catch (Exception handlerEx) { LastSinkError = new AggregateException(ex, handlerEx); }",
+    "    }",
+    "}"
+   ]
+  },
+  {
+   "h1": "IHitSink: One Interface, Isolated Failures"
+  },
+  {
+   "p": "**What it does.** `IHitSink` is all a destination has to implement. `OnHitStarted` has a default empty body, so a sink that only cares about finished hits implements one method."
+  },
+  {
+   "code": [
+    "public interface IHitSink",
+    "{",
+    "    /// <summary>",
+    "    /// A transmission just started. <paramref name=\"provisional\"/> has <c>End == Start</c>; its unit ID",
+    "    /// may be missing because the scanner often reports it a moment later.",
+    "    /// </summary>",
+    "    void OnHitStarted(Hit provisional) { }",
+    "",
+    "    /// <summary>A transmission ended (only hits at least <see cref=\"HitLogger.MinimumDuration\"/> long).</summary>",
+    "    void OnHitEnded(Hit hit);",
+    "}"
+   ]
+  },
+  {
+   "p": "**Why it was built this way.** `HitLogger` knows only this interface, so it has no dependency on SQLite, MQTT or HTTP. The `ActivityStore`, `AlertEngine`, `MqttSink`, the station's `CsvHitSink` and the tests' fake sinks all plug in the same way. `CLAUDE.md` states the rule this enables: \"MQTT, ntfy, web remote, and other integrations are one-way, best-effort additions; none may be a dependency that stops a hit from being logged locally, and none may throw back into the scanner polling loop.\""
+  },
+  {
+   "p": "In the station host (Chapter 11), sinks passed to `StationHost` are called from a **background hit pump** with a per-sink timeout, so even a slow sink cannot delay polling. Sinks added directly to a scanner's `HitLogger.Sinks` — as `LiveSession` does for the alert engine, so rules can fire on hit **start** — run synchronously on the polling thread, which is why the alert engine only evaluates rules there and hands delivery off to background tasks."
+  },
+  {
+   "h1": "ActivityStore: The Backup-of-Record"
+  },
+  {
+   "p": "**What it does.** `ActivityStore` (in `SdsStudio.Services/Activity/ActivityStore.cs`) inserts every hit into a SQLite file — by default `activity.db` in the OS application-data folder — and answers report queries: busiest channels or talkgroups by hit count or airtime, activity by hour of day and day of week, per-system summaries, units heard, and paged search."
+  },
+  {
+   "p": "**Why it was built this way.** A local file with no server has nothing to go down or time out. WAL mode lets the desktop app, the station server and several scanners share one database, with SQLite serializing writers and `Microsoft.Data.Sqlite` retrying for up to 30 seconds while the file is busy. Each call opens a pooled connection, so the store is safe from any thread. The native SQLite library is pinned (`SQLitePCLRaw.lib.e_sqlite3` 3.53.3) because the version `Microsoft.Data.Sqlite` pulls in transitively is vulnerable to CVE-2025-6965; a test asserts the loaded library is at least 3.50.2."
+  },
+  {
+   "h2": "Schema and migrations"
+  },
+  {
+   "p": "**How it works.** The schema is a list of migration scripts; the index plus one is the schema version, stored in SQLite's `PRAGMA user_version`. The rule is written into the comment: append only, never edit a migration that has shipped. Hour of day and day of week are stored as columns so the time-of-day reports are simple `GROUP BY` queries:"
+  },
+  {
+   "code": [
+    "private static readonly string[] Migrations =",
+    "{",
+    "    // v1 — hits + unit names.",
+    "    \"\"\"",
+    "    CREATE TABLE hits (",
+    "        id             INTEGER PRIMARY KEY AUTOINCREMENT,",
+    "        start_time     TEXT    NOT NULL,",
+    "        end_time       TEXT    NOT NULL,",
+    "        duration_ms    INTEGER NOT NULL,",
+    "        hour           INTEGER NOT NULL,",
+    "        day_of_week    INTEGER NOT NULL,",
+    "…",
+    "    CREATE INDEX ix_hits_start ON hits(start_time);",
+    "    CREATE INDEX ix_hits_system_start ON hits(system, start_time);",
+    "    CREATE INDEX ix_hits_unit ON hits(system, unit_id) WHERE unit_id IS NOT NULL;"
+   ]
+  },
+  {
+   "p": "`Migrate` runs at construction inside a `BEGIN IMMEDIATE` transaction, so two processes opening the database at the same moment cannot both apply the same migration. A database **newer** than the app understands is refused with a clear message rather than modified:"
+  },
+  {
+   "code": [
+    "private void Migrate()",
+    "{",
+    "    using var c = Open();",
+    "    using (var wal = c.CreateCommand())",
+    "    {",
+    "        wal.CommandText = \"PRAGMA journal_mode=WAL;\"; // persistent: stored in the database file",
+    "        wal.ExecuteNonQuery();",
+    "    }",
+    "    // BeginTransaction is BEGIN IMMEDIATE: a second process migrating at the same moment waits here.",
+    "    using var tx = c.BeginTransaction();",
+    "    var version = UserVersion(c, tx);",
+    "    if (version > Migrations.Length)",
+    "        throw new NotSupportedException(",
+    "            $\"Activity database '{DatabasePath}' has schema version {version}, newer than this app supports ({Migrations.Length}).\");",
+    "    for (var v = version; v < Migrations.Length; v++)",
+    "    {",
+    "        using var cmd = c.CreateCommand();",
+    "        cmd.Transaction = tx;",
+    "        cmd.CommandText = Migrations[v] + $\"\\nPRAGMA user_version = {v + 1};\";",
+    "        cmd.ExecuteNonQuery();",
+    "    }",
+    "    tx.Commit();",
+    "}"
+   ]
+  },
+  {
+   "h2": "Writing hits"
+  },
+  {
+   "p": "As a sink, the store inserts synchronously — a local WAL insert takes well under a millisecond — and rethrows a failure after recording it, so the caller (the hit logger or the station's pump) can surface it:"
+  },
+  {
+   "code": [
+    "public void OnHitEnded(Hit hit)",
+    "{",
+    "    try { Insert(hit); }",
+    "    catch (Exception ex) { LastError = ex; throw; }",
+    "}"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Comment versus composition",
+    "text": "The comment above `OnHitEnded` says it is \"called by HitLogger on the polling thread\". That is true when the store is added to a `HitLogger.Sinks` list directly, but in the current compositions (`LiveSession` and the station server) the store is passed to `StationHost` and is called from the background hit pump instead. Both are safe; the comment describes only the first."
+   }
+  },
+  {
+   "p": "Times are stored as sortable local wall-clock text with millisecond precision (`yyyy-MM-dd HH:mm:ss.fff`), which keeps the reports' date-range filters simple string comparisons. All SQL uses parameters, and the free-text search escapes `%`, `_` and `\\` in `LIKE` patterns."
+  },
+  {
+   "h2": "Attaching recordings and transcripts later"
+  },
+  {
+   "p": "A recording is saved after its hit has already been inserted, and the recorder only knows the `Hit`, not the row id. `AttachRecordingAsync` therefore finds the newest row with the same scanner id, start time and channel:"
+  },
+  {
+   "code": [
+    "public async Task<long?> AttachRecordingAsync(Hit hit, string path, CancellationToken ct = default)",
+    "{",
+    "    await using var conn = await OpenAsync(ct);",
+    "    await using var cmd = conn.CreateCommand();",
+    "    cmd.CommandText =",
+    "        \"SELECT id FROM hits WHERE scanner_id = $sid AND start_time = $start AND channel = $ch ORDER BY id DESC LIMIT 1\";",
+    "    cmd.Parameters.AddWithValue(\"$sid\", hit.ScannerId);",
+    "    cmd.Parameters.AddWithValue(\"$start\", Fmt(hit.Start));",
+    "    cmd.Parameters.AddWithValue(\"$ch\", hit.Channel);",
+    "    if (await cmd.ExecuteScalarAsync(ct) is not long id) return null;",
+    "    await SetRecordingPathAsync(id, path, ct);",
+    "    return id;",
+    "}"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "A timing edge to know about",
+    "text": "In `LiveSession` the hit is inserted by the station's background pump while the recorder's post-roll runs (one second by default), so the row normally exists before the recording is attached. If post-roll is set to zero, or a recording is capped and finished immediately, `AttachRecordingAsync` can run before the insert and return `null`; `LiveSession` ignores the return value, so that recording is not linked to its hit (the WAV file is still saved). A retry or ordering guarantee would close this gap."
+   }
+  },
+  {
+   "h1": "Unit IDs"
+  },
+  {
+   "p": "**What it does.** `UnitIdParser` reads the `U_Id` attribute (`UID 1234` or `None`) from a status snapshot. The store keeps user-given names per system and unit in a `unit_names` table, and `UnitIdExport` writes named units into a trunked system of a favorites list as `[UnitIds]` records, so the scanner itself can show the names."
+  },
+  {
+   "p": "**Why it was built this way.** The specification allows unit IDs from 1 to 16,777,215; zero, `None` and garbage are treated as \"no unit\". The specification lists `U_Id` on conventional, search and discovery elements but not on `TGID`, so the parser checks the current channel element first and then any element:"
+  },
+  {
+   "code": [
+    "public static int? Parse(string? value)",
+    "{",
+    "    if (string.IsNullOrWhiteSpace(value)) return null;",
+    "    var s = value.Trim();",
+    "    if (s.Equals(NoneValue, StringComparison.OrdinalIgnoreCase)) return null;",
+    "    if (s.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) s = s[Prefix.Length..].TrimStart(':', ' ', '\\t');",
+    "    return int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id is > 0 and <= MaxUnitId",
+    "        ? id : null;",
+    "}"
+   ]
+  },
+  {
+   "p": "`UnitIdExport` follows the house column rules: an existing record for the same unit gets only its Name Tag column changed (its alert settings are kept), and new records go after the last existing `[UnitIds]` line, or right after the `Trunk` line."
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Two small inconsistencies",
+    "text": "`ScannerInfo.ParseUnitId` (Protocol) and `UnitIdParser.Parse` (Services) both parse `U_Id` with slightly different rules (the first accepts any integer, the second only 1–16,777,215). The hit logger and MQTT use the Services one. Also, `UnitIdExport.CleanName` removes control characters but keeps non-ASCII letters, which the favorites validator then rejects; reusing `ImportText.CleanName` (Chapter 4) would keep exported names displayable."
+   }
+  },
+  {
+   "h1": "Alert Rules and Matching"
+  },
+  {
+   "p": "**What it does.** An `AlertRule` (in `SdsStudio.Services/Alerts/AlertRule.cs`) says which hits should raise an alert: system, department, channel, talkgroup, frequency, service type and unit ID, each optional; whether to check at hit start or hit end; a minimum duration; a cooldown; a push priority and tags; and which sinks to use. Rules are saved as JSON (`alert-rules.json` in the app-data folder) and never hold secrets."
+  },
+  {
+   "p": "**Why it was built this way.** Users think in patterns — \"any Fire talkgroup\", \"TGIDs 1000 to 1099\", \"154.415\". Text fields accept `*` and `?` wildcards and `|`-separated alternatives, case-insensitively; talkgroup and unit fields also accept numeric ranges; frequency compares numerically in MHz within 50 Hz, so `154.415` matches the scanner's ` 154.4150MHz`. An empty field means \"any\"."
+  },
+  {
+   "code": [
+    "public bool Matches(Hit hit) =>",
+    "    AlertPattern.MatchText(System, hit.System)",
+    "    && AlertPattern.MatchText(Department, hit.Department)",
+    "    && AlertPattern.MatchText(Channel, hit.Channel)",
+    "    && AlertPattern.MatchNumberOrText(Tgid, hit.Tgid)",
+    "    && AlertPattern.MatchFrequency(Frequency, hit.Frequency)",
+    "    && AlertPattern.MatchText(ServiceType, hit.ServiceType)",
+    "    && AlertPattern.MatchUnitId(UnitId, hit.UnitId);",
+    "…",
+    "public static bool Glob(string pattern, string value)",
+    "{",
+    "    if (pattern.IndexOfAny(new[] { '*', '?' }) < 0) return string.Equals(pattern, value, StringComparison.OrdinalIgnoreCase);",
+    "    var regex = \"^\" + Regex.Escape(pattern).Replace(\"\\\\*\", \".*\").Replace(\"\\\\?\", \".\") + \"$\";",
+    "    return Regex.IsMatch(value, regex, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));",
+    "}"
+   ]
+  },
+  {
+   "p": "The wildcard is turned into an escaped regular expression with a 100 ms timeout, so a pathological pattern cannot hang the polling thread."
+  },
+  {
+   "h1": "AlertEngine: Match Now, Deliver Later"
+  },
+  {
+   "p": "**What it does.** `AlertEngine` is an `IHitSink`. For each hit it evaluates the rules for that trigger and hands every match to the matching sinks."
+  },
+  {
+   "p": "**Why it was built this way.** Matching is synchronous and cheap; delivery uses the network and can be slow. Separating them keeps the polling thread fast. Cooldowns are measured with the **hit's own timestamps**, not the wall clock, so the behavior is deterministic and testable:"
+  },
+  {
+   "code": [
+    "public IReadOnlyList<AlertEvent> Evaluate(Hit hit, AlertTrigger trigger)",
+    "{",
+    "    var at = trigger == AlertTrigger.HitEnd ? hit.End : hit.Start;",
+    "    var fired = new List<AlertEvent>();",
+    "    lock (_gate)",
+    "    {",
+    "        foreach (var rule in _rules)",
+    "        {",
+    "            if (!rule.Enabled || rule.Trigger != trigger) continue;",
+    "            if (trigger == AlertTrigger.HitEnd && hit.Duration.TotalSeconds < rule.MinimumDurationSeconds) continue;",
+    "            if (!rule.Matches(hit)) continue;",
+    "            if (_lastFired.TryGetValue(rule.Id, out var last) && at - last < rule.Cooldown && at >= last) continue;",
+    "            _lastFired[rule.Id] = at;",
+    "            fired.Add(new AlertEvent(rule, hit, trigger, at));",
+    "        }",
+    "    }",
+    "    return fired;",
+    "}"
+   ]
+  },
+  {
+   "p": "**How it works.** Each delivery is started as a task that immediately yields (leaving the polling thread), calls the sink, and reports failures through `DeliveryFailed` — even when a sink breaks its own no-throw contract. In-flight tasks are tracked so `WhenIdleAsync` can wait for them at shutdown or in a test:"
+  },
+  {
+   "code": [
+    "private async Task DeliverAsync(IAlertSink sink, AlertEvent e)",
+    "{",
+    "    await Task.Yield(); // leave the polling thread immediately",
+    "    try",
+    "    {",
+    "        if (!await sink.SendAsync(e).ConfigureAwait(false)) Report(sink.Name, sink.LastError ?? \"send failed\");",
+    "    }",
+    "    catch (Exception ex) { Report(sink.Name, ex.Message); } // a sink broke its no-throw contract",
+    "}"
+   ]
+  },
+  {
+   "h1": "ntfy and MQTT Sinks"
+  },
+  {
+   "h2": "NtfySink"
+  },
+  {
+   "p": "`NtfySink` sends an HTTP POST of the alert body to `<server>/<topic>` with `Title`, `Priority` and `Tags` headers, as documented by ntfy. Topics are checked against ntfy's own rule (1–64 letters, digits, `-` or `_`). Header values are forced to ASCII (an em dash becomes `-`) so a channel name can never make the request fail. Authentication is a bearer token or basic user/password, supplied at run time from `AppSecrets` and marked `[JsonIgnore]` so it is never serialized. A rule priority of 3 means \"use the sink's default\"; any other value from 1 to 5 overrides it."
+  },
+  {
+   "h2": "MqttSink and Home Assistant discovery"
+  },
+  {
+   "p": "`MqttSink` publishes the scanner's current state (retained), a message per hit, and alerts, under `<base>/<scannerId>/state`, `/hit`, `/alert` and `/availability`. With discovery on, it also publishes Home Assistant MQTT discovery configs, so Home Assistant creates a \"Receiving\" binary sensor and sensors for system, department, channel, frequency, talkgroup, unit ID, service type and last hit by itself. The design is in the class comment:"
+  },
+  {
+   "code": [
+    "/// Publishes scanner state (retained), a per-hit event and alerts to MQTT, plus Home Assistant discovery",
+    "/// configs so HA creates the sensors by itself. Everything goes through a bounded queue drained by one",
+    "/// background task: callers (the polling loop) only enqueue, never wait on the network, and never see an",
+    "/// exception. If the broker is down, messages are dropped (oldest first) and the sink reconnects with",
+    "/// back-off; state is retained, so the broker catches up on the next state change."
+   ]
+  },
+  {
+   "p": "The broker connection carries a **last will** of `offline` on the availability topic, so Home Assistant marks the scanner unavailable if SDS Studio disappears. After reconnecting, the latest state is re-sent if anything was dropped while offline. State is published only when it changes. Topic levels and Home Assistant ids are sanitized to `[a-zA-Z0-9_-]`, and discovery topics follow Home Assistant's `<prefix>/<component>/<object_id>/config` form:"
+  },
+  {
+   "code": [
+    "public static string UniqueId(MqttOptions o, string key) => $\"sdsstudio_{SafeId(o.ScannerId)}_{key}\";",
+    "",
+    "public static string DiscoveryTopic(MqttOptions o, string component, string key) =>",
+    "    $\"{o.DiscoveryPrefix.Trim('/')}/{component}/{UniqueId(o, key)}/{ConfigSuffix}\";"
+   ]
+  },
+  {
+   "p": "`MqttPayloads` is a static class of pure builders, so every topic and payload is unit-tested without a broker; the network side is behind `IMqttPublisher`, faked in tests."
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Unverified on hardware",
+    "text": "Alerts have not been tested against a live ntfy server or MQTT broker. Home Assistant config is not re-sent when Home Assistant restarts (the design relies on retained discovery messages). Unit IDs: the specification does not list `U_Id` on `TGID`, so talkgroup hits may never carry one; the placement of exported `[UnitIds]` lines (right after the `Trunk` line) must be checked against a Sentinel-written file; the 64-character name limit comes from the remote-command specification."
+   }
+  },
+  {
+   "h1": "Why It Matters / Design Takeaways"
+  },
+  {
+   "bullets": [
+    "A tiny sink interface keeps the hit logger free of database and network code, and every sink failure is caught in one place.",
+    "The local SQLite store is always first; everything else is a best-effort extra.",
+    "Append-only migrations, an immediate transaction and a refusal to touch newer schemas keep the database safe across versions and processes.",
+    "Alert matching is cheap and synchronous; delivery is asynchronous and isolated.",
+    "Secrets never enter serialized settings or messages."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Maintainer's rule",
+    "text": "Never let a new integration run before the `ActivityStore`, never let it throw into `HitLogger` or the polling loop, and never edit a shipped migration — add a new one."
+   }
+  }
+ ]
+}

@@ -1,0 +1,403 @@
+{
+ "order": 4,
+ "title": "CSV, Diff, and Importers",
+ "subtitle": "Moving channels in and out: spreadsheets, list comparison, CHIRP, ICS-205 and RadioReference.",
+ "in_this_chapter": [
+  "ChannelCsv: spreadsheet export and import",
+  "ListDiff: what changed between two lists",
+  "ImportReport: never throw, always explain",
+  "SubAudio: the specification's tone tables",
+  "CHIRP CSV import",
+  "ICS-205 import and export",
+  "RadioReference: the database web service"
+ ],
+ "blocks": [
+  {
+   "h1": "What This Is / What It Is For"
+  },
+  {
+   "p": "Programming a scanner by hand is slow. This chapter covers every way SDS Studio moves channels in and out of a favorites list without typing them: a spreadsheet-friendly CSV, a human-readable diff of two lists, and importers for CHIRP (the popular ham-radio programming tool), the FEMA ICS-205 incident radio plan, and the RadioReference.com database web service."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "The one-sentence version",
+    "text": "Each importer reads its source format by header name, converts every value to the scanner's file form using the specification's own tables, adds nodes through the same typed tree as everything else, and reports every row it skipped, changed or was unsure about instead of throwing."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**CSV** (comma-separated values) — a plain-text table that spreadsheets can open. **RFC 4180** — the document that defines CSV quoting rules (fields containing commas or quotes are wrapped in double quotes, and a quote inside is doubled). **SOAP** (Simple Object Access Protocol) — an older XML-based way to call a web service; RadioReference uses it. **Diff** — a list of what changed between two versions."
+   }
+  },
+  {
+   "h1": "ChannelCsv: Spreadsheet Export and Import"
+  },
+  {
+   "p": "**What it does.** `ChannelCsv` (in `SdsStudio.Core/Csv/ChannelCsv.cs`) writes every conventional channel and talkgroup to one row each and reads such a file back, recreating systems and departments by name. `samples/channels_template.csv` is a starting file."
+  },
+  {
+   "p": "**Why it was built this way.** A flat table is the easiest thing for a non-programmer to edit in Excel or LibreOffice. The System and Department columns carry the hierarchy, so no nesting is needed in the file. Columns are found by header name (case-insensitive), so a user can reorder or delete columns they do not need."
+  },
+  {
+   "p": "**How it works.** The header is a named constant, so export and import cannot disagree:"
+  },
+  {
+   "code": [
+    "public static readonly string[] Header =",
+    "{",
+    "    \"Type\", \"System\", \"SystemType\", \"Department\", \"Name\", \"Frequency\", \"TGID\", \"Modulation\",",
+    "    \"Tone\", \"ServiceType\", \"Delay\", \"Avoid\", \"NumberTag\", \"Priority\",",
+    "};"
+   ]
+  },
+  {
+   "p": "On import, a row is a talkgroup if its Type says so, or if Type is blank and it has a TGID. Talkgroups can only be added to trunked systems that **already exist** in the list, because a trunked system needs sites and site frequencies that a one-row-per-channel table cannot describe:"
+  },
+  {
+   "code": [
+    "if (type.Equals(\"Talkgroup\", StringComparison.OrdinalIgnoreCase) || (type.Length == 0 && Get(r, \"TGID\").Length > 0))",
+    "{",
+    "    var ts = list.TrunkSystems.FirstOrDefault(s => s.Name == sysName);",
+    "    if (ts is null) { errors.Add($\"Line {line}: trunked system '{sysName}' must already exist in the list.\"); continue; }",
+    "    var g = ts.Groups.FirstOrDefault(x => x.Name == deptName) ?? ts.AddGroup(deptName);",
+    "    var t = g.AddTalkgroup(Get(r, \"Name\"), Get(r, \"TGID\"));",
+    "    var at = Get(r, \"Modulation\");",
+    "    if (at.Length > 0) t.AudioType = at.ToUpperInvariant();",
+    "    node = t;"
+   ]
+  },
+  {
+   "p": "For talkgroups the Modulation column carries the audio type (`ALL`/`ANALOG`/`DIGITAL`) — the export writes it there too, so the round trip is consistent. The parser is a small hand-written RFC 4180 reader that handles quoted fields, doubled quotes and line breaks inside quotes; the CHIRP and ICS-205 importers reuse it rather than each writing their own."
+  },
+  {
+   "p": "Every problem becomes a line in `ImportResult.Errors` (\"Line 7: bad frequency 'abc'.\"), and the import carries on with the next row."
+  },
+  {
+   "h1": "ListDiff: What Changed Between Two Lists"
+  },
+  {
+   "p": "**What it does.** `ListDiff.Compare(before, after)` produces a sorted list of changes: `+` for an added item, `-` for a removed one, `~` for a changed one with each changed column named, for example `~ Sample County / Fire / Fire Dispatch  Tone: 'Tone=C100.0' → 'Tone=C103.5'`. The command `sds diff before.hpd after.hpd` prints it."
+  },
+  {
+   "p": "**Why it was built this way.** The main use is comparing a card before and after a Sentinel update, or two versions of a list kept in git. Uniden files carry no stable ids in favorites lists, so items are matched by their **path** — system, department and name — which is what a person would use to recognize them."
+  },
+  {
+   "p": "**How it works.** Each list is flattened into a dictionary keyed by path. If two items share a path, the second gets a `#2` suffix so neither is lost. Matching keys are compared column by column using the raw records, so even a change to an unmodeled column shows up (as `col12`):"
+  },
+  {
+   "code": [
+    "foreach (var (key, oldNode) in a.Where(kv => b.ContainsKey(kv.Key)))",
+    "{",
+    "    var newNode = b[key];",
+    "    var cols = Math.Max(oldNode.Record.Fields.Count, newNode.Record.Fields.Count);",
+    "    var diffs = new List<string>();",
+    "    for (int i = 0; i < cols; i++)",
+    "    {",
+    "        var o = oldNode.Record.Get(i);",
+    "        var n = newNode.Record.Get(i);",
+    "        if (o != n) diffs.Add($\"{ColumnName(oldNode, i)}: '{o}' → '{n}'\");",
+    "    }",
+    "    if (diffs.Count > 0) changes.Add(new(ChangeKind.Changed, key, string.Join(\"; \", diffs)));",
+    "}"
+   ]
+  },
+  {
+   "p": "Site frequencies are left out of the per-item comparison (a site is described as \"N freqs\"), because they have no names to match by."
+  },
+  {
+   "h1": "ImportReport: Never Throw, Always Explain"
+  },
+  {
+   "p": "**What it does.** The CHIRP, ICS-205 and RadioReference importers all return an `ImportReport` (in `SdsStudio.Core/Import/ImportReport.cs`): a count of rows added and a list of issues, each marked Skipped (not added), Warning (added, but check it) or Info (added; here is a conversion choice that was made)."
+  },
+  {
+   "p": "**Why it was built this way.** An import that stops at row 40 of 200 leaves the user guessing. An import that silently drops rows is worse. Recording every decision lets the user interface show exactly what came across and what did not, and lets a test assert the exact message for each tricky row."
+  },
+  {
+   "code": [
+    "public sealed class ImportReport",
+    "{",
+    "    private readonly List<ImportIssue> _issues = new();",
+    "",
+    "    public int Added { get; private set; }",
+    "    public IReadOnlyList<ImportIssue> Issues => _issues;",
+    "    public IEnumerable<ImportIssue> Skipped => _issues.Where(i => i.Kind == ImportIssueKind.Skipped);",
+    "    public IEnumerable<ImportIssue> Warnings => _issues.Where(i => i.Kind == ImportIssueKind.Warning);",
+    "",
+    "    public void CountAdded(int n = 1) => Added += n;",
+    "    public void Skip(int? line, string message) => _issues.Add(new(ImportIssueKind.Skipped, line, message));",
+    "    public void Warn(int? line, string message) => _issues.Add(new(ImportIssueKind.Warning, line, message));",
+    "    public void Note(int? line, string message) => _issues.Add(new(ImportIssueKind.Info, line, message));",
+    "",
+    "    public override string ToString() =>",
+    "        $\"{Added} added, {Skipped.Count()} skipped, {Warnings.Count()} warnings\";",
+    "}"
+   ]
+  },
+  {
+   "p": "Two helpers are shared by every importer. `ImportText.CleanName` turns any incoming name into one the scanner can display — accents folded to plain letters, a few special letters spelled out (`Ø` → `O`, `ß` → `ss`), curly quotes and dashes straightened, anything else replaced by `?`, cut to 64 characters. `ImportTargets.GetOrCreateDepartment` finds or creates the conventional system and department an import writes into."
+  },
+  {
+   "h1": "SubAudio: The Specification's Tone Tables"
+  },
+  {
+   "p": "**What it does.** `SubAudio` (in `SdsStudio.Core/Import/SubAudio.cs`) builds the `Audio Option` text for a C-Freq record, but only for values on the specification's \"Sub Audio\" sheet: the 50 standard CTCSS tones, the listed DCS codes, NACs 000–FFF, color codes 0–15 and RANs 0–63."
+  },
+  {
+   "p": "**Why it was built this way.** The validator (Chapter 3) checks syntax. Importers need more: they must know whether a value from a foreign file is one the scanner actually supports, and report it if not. Each builder returns `null` for an unsupported value, so the caller can leave the channel open and warn rather than write a bad file."
+  },
+  {
+   "code": [
+    "public static string? Ctcss(decimal hz)",
+    "{",
+    "    foreach (var t in CtcssTones)",
+    "        if (Math.Abs(t - hz) < 0.05m) return \"Tone=C\" + t.ToString(\"0.0\", CultureInfo.InvariantCulture);",
+    "    return null;",
+    "}",
+    "…",
+    "public static string? Nac(string hex)",
+    "{",
+    "    var h = hex.Trim().TrimStart('$');",
+    "    if (h.StartsWith(\"0x\", StringComparison.OrdinalIgnoreCase)) h = h[2..];",
+    "    if (h.EndsWith('h') || h.EndsWith('H')) h = h[..^1];",
+    "    if (h.Length is 0 or > 3 || !int.TryParse(h, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var v) || v > MaxNac)",
+    "        return null;",
+    "    return \"NAC=\" + v.ToString(\"X\", CultureInfo.InvariantCulture);",
+    "}"
+   ]
+  },
+  {
+   "p": "Note that NACs are written without leading zeros (`034` becomes `NAC=34`), exactly as the specification's own example shows."
+  },
+  {
+   "h1": "CHIRP CSV Import"
+  },
+  {
+   "p": "**What it does.** `ChirpCsvImporter` imports CHIRP's generic CSV export into one conventional department, with Ham (service type 13) as the default service type."
+  },
+  {
+   "p": "**Why it was built this way.** The format source is CHIRP's own code, cited at the top of the class (`chirp_common.py` and `drivers/generic_csv.py`). The biggest trap is CHIRP's **tone mode**. In CHIRP, mode `Tone` is **encode-only**: the radio sends a tone when transmitting but receives with plain carrier squelch. Most repeaters that require an input tone do not send one on their output, so copying `rToneFreq` as the scanner's receive tone would mute the repeater. The importer therefore leaves those channels open by default and records an Info note; an option exists for the rare repeater that does pass the tone:"
+  },
+  {
+   "code": [
+    "/// <summary>",
+    "/// CHIRP tone mode \"Tone\" is ENCODE-ONLY: the radio sends rToneFreq on transmit and receives",
+    "/// with carrier squelch. Most repeaters that require an input tone do not send one on their",
+    "/// output, so by default the scanner channel is left open (no squelch tone). Set this to",
+    "/// treat rToneFreq as the receive tone as well (only right for repeaters known to pass it).",
+    "/// </summary>",
+    "public bool TreatEncodeToneAsSquelch { get; init; }"
+   ]
+  },
+  {
+   "p": "**How it works.** `ReceiveSquelch` takes only the **receive** half of CHIRP's own tone logic (`split_tone_encode`). `TSQL` becomes CTCSS on `cToneFreq`; `DTCS` becomes DCS on `DtcsCode`; `Cross` is split on `->` and only the receive side is used; the reverse-squelch modes have no scanner equivalent and are left open with a warning:"
+  },
+  {
+   "code": [
+    "switch (tmode.Trim())",
+    "{",
+    "    case \"\":",
+    "        return new(\"\");",
+    "    case \"Tone\":",
+    "        return encodeToneAsSquelch",
+    "            ? Ctcss(rtone, \"Tone (encode-only) treated as the receive tone by request.\")",
+    "            : new(\"\", Info: $\"Tone mode is transmit-only ({rtone} Hz); the repeater output usually carries no tone, so the channel is left open.\");",
+    "    case \"TSQL\":",
+    "        return Ctcss(ctone);",
+    "    case \"DTCS\":",
+    "        return Dcs(dtcs, RxPolarity(polarity));",
+    "    case \"TSQL-R\":",
+    "    case \"DTCS-R\":",
+    "        return new(\"\", Warning: $\"{tmode} (reverse squelch: mute when the tone is present) has no scanner equivalent; channel left open.\");",
+    "    case \"Cross\":",
+    "        var parts = crossMode.Split(\"->\", 2);",
+    "        if (parts.Length != 2) return new(\"\", Warning: $\"Cross mode '{crossMode}' is not a CHIRP cross mode; channel left open.\");",
+    "        return parts[1] switch",
+    "        {",
+    "            \"\" => new(\"\"),",
+    "            \"Tone\" => Ctcss(ctone),",
+    "            \"DTCS\" => Dcs(rxDtcs, RxPolarity(polarity)),",
+    "            _ => new(\"\", Warning: $\"Cross mode '{crossMode}' is not a CHIRP cross mode; channel left open.\"),",
+    "        };",
+    "    default:",
+    "        return new(\"\", Warning: $\"Tone mode '{tmode}' is not a CHIRP tone mode; channel left open.\");",
+    "}"
+   ]
+  },
+  {
+   "p": "Modes are mapped to the four the file allows (AUTO, AM, NFM, FM). Narrow AM becomes AM, wide FM and digital modes become AUTO with a note, and modes the SDS100/SDS200 cannot receive at all (SSB, CW, D-STAR, Fusion, packet) are skipped with a reason. Frequencies are parsed with CHIRP's own rules, including `\"146.52 MHz\"`, `\"500 kHz\"` and whole-MHz values, and rows with frequency 0 are ignored exactly as CHIRP ignores them. Duplex and Offset are ignored entirely: they describe the transmit side, and a scanner never transmits."
+  },
+  {
+   "h1": "ICS-205 Import and Export"
+  },
+  {
+   "p": "**What it does.** `Ics205` (in `SdsStudio.Core/Import/Ics205.cs`) reads block 4 (\"Basic Radio Channel Use\") of a FEMA ICS-205 Incident Radio Communications Plan from CSV, adds each row as a conventional channel (department = Zone/Group), and exports any list back to an ICS-205 CSV or a self-contained printable HTML page laid out like the FEMA form."
+  },
+  {
+   "p": "**Why it was built this way.** Emergency communicators receive these plans as spreadsheets in many shapes. The class comment quotes the form's own instructions — RX frequency is what a subscriber radio listens on, `N` or `W` after the frequency means narrow or wide, Mode is A (analog), D (digital) or M (mixed) — and each import rule follows from them. This is a file-format exchange only; `CLAUDE.md` is explicit that it is not an integration with the author's FieldCommand IMS."
+  },
+  {
+   "p": "**How it works.** The header row is found **by content**, not position: the reader looks through the first 30 rows for one with an RX frequency column, so title rows and incident details above the table are fine, and many header spellings are accepted (`Zone Grp.`, `Ch#`, `RX Freq`, a separate `N/W` column, `Notes`):"
+  },
+  {
+   "code": [
+    "for (int i = 0; i < Math.Min(rows.Count, MaxHeaderSearchRows) && headerIndex < 0; i++)",
+    "{",
+    "    var m = MapHeader(rows[i]);",
+    "    if (m.Contains(Field.RxFreq)) { headerIndex = i; map = m; }",
+    "}"
+   ]
+  },
+  {
+   "p": "Mode M (mixed analog and digital) is deliberately left open even when a tone or NAC is listed, because a tone would mute the digital traffic and a NAC would mute the analog traffic:"
+  },
+  {
+   "code": [
+    "if (mode == 'M')",
+    "    return new(\"\", Info: $\"mixed analog/digital channel; '{text.Trim()}' not applied so both kinds of traffic are heard.\");"
+   ]
+  },
+  {
+   "p": "Rows with a name but no readable RX frequency are trunked talkgroups (the form lets planners write the trunked system's name across the frequency columns). They are reported as skipped with an explanation, because an ICS-205 does not carry the sites a trunked system needs. TX columns are always ignored. The HTML export encodes every value with `WebUtility.HtmlEncode`, so a channel name can never inject markup into the printed page."
+  },
+  {
+   "h1": "RadioReference: The Database Web Service"
+  },
+  {
+   "p": "**What it does.** Three classes in `SdsStudio.Services/RadioReference/` import from RadioReference.com: `RadioReferenceClient` speaks the SOAP web service, `RadioReferenceMapper` turns its data into favorites nodes, and `RadioReferenceImporter` fetches everything first and only then changes the list."
+  },
+  {
+   "p": "**Why it was built this way.** The client lives in Services because it uses the network; the mapping rules, the part most likely to need correcting, are kept separate so they can be tested without a network. RadioReference requires the user's own Premium Subscription and an application key, so the credentials are a class (not a record, so the compiler does not generate a `ToString` that prints the password) and are never logged, saved by the client, or included in any result message."
+  },
+  {
+   "h2": "The SOAP client"
+  },
+  {
+   "p": "The contract is the live WSDL, fetched and cited in the class comment: RPC/encoded style, API version pinned to 18 (an unspecified version means version 1, which lacks fields the importer needs). Two observed behaviors shaped the code: every declared parameter must be sent (a missing one returns HTTP 500 with an **empty** body), and a bad login comes back as a SOAP fault with code `AUTH`. The request body is built with LINQ to XML, and the client posts to HTTPS even though the WSDL says `http:`, because the body carries the password:"
+  },
+  {
+   "code": [
+    "private string BuildEnvelope(string operation, IReadOnlyList<(string Name, int Value)> parts)",
+    "{",
+    "    var call = new XElement(Tns + operation);",
+    "    foreach (var (name, value) in parts)",
+    "        call.Add(new XElement(name, new XAttribute(Xsi + \"type\", \"xsd:int\"), value.ToString(CultureInfo.InvariantCulture)));",
+    "    XElement S(string name, string value) => new(name, new XAttribute(Xsi + \"type\", \"xsd:string\"), value);",
+    "    call.Add(new XElement(\"authInfo\", new XAttribute(Xsi + \"type\", \"ns1:authInfo\"),",
+    "        S(\"username\", _credentials.Username.Trim()), S(\"password\", _credentials.Password), S(\"appKey\", _credentials.AppKey.Trim()),",
+    "        S(\"version\", ApiVersion), S(\"style\", ApiStyle)));",
+    "    var env = new XElement(Soap + \"Envelope\",",
+    "        new XAttribute(XNamespace.Xmlns + \"SOAP-ENV\", Soap.NamespaceName),",
+    "        new XAttribute(XNamespace.Xmlns + \"ns1\", ServiceNamespace),",
+    "        new XAttribute(XNamespace.Xmlns + \"xsd\", Xsd.NamespaceName),",
+    "        new XAttribute(XNamespace.Xmlns + \"xsi\", Xsi.NamespaceName),",
+    "        new XAttribute(Soap + \"encodingStyle\", SoapEncoding),",
+    "        new XElement(Soap + \"Body\", call));",
+    "    return new XDeclaration(\"1.0\", \"UTF-8\", null) + \"\\n\" + env.ToString(SaveOptions.DisableFormatting);",
+    "}"
+   ]
+  },
+  {
+   "p": "Every call returns an `RrResult<T>` with an error kind (`Authentication`, `Fault`, `Http`, `Network`, `Timeout`, `Cancelled`, `Parse`) and a plain-language message. Replies are loaded from bytes so the XML declaration's encoding wins over the HTTP header (RadioReference sends UTF-8 replies but ISO-8859-1 faults), and DTD processing is prohibited."
+  },
+  {
+   "h2": "Mapping system types"
+  },
+  {
+   "p": "`RrSystemTypes.Map` translates RadioReference's system type and flavor ids into the Uniden `[Trunk]` System Type, decides that a \"Conventional Networked\" DMR/NXDN/P25 system is really a set of conventional repeaters, and refuses types the scanner cannot follow, always with a reason:"
+  },
+  {
+   "code": [
+    "public static RrSystemMapping Map(int type, int flavor) => type switch",
+    "{",
+    "    Motorola when flavor is MotoTypeI or MotoTypeIIiHybrid => new(RrSystemKind.Unsupported, \"\", \"Motorola Type I / IIi Hybrid\",",
+    "        \"Type I and Hybrid systems need a fleet map that RadioReference does not supply in Uniden form; program this system by hand.\"),",
+    "    Motorola => new(RrSystemKind.Trunked, UMotorola, \"Motorola Type II\"),",
+    "    Edacs when flavor == EdacsScat => new(RrSystemKind.Unsupported, \"\", \"EDACS SCAT\",",
+    "        \"EDACS SCAT is listed as a reserved system type in Uniden's file specification.\"),",
+    "    Edacs => new(RrSystemKind.Trunked, UEdacs, flavor is EdacsEa or EdacsEaEsk ? \"EDACS Extended Addressing\" : \"EDACS\"),",
+    "    Ltr => new(RrSystemKind.Trunked, ULtr, \"LTR\", flavor == LtrStandard ? null :",
+    "        \"LTR MultiNet/Passport/Net is imported as plain LTR; the scanner may not follow it. (Unverified.)\"),",
+    "    Project25 when flavor == P25ConvNetworked => new(RrSystemKind.ConventionalNetworked, \"\", \"P25 Conventional Networked\"),",
+    "    Project25 when flavor == P25X2Tdma => new(RrSystemKind.Trunked, UP25X2, \"Motorola X2-TDMA\"),",
+    "    Project25 => new(RrSystemKind.Trunked, UP25, \"Project 25\"),"
+   ]
+  },
+  {
+   "p": "Talkgroup ids are converted to the file's per-type text. EDACS uses the agency-fleet-subfleet form, computed from the 4/4/3-bit split implied by the specification's ranges, and every result is passed back through `TgidFormat.IsValid` from Chapter 3 so the importer cannot write something the validator would reject:"
+  },
+  {
+   "code": [
+    "public static string? Tgid(string unidenType, int flavor, long dec)",
+    "{",
+    "    string? text = unidenType switch",
+    "    {",
+    "        RrSystemTypes.UEdacs when flavor is not (RrSystemTypes.EdacsEa or RrSystemTypes.EdacsEaEsk) && dec is >= 1 and <= EdacsMaxAfsDecimal =>",
+    "            $\"{dec >> 7:00}-{(dec >> 3) & 0xF:00}{dec & 0x7}\",",
+    "        RrSystemTypes.ULtr => $\"{dec / 100_000}-{dec / 1000 % 100:00}-{dec % 1000:000}\",",
+    "        _ => dec.ToString(CultureInfo.InvariantCulture),",
+    "    };",
+    "    return TgidFormat.IsValid(unidenType, text) ? text : null;",
+    "}"
+   ]
+  },
+  {
+   "h2": "Fetch everything, then change the list"
+  },
+  {
+   "p": "`RadioReferenceImporter.ImportTrunkedSystemAsync` downloads the system details, sites, talkgroup categories and talkgroups, returning early on the first failure. Only when every download has succeeded does it call the mapper. A failed or cancelled download therefore leaves the user's list untouched:"
+  },
+  {
+   "code": [
+    "var details = await _client.GetTrunkedSystemAsync(systemId, ct).ConfigureAwait(false);",
+    "if (!details.Success) return details.As<ImportReport>();",
+    "var mapping = RrSystemTypes.Map(details.Value!.Type, details.Value.Flavor);",
+    "",
+    "var sites = await _client.GetSitesAsync(systemId, ct).ConfigureAwait(false);",
+    "if (!sites.Success) return sites.As<ImportReport>();",
+    "",
+    "IReadOnlyList<RrTalkgroupCategory> cats = Array.Empty<RrTalkgroupCategory>();",
+    "IReadOnlyList<RrTalkgroup> tgs = Array.Empty<RrTalkgroup>();",
+    "if (mapping.Kind == RrSystemKind.Trunked)",
+    "{",
+    "    var c = await _client.GetTalkgroupCategoriesAsync(systemId, ct).ConfigureAwait(false);",
+    "    if (!c.Success) return c.As<ImportReport>();",
+    "    var t = await _client.GetTalkgroupsAsync(systemId, ct: ct).ConfigureAwait(false);",
+    "    if (!t.Success) return t.As<ImportReport>();",
+    "    cats = c.Value!;",
+    "    tgs = t.Value!;",
+    "}",
+    "return RrResult<ImportReport>.Ok(RadioReferenceMapper.AddTrunkedSystem(list, details.Value, sites.Value!, cats, tgs, options));"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Unverified on hardware",
+    "text": "RadioReference tag ids are used 1:1 as Uniden service-type ids (two live samples agree, but it is not proven); RadioReference's NAC tone text form (`293 NAC`) is assumed; the LTR talkgroup layout, the NXDN RAN meaning, and whether the scanner follows Hytera XPT, Capacity Max, NXDN Type D and LTR MultiNet/Passport are all unconfirmed (those are imported with a warning). Writing the `Sprinter`/`Narrow` band types and reverse DCS polarity (which has no file column) are also unverified."
+   }
+  },
+  {
+   "h1": "Why It Matters / Design Takeaways"
+  },
+  {
+   "bullets": [
+    "Every importer cites its format's authoritative source (CHIRP's code, FEMA's form, the live WSDL) at the top of the class.",
+    "Values are converted only through the specification's own tables (`SubAudio`, `TgidFormat`); anything outside them is reported, never guessed.",
+    "Importers return reports instead of throwing, so a bad row costs one line of explanation, not the whole import.",
+    "Network imports fetch first and modify last, so failure never leaves a half-imported list.",
+    "Credentials are kept in a type that cannot print them, and never appear in messages."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Maintainer's rule",
+    "text": "An importer may skip, warn or note — but it must never write a value the validator would reject, and it must never fail silently. Every new conversion needs a report message and a test that asserts it."
+   }
+  }
+ ]
+}
