@@ -127,12 +127,21 @@ public sealed class HpdbSystem
     /// <summary>Every department and site, in file order.</summary>
     public IEnumerable<HpdNode> Items => Node.Children.OfType<HpdNode>().Where(n => n is GroupNode or Site);
 
-    public bool CoversCounty(int countyId) =>
-        CountyIds.Contains(countyId) || Id is { Kind: HpdbId.County } id && id.Value == countyId;
+    /// <summary>
+    /// "[AreaCounty] CountyId=0" marks a statewide system (no real county has id 0). Seen on a real
+    /// card 2026-10-18 on STARCOM21 and 98 other systems; the spec does not describe it.
+    /// </summary>
+    public const int StatewideCountyId = 0;
 
-    /// <summary>Lists the state (ParentId or [AreaState]) and has no [AreaCounty] record at all.</summary>
+    public bool CoversCounty(int countyId) =>
+        countyId != StatewideCountyId && CountyIds.Contains(countyId) || Id is { Kind: HpdbId.County } id && id.Value == countyId;
+
+    /// <summary>
+    /// Lists the state (ParentId or [AreaState]) and either has an "[AreaCounty] CountyId=0" record or
+    /// no [AreaCounty] record at all.
+    /// </summary>
     public bool IsStatewide(int stateId) =>
-        CountyIds.Count == 0 && Id is not { Kind: HpdbId.County } &&
+        (CountyIds.Count == 0 || CountyIds.Contains(StatewideCountyId)) && Id is not { Kind: HpdbId.County } &&
         (StateIds.Contains(stateId) || ParentId is { Kind: HpdbId.State } p && p.Value == stateId);
 
     public override string ToString() => $"{Node.Record.Keyword}: {Name}";

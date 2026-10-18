@@ -324,12 +324,12 @@ static class Cli
         var card = SdCard.Open(Arg(args, 1));
         if (!card.HasHpdb) { Console.WriteLine($"No database folder (BCDx36HP/HPDB) on {card.DataRoot}."); return 0; }
         var catalog = card.OpenHpdb();
-        Console.WriteLine($"HomePatrol database dated {catalog.DateModifiedText ?? "(unknown)"} — {catalog.States.Count} states/provinces.");
+        Console.WriteLine($"HomePatrol database dated {catalog.DateModifiedText ?? "(unknown)"} — {catalog.SelectableStates.Count()} states/provinces.");
 
         HpdbState? state = null;
         if (Option(args, "--state") is { } st && (state = catalog.FindState(st)) is null)
             throw new ArgumentException($"No state or province named '{st}' in this database.");
-        var states = state is null ? catalog.States.Select(s => s.Id).ToList() : [state.Id];
+        var states = state is null ? catalog.SelectableStates.Select(s => s.Id).ToList() : [state.Id];
 
         IEnumerable<(HpdbSystem System, string Extra)> rows;
         if (Option(args, "--near") is { } near)
