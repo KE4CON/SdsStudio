@@ -47,9 +47,12 @@ public interface IAlertSink
 
 /// <summary>
 /// Checks hits against <see cref="AlertRule"/>s and hands matches to the alert sinks. Register it as an
-/// <see cref="IHitSink"/> on HitLogger (after the ActivityStore). Matching is synchronous and cheap;
-/// delivery runs in the background so a slow network never delays the polling loop, and nothing here
-/// throws back to the caller. Cooldowns use the hit's own timestamps, so behavior is deterministic.
+/// <see cref="IHitSink"/> on HitLogger (after the ActivityStore). As a HitLogger sink its
+/// <see cref="OnHitStarted"/>/<see cref="OnHitEnded"/> run SYNCHRONOUSLY on the scanner polling loop
+/// (LiveSession does this so rules can fire at hit start), so they only match rules (cheap, in memory)
+/// and raise <see cref="Alerted"/>; every network send is started with Task.Run and never awaited
+/// there. Nothing here throws back to the caller. Cooldowns use the hit's own timestamps, so behavior
+/// is deterministic.
 /// </summary>
 public sealed class AlertEngine : IHitSink
 {
@@ -62,7 +65,10 @@ public sealed class AlertEngine : IHitSink
 
     public List<IAlertSink> Sinks { get; }
 
-    /// <summary>Raised (on the caller's thread) for every rule that fires, before delivery.</summary>
+    /// <summary>
+    /// Raised (on the caller's thread — the polling loop when registered on HitLogger) for every rule
+    /// that fires, before delivery. Handlers must be quick (e.g. post to the UI thread); exceptions are caught.
+    /// </summary>
     public event Action<AlertEvent>? Alerted;
 
     /// <summary>Raised when a sink reports a failure or a handler throws.</summary>
@@ -99,33 +105,46 @@ public sealed class AlertEngine : IHitSink
     public void OnHitStarted(Hit provisional) => Handle(provisional, AlertTrigger.HitStart);
     public void OnHitEnded(Hit hit) => Handle(hit, AlertTrigger.HitEnd);
 
+    /// <summary>Runs on the polling loop: catches everything, never blocks on I/O.</summary>
     private void Handle(Hit hit, AlertTrigger trigger)
     {
-        IReadOnlyList<AlertEvent> events;
-        try { events = Evaluate(hit, trigger); }
-        catch (Exception ex) { Report("engine", ex.Message); return; }
-
-        foreach (var e in events)
-        {
-            try { Alerted?.Invoke(e); }
-            catch (Exception ex) { Report("Alerted handler", ex.Message); }
-            foreach (var sink in Sinks)
-            {
-                if (e.Rule.Sinks.Count > 0 && !e.Rule.Sinks.Contains(sink.Name, StringComparer.OrdinalIgnoreCase)) continue;
-                Track(DeliverAsync(sink, e));
-            }
-        }
-    }
-
-    private async Task DeliverAsync(IAlertSink sink, AlertEvent e)
-    {
-        await Task.Yield(); // leave the polling thread immediately
         try
         {
-            if (!await sink.SendAsync(e).ConfigureAwait(false)) Report(sink.Name, sink.LastError ?? "send failed");
+            var events = Evaluate(hit, trigger);
+            if (events.Count == 0) return;
+            var sinks = Sinks.ToArray(); // a snapshot: the public list may be edited while we run
+            foreach (var e in events)
+            {
+                try { Alerted?.Invoke(e); }
+                catch (Exception ex) { Report("Alerted handler", ex.Message); }
+                foreach (var sink in sinks)
+                {
+                    try
+                    {
+                        if (e.Rule.Sinks is { Count: > 0 } wanted && !wanted.Contains(sink.Name, StringComparer.OrdinalIgnoreCase)) continue;
+                        Track(DeliverAsync(sink, e));
+                    }
+                    catch (Exception ex) { Report("sink", ex.Message); }
+                }
+            }
         }
-        catch (Exception ex) { Report(sink.Name, ex.Message); } // a sink broke its no-throw contract
+        catch (Exception ex) { Report("engine", ex.Message); }
     }
+
+    /// <summary>
+    /// Task.Run (not Task.Yield, which posts back to a SynchronizationContext if the caller has one):
+    /// the send — including any synchronous part of a sink's SendAsync — never runs on the polling loop.
+    /// </summary>
+    private Task DeliverAsync(IAlertSink sink, AlertEvent e) => Task.Run(async () =>
+    {
+        string name = "sink";
+        try
+        {
+            name = sink.Name;
+            if (!await sink.SendAsync(e).ConfigureAwait(false)) Report(name, sink.LastError ?? "send failed");
+        }
+        catch (Exception ex) { Report(name, ex.Message); } // a sink broke its no-throw contract
+    });
 
     private void Track(Task t)
     {

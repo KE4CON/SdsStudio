@@ -48,6 +48,28 @@ public sealed class SettingsStoreTests : IDisposable
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(store.SecretsPath));
     }
 
+    // Regression: the secrets temp file used to be written with default permissions (0644 under
+    // the usual umask) and only then chmod-ed — readable by other users in between.
+    [Fact]
+    public void Secrets_temp_file_is_owner_only_from_creation()
+    {
+        if (OperatingSystem.IsWindows()) return; // Unix permissions only
+        Directory.CreateDirectory(_dir);
+        var store = new SettingsStore(_dir);
+        // A stale temp file left by a crash, world-readable: must not keep its permissions.
+        File.WriteAllText(store.SecretsPath + ".tmp", "stale");
+        File.SetUnixFileMode(store.SecretsPath + ".tmp",
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+
+        UnixFileMode? seen = null;
+        store.TempFileWritten = tmp => { if (!OperatingSystem.IsWindows()) seen = File.GetUnixFileMode(tmp); };
+        store.UpdateSecrets(x => x with { NtfyPassword = "s3cret" });
+
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, seen);
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(store.SecretsPath));
+        Assert.Equal("s3cret", new SettingsStore(_dir).LoadSecrets().NtfyPassword);
+    }
+
     [Fact]
     public void Corrupt_file_falls_back_to_defaults_and_is_kept()
     {
@@ -81,13 +103,6 @@ public sealed class LiveSessionTests : IAsyncDisposable
         public Task<bool> SendAsync(AlertEvent alert, CancellationToken ct = default) { lock (Events) Events.Add(alert); return Task.FromResult(true); }
     }
 
-    private static async Task Until(Func<bool> condition, string what)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (DateTime.UtcNow < deadline) { if (condition()) return; await Task.Delay(25); }
-        Assert.Fail($"Timed out after 10 s waiting for {what}.");
-    }
-
     [Fact]
     public async Task Hits_reach_the_activity_store_and_alerts_and_commands_work()
     {
@@ -100,13 +115,13 @@ public sealed class LiveSessionTests : IAsyncDisposable
         session.Alerts.Rules = [new AlertRule { Name = "Engines", Channel = "Engine*", Trigger = AlertTrigger.HitStart }];
 
         await session.ConnectAsync(new ConnectionSettings { UseNetwork = true, Host = "192.0.2.10" }, "Shack SDS200");
-        await Until(() => session.Scanner?.Snapshot.Status == ScannerStatus.Connected, "connection");
+        await Wait.UntilAsync(() => session.Scanner?.Snapshot.Status == ScannerStatus.Connected, "connection");
 
         fake.Mute = "Unmute";                                  // a transmission starts...
-        await Until(() => { lock (capture.Events) return capture.Events.Count > 0; }, "the HitStart alert");
+        await Wait.UntilAsync(() => { lock (capture.Events) return capture.Events.Count > 0; }, "the HitStart alert");
         await Task.Delay(300);
         fake.Mute = "Mute";                                    // ...and ends
-        await Until(() => session.Activity.RecentAsync().Result.TotalCount > 0, "the hit in SQLite");
+        await Wait.UntilAsync(() => session.Activity.RecentAsync().Result.TotalCount > 0, "the hit in SQLite");
 
         var stored = (await session.Activity.RecentAsync()).Items.Single();
         Assert.Equal("Engine 1", stored.Channel);

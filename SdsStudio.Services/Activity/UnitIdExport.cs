@@ -2,6 +2,7 @@ using System.Globalization;
 
 using SdsStudio.Core.Favorites;
 using SdsStudio.Core.Hpd;
+using SdsStudio.Core.Import;
 
 namespace SdsStudio.Services.Activity;
 
@@ -52,7 +53,7 @@ public sealed class UnitIdRecord
 public static class UnitIdExport
 {
     /// <summary>Longest name tag kept (same 64-character limit the scanner reports for names).</summary>
-    public const int MaxNameLength = 64;
+    public const int MaxNameLength = Core.Validation.Validator.MaxNameLength;
 
     /// <summary>Existing [UnitIds] records directly under a trunked system.</summary>
     public static IReadOnlyList<UnitIdRecord> ReadUnitIds(TrunkSystem trunk) =>
@@ -104,10 +105,12 @@ public static class UnitIdExport
         return firstNode >= 0 ? firstNode : trunk.Children.Count;
     }
 
-    /// <summary>Tabs and line breaks would corrupt the tab-separated file; long names are cut to 64.</summary>
-    public static string CleanName(string? name)
-    {
-        var s = new string((name ?? "").Select(ch => char.IsControl(ch) ? ' ' : ch).ToArray()).Trim();
-        return s.Length > MaxNameLength ? s[..MaxNameLength].TrimEnd() : s;
-    }
+    /// <summary>
+    /// A name tag the scanner can store: the spec's Name Tag is an "ASCII character string", so this uses
+    /// the importers' cleaner (<see cref="ImportText.CleanName"/>) — accents folded, anything else outside
+    /// printable ASCII 0x20-0x7E becomes '?', tabs/line breaks (which would corrupt the tab-separated
+    /// file) and runs of whitespace become one space — and cuts the result to 64 characters. The output
+    /// always passes the Validator's name rule.
+    /// </summary>
+    public static string CleanName(string? name) => ImportText.CleanName(name);
 }

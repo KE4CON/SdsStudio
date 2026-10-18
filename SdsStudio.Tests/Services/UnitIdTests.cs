@@ -152,6 +152,27 @@ public class UnitIdExportTests
         Assert.True(lines.FindIndex(l => l.StartsWith("UnitIds")) > lines.FindIndex(l => l.StartsWith("Trunk\t")));
     }
 
+    // Regression: CleanName only replaced control characters, so "Ünit Ø — Chief" was written with
+    // non-ASCII bytes into a Name Tag the spec defines as ASCII (and the Validator's 0x20-0x7E rule rejects).
+    [Theory]
+    [InlineData("Ünit 7 Ø — Chief", "Unit 7 O - Chief")]
+    [InlineData("Car\t12\r\nSgt", "Car 12 Sgt")]
+    [InlineData("消防 1", "?? 1")]
+    public void Clean_name_is_printable_ascii(string raw, string expected)
+    {
+        var name = UnitIdExport.CleanName(raw);
+        Assert.Equal(expected, name);
+        Assert.All(name, ch => Assert.InRange(ch, (char)0x20, (char)0x7E));
+    }
+
+    [Fact]
+    public void Clean_name_is_cut_to_the_validator_limit()
+    {
+        var name = UnitIdExport.CleanName(new string('é', 100));
+        Assert.Equal(SdsStudio.Core.Validation.Validator.MaxNameLength, name.Length);
+        Assert.All(name, ch => Assert.Equal('e', ch));
+    }
+
     [Fact]
     public void Re_export_renames_in_place_and_keeps_alert_settings()
     {

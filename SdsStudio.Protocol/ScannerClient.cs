@@ -52,6 +52,8 @@ public sealed class ScannerClient : IAsyncDisposable
         _transport = transport;
         _transport.DataReceived += OnData;
         _transport.Faulted += ex => Faulted?.Invoke(ex);
+        _framer.Overflowed += dropped => Faulted?.Invoke(new InvalidDataException(
+            $"Discarded {dropped} characters of a scanner reply that never ended (limit {_framer.MaxBufferedChars})."));
     }
 
     public TimeSpan DefaultTimeout { get; set; } = TimeSpan.FromSeconds(2);

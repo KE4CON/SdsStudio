@@ -1837,7 +1837,7 @@ catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException o
 }
 ```
 
-Expiry follows the server's headers exactly, falling back to seven days only when there are none:
+Expiry reads the server's headers (max-age first, then Expires, seven days when there are none), and then never lets a tile go stale in less than seven days — the 7-day floor `CLAUDE.md` records:
 
 ```
 private DateTimeOffset ExpiryFrom(HttpResponseMessage resp)
@@ -1848,13 +1848,13 @@ private DateTimeOffset ExpiryFrom(HttpResponseMessage resp)
     if (cc?.MaxAge is { } maxAge) expires = now + maxAge;
     else if (resp.Content.Headers.Expires is { } exp) expires = exp;
     else expires = now + _options.FallbackFreshness;
-    // When the server sends caching headers they are honoured exactly, as the policy requires;
-    // only their absence falls back to the 7-day minimum.
-    return expires;
+    // Headers are read (max-age first, then Expires), then never allowed below the 7-day floor.
+    var floor = now + _options.MinimumFreshness;
+    return expires < floor ? floor : expires;
 }
 ```
 
-> **Doc versus code** — `CLAUDE.md` describes the cache as "cache headers honored with a 7-day floor". The code (and its comment) honors the server's headers exactly and uses seven days only when no caching header is sent — which matches the OSM policy's wording. If you change this, update `CLAUDE.md` so the two agree.
+> **Why a floor** — The OSM policy itself asks clients to honor the caching headers, and to keep tiles at least seven days only when they cannot read them. The floor goes one step further on purpose: a longer local lifetime never adds load on the volunteer-run servers, and an expired tile is still revalidated with its ETag. The floor is `TileServerOptions.MinimumFreshness`.
 
 Two smaller details: duplicate requests for the same tile while a download is running share one task (a repaint asks again), and at most two downloads run at once. Each tile server gets its own cache folder, named from its host plus a hash of the URL template, so switching servers never mixes imagery. The store implements `ITileSource`, which the map control depends on — tests substitute a fake HTTP handler.
 

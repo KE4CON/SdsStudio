@@ -84,6 +84,32 @@ public sealed class TileStoreTests : IDisposable
         Assert.Equal(2, h.Requests.Count);
     }
 
+    // Regression: a short server max-age (1 h) was used exactly; CLAUDE.md promises a 7-day floor.
+    [Fact]
+    public async Task Short_server_max_age_is_raised_to_the_seven_day_floor()
+    {
+        var h = new FakeHandler { Respond = _ => FakeHandler.Ok(TimeSpan.FromHours(1)) };
+        using var store = Store(h);
+        await store.GetTileAsync(Tile, CancellationToken.None);
+        _now = _now.AddDays(6.9);
+        await store.GetTileAsync(Tile, CancellationToken.None);
+        Assert.Single(h.Requests);                 // still fresh, despite max-age=3600
+        _now = _now.AddDays(0.2);
+        await store.GetTileAsync(Tile, CancellationToken.None);
+        Assert.Equal(2, h.Requests.Count);         // revalidated once the floor lapsed
+    }
+
+    [Fact]
+    public async Task Longer_server_max_age_is_honored_beyond_the_floor()
+    {
+        var h = new FakeHandler { Respond = _ => FakeHandler.Ok(TimeSpan.FromDays(30)) };
+        using var store = Store(h);
+        await store.GetTileAsync(Tile, CancellationToken.None);
+        _now = _now.AddDays(29);
+        await store.GetTileAsync(Tile, CancellationToken.None);
+        Assert.Single(h.Requests);
+    }
+
     [Fact]
     public async Task Expired_tile_is_revalidated_with_etag_and_304_keeps_cached_copy()
     {
@@ -91,7 +117,7 @@ public sealed class TileStoreTests : IDisposable
         using var store = Store(h);
         await store.GetTileAsync(Tile, CancellationToken.None);
 
-        _now = _now.AddHours(2);
+        _now = _now.AddDays(8);                    // past the 7-day freshness floor
         h.Respond = _ => new HttpResponseMessage(HttpStatusCode.NotModified)
         {
             Headers = { CacheControl = new CacheControlHeaderValue { MaxAge = TimeSpan.FromHours(1) } },
@@ -102,7 +128,7 @@ public sealed class TileStoreTests : IDisposable
         var revalidate = h.Requests[1];
         Assert.Equal("\"v1\"", Assert.Single(revalidate.Headers.IfNoneMatch).ToString());
 
-        // The 304's max-age renewed freshness: no request 30 minutes later.
+        // The 304 renewed freshness (max-age, raised to the floor): no request 30 minutes later.
         _now = _now.AddMinutes(30);
         await store.GetTileAsync(Tile, CancellationToken.None);
         Assert.Equal(2, h.Requests.Count);

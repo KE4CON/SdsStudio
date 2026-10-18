@@ -6,6 +6,10 @@
     <ProjectReference Include="..\SdsStudio.Services\SdsStudio.Services.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="SdsStudio.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>sds</AssemblyName>

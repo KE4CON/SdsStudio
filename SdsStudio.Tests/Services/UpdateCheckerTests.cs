@@ -213,6 +213,21 @@ public class UpdateCheckerTests
         Assert.True(SemanticVersion.TryParse(v, out _), $"'{v}' should parse");
     }
 
+    // Regression: `sds check-update` used AssemblyName.Version.ToString(3), which drops the
+    // pre-release tag ("1.2.0-beta.1" became "1.2.0").
+    [Fact]
+    public void Cli_current_version_keeps_the_prerelease_tag()
+    {
+        var name = new System.Reflection.AssemblyName("PrereleaseProbe") { Version = new Version(1, 2, 0, 0) };
+        var builder = System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(name, System.Reflection.Emit.AssemblyBuilderAccess.Run);
+        builder.SetCustomAttribute(new System.Reflection.Emit.CustomAttributeBuilder(
+            typeof(System.Reflection.AssemblyInformationalVersionAttribute).GetConstructor([typeof(string)])!,
+            ["1.2.0-beta.1+abc123"]));
+
+        Assert.Equal("1.2.0-beta.1", Cli.CurrentVersion(builder));
+        Assert.Equal(UpdateChecker.GetCurrentVersion(typeof(Cli).Assembly), Cli.CurrentVersion());
+    }
+
     private sealed class FakeHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond) : HttpMessageHandler
     {
         public int Calls { get; private set; }

@@ -332,7 +332,7 @@ public class RtspAudioStreamTests
         var (stream, frames) = await StartAsync(server, server.Options());
         await using (stream)
         {
-            await Poll.UntilAsync(() => frames.Count >= 20, "20 decoded audio frames over UDP");
+            await Wait.UntilAsync(() => frames.Count >= 20, "20 decoded audio frames over UDP");
 
             var requests = server.Requests.ToList();
             Assert.Equal(new[] { "OPTIONS", "DESCRIBE", "SETUP", "PLAY" }, requests.Take(4).Select(r => r.Method));
@@ -368,7 +368,7 @@ public class RtspAudioStreamTests
         var (stream, _) = await StartAsync(server, server.Options(keepAlive: TimeSpan.FromMilliseconds(100)));
         await using (stream)
         {
-            await Poll.UntilAsync(() => server.Count("GET_PARAMETER") >= 2, "two GET_PARAMETER keepalives");
+            await Wait.UntilAsync(() => server.Count("GET_PARAMETER") >= 2, "two GET_PARAMETER keepalives");
             var ka = server.Requests.First(r => r.Method == "GET_PARAMETER");
             Assert.Equal(server.BaseUrl + "/", ka.Url);
             Assert.Equal(FakeScannerAudioServer.SessionId, ka.Headers["Session"]);
@@ -384,7 +384,7 @@ public class RtspAudioStreamTests
         var (stream, frames) = await StartAsync(server, server.Options(RtpTransportMode.TcpInterleaved));
         await using (stream)
         {
-            await Poll.UntilAsync(() => frames.Count >= 10, "10 frames over TCP interleaved");
+            await Wait.UntilAsync(() => frames.Count >= 10, "10 frames over TCP interleaved");
             var setup = server.Requests.First(r => r.Method == "SETUP");
             Assert.Equal("RTP/AVP/TCP;unicast;interleaved=0-1", setup.Headers["Transport"]);
             Assert.True(stream.TransportInfo!.IsInterleaved);
@@ -412,7 +412,7 @@ public class RtspAudioStreamTests
         {
             var ex = await Assert.ThrowsAsync<RtspException>(() => stream.Completion.WaitAsync(TimeSpan.FromSeconds(10)));
             Assert.Contains("No audio packets", ex.Message);
-            await Poll.UntilAsync(() => server.Count("TEARDOWN") == 1, "TEARDOWN after the watchdog fired");
+            await Wait.UntilAsync(() => server.Count("TEARDOWN") == 1, "TEARDOWN after the watchdog fired");
         }
     }
 
