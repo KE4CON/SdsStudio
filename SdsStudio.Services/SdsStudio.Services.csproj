@@ -9,6 +9,10 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.13" />
     <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
+    <PackageReference Include="NAudio" Version="3.2.0" />
+    <PackageReference Include="NAudio.Wasapi" Version="3.2.0" />
+    <PackageReference Include="Whisper.net" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
   </ItemGroup>
 
   <PropertyGroup>

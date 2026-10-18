@@ -141,7 +141,13 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
 - `PSI,<ms>` interval argument format — undocumented in the spec.
 - QSH frequency units (assumed 100 Hz, inferred from the spec's `AVD,AFREQ,4060000` example).
 - Large GSI replies over UDP: reassembly works on split datagrams; no retransmission.
-- SDS200 RTSP audio URL, codec, and port (Phase 12) — to be confirmed against the real radio.
+- SDS200 audio (Phase 12): the flow follows Uniden's own RTSP.pdf trace (RTSP 1.0, TCP 554,
+  rtsp://<ip>/au:scanner.au, G.711 u-law PT 0, RTP over UDP, 60 s session) but is tested only
+  against a fake server. Community-only: 320-byte/40 ms packets, one listener at a time (a stale
+  session blocks ~60 s), server lockups after rapid reconnects (hence 2→60 s backoff), 20 s
+  keepalive, u-law silence while squelched (15 s dead-stream check), the 4-byte firewall punch,
+  RTP-over-TCP (probably unsupported). Windows/macOS playback not yet run; Whisper not yet run
+  with a real model; aplay/play crash mid-stream is not auto-restarted.
 - profile.cfg layouts where the spec's tables are garbled (Phase 8, flagged in code comments):
   DisplayOption column map (highest risk), Backlight reserve-column count, GlobalSetting columns
   15/16 names, LimitSearch `SrchId=` numbering base, 32 tone-out limit (inferred from app_data),
@@ -176,8 +182,10 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   Phase 10 activity store). A test asserts the loaded native SQLite is >= 3.50.2.
 - MQTTnet 5.2.0.1603 (Services, Phase 11 MQTT / Home Assistant). MQTTnet.Server is NOT added;
   an in-process broker test would need it (test project only).
-- PLANNED, add only when the phase starts: NAudio (Windows audio output, Phase 12);
-  Whisper.net + runtime (optional transcription, Phase 12).
+- NAudio 3.2.0 + NAudio.Wasapi 3.2.0 (Services, Phase 12 Windows audio output). NAudio.Wasapi is
+  required because NAudio 3.x ships no playback classes for a plain net10.0 target.
+- Whisper.net 1.9.1 + Whisper.net.Runtime 1.9.1 (Services, Phase 12 optional offline transcription;
+  the user supplies the ggml model file — the app never downloads models).
 - Map (Phase 9) — DECIDED 2026-10-18: custom-drawn MapControl, NO package. Mapsui.Avalonia12 5.1.0
   exists but pins a PREVIEW SkiaSharp (3.119.4-preview) beside Avalonia's own and adds ~15
   transitive packages. OSM tiles follow the OSM tile usage policy (identifying User-Agent, cache
@@ -213,6 +221,7 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   info.uniden.com/twiki/pub/UnidenMan4/SDS100FirmwareUpdate/SDS_Series_File_Specification_V2_00.pdf
 - Uniden SDS100/SDS200 Remote Command Specification v1.02 (2023-12-22):
   info.uniden.com/twiki/pub/UnidenMan4/SDS200FirmwareUpdate/SDS200_RemoteCommand_Specification_V1_02.pdf
+- Uniden SDS200 RTSP audio trace (official): info.uniden.com/twiki/pub/UnidenMan4/SDS200FirmwareUpdate/RTSP.pdf
 - SDS200 network control UDP port 50536: pypi.org/project/sds200 (community library).
 - Avalonia 12 rendering bug tracking: github.com/AvaloniaUI/Avalonia/issues/20726
 - SQLitePCLRaw CVE tracking: github.com/advisories/GHSA-2m69-gcr7-jv3q
