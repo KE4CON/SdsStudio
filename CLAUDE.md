@@ -154,6 +154,13 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   CustomBroadcastScreen units (assumed Hz), how empty IfxFreqs/AvoidFreqs slots are written,
   `SDS200` ProductName string, `DiscoveryTrunk` vs `TrunkDiscovery` keyword (both read; writes
   `TrunkDiscovery`), Battery alert units, and the defaults used for new discovery sessions.
+- HPDB (Phase 5): `s_xxxxxx.hpd` numbered by zero-padded StateId (assumed); `CountyInfo` vs
+  `County` keyword (both read); LM/LM_Frequency kept raw (garbled in spec); AreaState/AreaCounty
+  value form (`StateId=7` or `7`, both read); `.avd` vs `*.avoid` naming and dept-vs-site avoid
+  rows; location rules (range 0 = point, 0/blank coords = no location, "Rectangles" falls back to
+  the circle, no antimeridian boxes); "statewide" inferred as state-listed with no AreaCounty;
+  multi-state systems searched only in the queried state's file; ZIP lookup NOT implemented
+  (ZipTable format not in the spec); real state-file column order unseen.
 - Waterfall/analyze (Phase 13): GST field units/formats; GWF/PWF ON/OFF values (1/0 sent), FFT
   value range, and whether PWF start/stop is acknowledged; JPM WF_MODE index ("0" sent); analyze
   frequency units (assumed 100 Hz); band-scope span/step tables (garbled in the spec text);

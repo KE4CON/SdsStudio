@@ -1,0 +1,17 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Conventional	CountyId=201	StateId=2	Gamma County	Off		Conventional	Off	Off	0	Off	Off	400	Manual	8
+AreaState	CountyId=201	StateId=2
+AreaCounty	CountyId=201	CountyId=201
+C-Group	CGroupId=20	CountyId=201	Gamma Sheriff	Off	41.000000	-100.000000	5.0	Circle	Off	Global
+C-Freq	CFreqId=20	CGroupId=20	Gamma Dispatch	Off	158970000	NFM		2	Off	2	0	Off	Auto	Off	On	Off	Off
+Trunk	TrunkId=3001	StateId=2	Gamma Metro	Off		Motorola	Off	Off	Auto	Ignore	Srch	Off	Off	0	Off	Off	Ignore	On	Off	On	
+AreaState	TrunkId=3001	StateId=2
+AreaCounty	TrunkId=3001	CountyId=201
+FleetMap	TrunkId=3001	0	0	0	0	0	0	0	0
+Site	SiteId=7001	TrunkId=3001	Metro Simulcast	Off	41.100000	-100.100000	12.5	AUTO	Custom	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+BandPlan_Mot	SiteId=7001	851000000	869000000	25000	380	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+T-Freq	TFreqId=0	SiteId=7001		Off	856237500	0	Srch
+T-Freq	TFreqId=0	SiteId=7001		Off	857237500	0	Srch
+T-Group	TGroupId=4001	TrunkId=3001	Alpha Mutual Aid	Off	41.000000	-100.000000	20.0	Circle	Off
+TGID	Tid=40	TGroupId=4001	Mutual Aid 1	Off	4001	ALL	2	2	0	Off	Auto	Off	On	Off	Off	Any
