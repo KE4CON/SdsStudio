@@ -338,7 +338,7 @@
    ]
   },
   {
-   "p": "**How it works.** Writes go to a temporary file that is then moved over the real one, so a crash never leaves a half-written file. On Linux and macOS the secrets file is set to owner read/write only before it is moved into place. An unreadable file is copied to `.bad` for inspection and the defaults are used, with `LastError` explaining why — settings problems never crash the app:"
+   "p": "**How it works.** Writes go to a temporary file that is then moved over the real one, so a crash never leaves a half-written file. On Linux and macOS the secrets file is **created** owner-read/write-only (`UnixCreateMode`) rather than tightened after writing, which would leave a moment when other users could read it; a stale temporary file from a crash is deleted first, because the create mode applies only to a new file. An unreadable file is copied to `.bad` for inspection and the defaults are used, with `LastError` explaining why — settings problems never crash the app:"
   },
   {
    "code": [
@@ -346,9 +346,31 @@
     "{",
     "    Directory.CreateDirectory(Folder);",
     "    var tmp = path + \".tmp\";",
-    "    File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json));",
+    "    var json = JsonSerializer.Serialize(value, Json);",
     "    if (ownerOnly && !OperatingSystem.IsWindows())",
-    "        File.SetUnixFileMode(tmp, UnixFileMode.UserRead | UnixFileMode.UserWrite);",
+    "    {",
+    "        // Create the file owner-only from the start: writing it with default permissions and",
+    "        // tightening afterwards leaves a window where other users can read the secrets.",
+    "        // UnixCreateMode applies only when the file is CREATED, so a stale temp file (left by a",
+    "        // crash, possibly with wider permissions) is removed first and CreateNew is used.",
+    "        File.Delete(tmp);",
+    "        var options = new FileStreamOptions",
+    "        {",
+    "            Mode = FileMode.CreateNew,",
+    "            Access = FileAccess.Write,",
+    "            Share = FileShare.None,",
+    "            UnixCreateMode = OwnerReadWrite,",
+    "        };",
+    "        using (var stream = new FileStream(tmp, options))",
+    "        using (var writer = new StreamWriter(stream))",
+    "            writer.Write(json);",
+    "        File.SetUnixFileMode(tmp, OwnerReadWrite); // no-op normally; the umask can only narrow it",
+    "    }",
+    "    else",
+    "    {",
+    "        File.WriteAllText(tmp, json);",
+    "    }",
+    "    TempFileWritten?.Invoke(tmp);",
     "    File.Move(tmp, path, overwrite: true);",
     "}"
    ]

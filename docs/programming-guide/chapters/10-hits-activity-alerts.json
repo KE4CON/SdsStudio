@@ -243,30 +243,35 @@
    "h2": "Attaching recordings and transcripts later"
   },
   {
-   "p": "A recording is saved after its hit has already been inserted, and the recorder only knows the `Hit`, not the row id. `AttachRecordingAsync` therefore finds the newest row with the same scanner id, start time and channel:"
+   "p": "The recorder only knows the `Hit`, not the row id, and it can finish before the store's background insert has run. `AttachRecordingAsync` therefore remembers the attachment first, then looks for the newest row with the same scanner id, start time and channel; if the row is not there yet it returns `null` and the pending attachment is applied when the row is inserted:"
   },
   {
    "code": [
     "public async Task<long?> AttachRecordingAsync(Hit hit, string path, CancellationToken ct = default)",
     "{",
-    "    await using var conn = await OpenAsync(ct);",
+    "    var key = RecordingKey(hit);",
+    "    lock (_pendingLock)",
+    "    {",
+    "        Prune(_pendingRecordings, v => v.AddedUtc);",
+    "        _pendingRecordings[key] = (path, DateTime.UtcNow);",
+    "    }",
+    "",
+    "    await using var conn = await OpenAsync(ct).ConfigureAwait(false);",
     "    await using var cmd = conn.CreateCommand();",
     "    cmd.CommandText =",
     "        \"SELECT id FROM hits WHERE scanner_id = $sid AND start_time = $start AND channel = $ch ORDER BY id DESC LIMIT 1\";",
     "    cmd.Parameters.AddWithValue(\"$sid\", hit.ScannerId);",
-    "    cmd.Parameters.AddWithValue(\"$start\", Fmt(hit.Start));",
+    "    cmd.Parameters.AddWithValue(\"$start\", key.Item2);",
     "    cmd.Parameters.AddWithValue(\"$ch\", hit.Channel);",
-    "    if (await cmd.ExecuteScalarAsync(ct) is not long id) return null;",
-    "    await SetRecordingPathAsync(id, path, ct);",
-    "    return id;",
-    "}"
+    "    if (await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is not long id) return null; // deferred to insert",
+    "    await SetRecordingPathAsync(id, path, ct).ConfigureAwait(false);"
    ]
   },
   {
    "callout": {
     "kind": "note",
-    "label": "A timing edge to know about",
-    "text": "In `LiveSession` the hit is inserted by the station's background pump while the recorder's post-roll runs (one second by default), so the row normally exists before the recording is attached. If post-roll is set to zero, or a recording is capped and finished immediately, `AttachRecordingAsync` can run before the insert and return `null`; `LiveSession` ignores the return value, so that recording is not linked to its hit (the WAV file is still saved). A retry or ordering guarantee would close this gap."
+    "label": "Why the pending table exists",
+    "text": "In `LiveSession` the hit is inserted by the station's background pump while the recorder's post-roll runs, so the row usually exists in time — but with post-roll set to zero, or a recording capped and finished at once, the recorder can win the race. An earlier version simply returned `null` and the recording was never linked to its hit. Pending recordings (and transcripts, which can arrive just as early) are now held briefly and pruned by age, so either order ends with the row, the recording and the transcript linked."
    }
   },
   {
@@ -364,19 +369,24 @@
    ]
   },
   {
-   "p": "**How it works.** Each delivery is started as a task that immediately yields (leaving the polling thread), calls the sink, and reports failures through `DeliveryFailed` — even when a sink breaks its own no-throw contract. In-flight tasks are tracked so `WhenIdleAsync` can wait for them at shutdown or in a test:"
+   "p": "**How it works.** Each delivery runs on the thread pool through `Task.Run` — not `Task.Yield`, which would post back to the caller's synchronization context if it had one — so even the synchronous part of a sink's `SendAsync` never runs on the polling loop. Failures are reported through `DeliveryFailed`, even when a sink breaks its own no-throw contract. In-flight tasks are tracked so `WhenIdleAsync` can wait for them at shutdown or in a test:"
   },
   {
    "code": [
-    "private async Task DeliverAsync(IAlertSink sink, AlertEvent e)",
+    "/// <summary>",
+    "/// Task.Run (not Task.Yield, which posts back to a SynchronizationContext if the caller has one):",
+    "/// the send — including any synchronous part of a sink's SendAsync — never runs on the polling loop.",
+    "/// </summary>",
+    "private Task DeliverAsync(IAlertSink sink, AlertEvent e) => Task.Run(async () =>",
     "{",
-    "    await Task.Yield(); // leave the polling thread immediately",
+    "    string name = \"sink\";",
     "    try",
     "    {",
-    "        if (!await sink.SendAsync(e).ConfigureAwait(false)) Report(sink.Name, sink.LastError ?? \"send failed\");",
+    "        name = sink.Name;",
+    "        if (!await sink.SendAsync(e).ConfigureAwait(false)) Report(name, sink.LastError ?? \"send failed\");",
     "    }",
-    "    catch (Exception ex) { Report(sink.Name, ex.Message); } // a sink broke its no-throw contract",
-    "}"
+    "    catch (Exception ex) { Report(name, ex.Message); } // a sink broke its no-throw contract",
+    "});"
    ]
   },
   {

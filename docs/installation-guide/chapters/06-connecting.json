@@ -118,9 +118,8 @@
       "Open SDS Studio and click the **Live** tab at the top of the window.",
       "Click the round **USB serial** button at the top-left.",
       "Look at the box next to it: it shows a port name. If it is not the scanner's port, click the box and pick the right one. If the scanner's port is missing, click the **↻** (refresh) button to look again.",
-      "Optional: to also save every hit to a spreadsheet file, type a file path in the **Hit log CSV (optional)** box — for example `C:\\Users\\Jim\\Documents\\hits.csv` on Windows or `/home/pi/hits.csv` on a Pi, using your own user name.",
       "Click **Connect**.",
-      "The status line at the bottom says **Connecting to …** and then **Connected via …**. The dark panel on the left fills in with the scanner's model and firmware, and then the system, department, and channel it is on. Hits appear in **Recent hits** on the right.",
+      "The status line at the bottom says **Connecting on …** (with your port, for example **Connecting on COM5…**) and then **Connected to the SDS100 (…)** with your own model. The round badge beside **Disconnect** turns green and says **Connected**. The dark panel on the left fills in with the scanner's model and firmware, and then the system, department, and channel it is on. Hits appear in **Recent hits** on the right, and every hit is also saved to the **Activity** tab's history.",
       "When you are done, click **Disconnect**."
     ]},
     {"screenshot": "The Live tab, connected over USB serial: the connection bar with 'USB serial' selected and the port box showing the scanner's port, the dark scanner-display panel on the left, the Control buttons below it, and the Recent hits list on the right"},
@@ -133,8 +132,8 @@
       "Turn the SDS200 on.",
       "Find the SDS200's IP address (next section).",
       "In SDS Studio, click the **Live** tab, then the round **Network (SDS200)** button.",
-      "Click in the address box next to it. It starts out showing `192.168.1.50` as an example — **replace it with your scanner's real address**, for example `192.168.1.60`.",
-      "Click **Connect**. The status line shows **Connecting to …**, then **Connected via …**, and the scanner panel fills in."
+      "Click in the address box next to it. When empty it shows a faint **e.g. 192.168.1.50** — that is only a hint. Type **your scanner's real address**, for example `192.168.1.60`.",
+      "Click **Connect**. The status line shows **Connecting to the SDS200 at 192.168.1.60…** (with your address), then **Connected to the SDS200 (…)**; the badge turns green and the scanner panel fills in."
     ]},
     {"callout": {"kind": "note", "label": "Jargon, in plain words.", "text": "An **IP address** is the number your network uses to find a device, written as four numbers with dots, such as `192.168.1.60`. SDS Studio sends commands to the SDS200's network-control **port 50536** using **UDP**, a simple kind of network message. Uniden's *SDS200 Virtual Serial on Network* specification documents this port."}},
     {"p": "To test from the command line, use the real address: `sds status --udp 192.168.1.60` (on Windows, `& \"C:\\Program Files\\SDS Studio\\sds.exe\" status --udp 192.168.1.60`)."},
@@ -150,7 +149,7 @@
     {"callout": {"kind": "note", "label": "Firewalls.", "text": "If Windows shows a **Windows Defender Firewall** box for SDS Studio, tick **Private networks** and click **Allow access**. On a Mac running macOS 15 or newer, allow SDS Studio to find devices on your local network when asked (Chapter 3, Troubleshooting)."}},
 
     {"h1": "Listening to SDS200 Audio Over the Network"},
-    {"p": "Besides control, the SDS200 can send its received audio over the network, and SDS Studio's network-audio feature plays it on your computer (in releases that include the audio controls; the User Manual covers using them). This section covers only what to install so audio can work. The SDS200 serves audio using **RTSP** (Real Time Streaming Protocol) on network **port 554**, as shown in Uniden's own RTSP audio trace for the SDS200. A few things to know:"},
+    {"p": "Besides control, the SDS200 can send its received audio over the network, and SDS Studio plays it on your computer from the **Audio** panel at the bottom of the **Live** tab: type the **SDS200 address**, click **Listen: OFF** so it says **Listen: ON**, and use **Mute** and **Volume**; **Record each transmission** saves each one as a sound file (User Manual, Chapter 10). This section covers only what to install so audio can work. The SDS200 serves audio using **RTSP** (Real Time Streaming Protocol) on network **port 554**, as shown in Uniden's own RTSP audio trace for the SDS200. A few things to know:"},
     {"bullets": [
       "**Mac:** install **SoX** first (`brew install sox`; see Chapter 3).",
       "**Linux / Raspberry Pi:** the `aplay` program must be present (`sudo apt install alsa-utils`; see Chapter 4).",
@@ -165,7 +164,7 @@
       "**The scanner never asks 'Select USB mode'.** — Try another USB cable (some cheap cables only charge) and another USB socket on the computer. Make sure the scanner is turned on.",
       "**The card does not appear on the computer.** — You chose Serial Port. Unplug, replug, and press **E / yes**. On Windows, also look in **File Explorer → This PC**.",
       "**I see the drive but no `BCDx36HP` folder.** — You may be looking at a different drive, or the card may have been formatted. Do not save anything to it; check your backup copy.",
-      "**The Live tab's port box is empty, or says \"Pick a serial port (set the scanner's USB mode to Serial) or use the network.\"** — The scanner is in Mass Storage mode or unplugged. Replug, press **. / no**, then click **↻**.",
+      "**The Live tab's port box is empty (it says No ports found), or the status line says \"Pick a serial port (set the scanner's USB mode to Serial), or choose Network for an SDS200.\"** — The scanner is in Mass Storage mode or unplugged. Replug, press **. / no**, then click **↻**.",
       "**\"Could not connect: …\" with 'access denied' or 'permission denied' (Linux / Pi).** — You are not yet in the dialout group, or have not logged out and back in since being added. See 'Serial Port' above.",
       "**\"Could not connect: …\" with 'access denied' or 'in use' (Windows or Mac).** — Another program has the port open. Close Sentinel, ProScan, or other scanner programs and try again.",
       "**Windows shows the scanner with a yellow warning triangle in Device Manager.** — Windows did not set up the serial port. Try another USB socket and cable; if it persists, check Uniden's support page for your scanner for a USB driver.",

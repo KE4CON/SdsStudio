@@ -53,13 +53,13 @@ The table below says what each project is for and which chapters cover it.
 
 | Project | Layer | What lives there | Chapters |
 | --- | --- | --- | --- |
-| `SdsStudio.Core` | 1a | SD-card file formats (`.hpd`/`.cfg`), the favorites tree, the HomePatrol database reader, validation, CSV/CHIRP/ICS-205, diff, geography math. No radio, no network, no UI. | 2–7 |
+| `SdsStudio.Core` | 1a | SD-card file formats (`.hpd`/`.cfg`), the favorites tree, the HomePatrol database reader, validation, CSV/CHIRP/ICS-205, diff, geography math, and the editing tools (undo, copy/paste, bulk edit, quick keys). No radio, no network, no UI. | 2–7, 14 |
 | `SdsStudio.Protocol` | 1b | The Uniden remote-command protocol: transports, response framing, `ScannerClient`, GSI/waterfall/analyze parsing, and the RTSP/RTP/G.711 audio framing. | 8, 9 |
 | `SdsStudio.Services` | 2 | Everything with a lifetime or a network: hit logging, the SQLite activity store, alerts (ntfy, MQTT), audio playback/recording/transcription, RadioReference, map tiles, rig link, settings, update check, the station host and the desktop `LiveSession`. | 4, 7, 9–12 |
-| `SdsStudio.Desktop` | 3 | The Avalonia desktop app (`SdsStudio` executable). Being rebuilt; this book covers only its composition root. | 13 |
+| `SdsStudio.Desktop` | 3 | The Avalonia desktop app (`SdsStudio` executable): the `AppServices` composition root, one view-model per tab, the import windows, and the Program tab's editing UI. | 13, 14 |
 | `SdsStudio.Cli` | 3 | The `sds` command-line tool. | 1, 11 |
 | `SdsStudio.Server` | 3 | The headless station server and phone web remote (`sdsstudio-server`). | 11 |
-| `SdsStudio.Tests` | — | xUnit tests for every layer, with fakes for transports, scanners, audio servers and web services. | 14 |
+| `SdsStudio.Tests` | — | xUnit tests for every layer, with fakes for transports, scanners, audio servers and web services. | 15 |
 
 Outside the projects you will find `docs/` (these guides and their generator), `scripts/` (packaging and the one-command setup scripts), `build/` (Linux package files, macOS entitlements, the Windows signing shim), `samples/` (an example favorites list, a CSV template and an example station config) and `.github/workflows/` (continuous integration and the release pipeline).
 
@@ -114,7 +114,7 @@ dotnet test SdsStudio.slnx
 </PropertyGroup>
 ```
 
-**How it works.** The continuous-integration workflow (Chapter 14) runs the same restore, build and test commands on Ubuntu, Windows and macOS for every push and pull request. The test project copies its fixture files (sample `.hpd` and `.cfg` files, a small fake HomePatrol database, RadioReference captures) next to the test assembly so tests can open them by path.
+**How it works.** The continuous-integration workflow (Chapter 15) runs the same restore, build and test commands on Ubuntu, Windows and macOS for every push and pull request. The test project copies its fixture files (sample `.hpd` and `.cfg` files, a small fake HomePatrol database, RadioReference captures) next to the test assembly so tests can open them by path.
 
 > **Running one program** — To try the command-line tool while developing, run it through the project: `dotnet run --project SdsStudio.Cli -- validate samples/sample_favorites.hpd`. The two dashes separate `dotnet` options from the tool's own arguments.
 
@@ -136,7 +136,7 @@ Two things in SDS Studio are treated as the user's irreplaceable record. On the 
 
 ### Spec-sourced values and "Unverified on hardware"
 
-Every protocol command, file keyword, column index and range comes from Uniden's published specifications, cited in comments. Where the specification is silent or garbled, the code says so in a comment **and** the item is listed under "Unverified on hardware" in `CLAUDE.md` until it is confirmed against a real radio. You will see warning callouts with that label throughout this book; Chapter 15 collects them all.
+Every protocol command, file keyword, column index and range comes from Uniden's published specifications, cited in comments. Where the specification is silent or garbled, the code says so in a comment **and** the item is listed under "Unverified on hardware" in `CLAUDE.md` until it is confirmed against a real radio. You will see warning callouts with that label throughout this book; Chapter 16 collects them all.
 
 
 ### No magic strings or numbers
@@ -146,7 +146,7 @@ Command codes, ports and file keywords are named constants: `ScannerCommands.Get
 
 ### No CheckBox, and other UI rules
 
-Avalonia 12's `CheckBox` control has a confirmed rendering bug (found in the author's IcomRigControl project), so the desktop app uses `ToggleButton` with a full three-selector style set instead. The same section of `CLAUDE.md` has rules for tabular lists, evenly spaced items and per-row lookups. They matter only to the desktop app, which this book covers briefly in Chapter 13.
+Avalonia 12's `CheckBox` control has a confirmed rendering bug (found in the author's IcomRigControl project), so the desktop app uses `ToggleButton` with a full three-selector style set instead. The same section of `CLAUDE.md` has rules for tabular lists, evenly spaced items and per-row lookups. They matter only to the desktop app, which Chapter 13 covers, with examples of each rule.
 
 
 ### Never throw into someone else's loop
@@ -156,12 +156,12 @@ Network-calling services catch their own failures, record them in a `LastError`-
 
 ### Test timing
 
-Tests that relay through background tasks or real sockets use generous timeouts (5–10 seconds) or poll for a condition with a clear failure message — never a single tight fixed delay. This rule was learned the hard way: a 500 ms fake-transport timeout flaked under full-suite load. Chapter 14 shows the polling helpers.
+Tests that relay through background tasks or real sockets use generous timeouts (5–10 seconds) or poll for a condition with a clear failure message — never a single tight fixed delay. This rule was learned the hard way: a 500 ms fake-transport timeout flaked under full-suite load. Chapter 15 shows the polling helpers.
 
 
 ## How to Read the Rest of This Book
 
-Chapters 2 through 7 cover the offline side: the card's files, validation, imports, the HomePatrol database, the scanner's own settings and the map math. Chapters 8 through 12 cover the live side: the remote-command protocol, network audio, hit logging and alerts, the station server, and the rig link and update check. Chapter 13 introduces the desktop shell as the integration point the other agents are rebuilding. Chapter 14 covers tests, CI and packaging, and Chapter 15 is a reference: a glossary, keyword and command tables, and the full "Unverified on hardware" list.
+Chapters 2 through 7 cover the offline side: the card's files, validation, imports, the HomePatrol database, the scanner's own settings and the map math. Chapters 8 through 12 cover the live side: the remote-command protocol, network audio, hit logging and alerts, the station server, and the rig link and update check. Chapter 13 covers the desktop shell: start-up and shutdown, the `AppServices` composition root, each tab's view-model, how tabs stay in sync, the import windows and the house UI rules. Chapter 14 covers the Phase 6 editing tools — undo, copy and paste, bulk edit, the quick-key planner, sorting and number tags — and how the Program tab uses them. Chapter 15 covers tests, CI and packaging, and Chapter 16 is a reference: a glossary, keyword and command tables, and the full "Unverified on hardware" list.
 
 Excerpts are copied from the source files exactly; a line containing only **…** means lines were left out at that point. Indentation common to every line of an excerpt has been removed so it fits the page.
 
@@ -251,21 +251,42 @@ public string NewLine { get; set; } = "\r\n";
 public bool EndsWithNewLine { get; set; } = true;
 ```
 
-**How it works.** `Parse` detects the line ending from the text, strips the final newline if there is one, and splits on the detected ending. `ToString` writes the records back with that same ending, adding the final newline only if the original had it:
+**How it works.** `Parse` hands the text to `Read`, which reads it line by line through a 64 KB buffer (so a large HomePatrol state file is never split in one go) and takes the line-ending style from the **first** line terminator. In a CRLF file a stray bare LF stays inside its line as content; in an LF file a CR stays at the end of the line's last field. `ToString` writes the records back with the detected ending, adding the final newline only if the original had one — so every mix of endings round-trips exactly:
 
 ```
-public static HpdFile Parse(string text)
-{
-    var file = new HpdFile
-    {
-        NewLine = text.Contains("\r\n") ? "\r\n" : text.Contains('\n') ? "\n" : "\r\n",
-    };
-    if (text.Length == 0) { file.EndsWithNewLine = false; return file; }
+public static HpdFile Parse(string text) => Read(new StringReader(text));
+…
+            if (ch != '\n') { line.Append(ch); lastWasTerminator = false; continue; }
 
-    file.EndsWithNewLine = text.EndsWith('\n');
-    var body = file.EndsWithNewLine ? text[..^(file.NewLine.Length)] : text;
-    foreach (var line in body.Split(file.NewLine))
-        file.Records.Add(HpdRecord.Parse(line));
+            crlf ??= line.Length > 0 && line[^1] == '\r';
+            if (crlf == true)
+            {
+                if (line.Length > 0 && line[^1] == '\r')
+                {
+                    line.Length--;
+                    file.Records.Add(HpdRecord.Parse(line.ToString()));
+                    line.Clear();
+                    lastWasTerminator = true;
+                }
+                else
+                {
+                    line.Append(ch); // bare LF inside a CRLF file: content, not a terminator
+                    lastWasTerminator = false;
+                }
+            }
+            else
+            {
+                file.Records.Add(HpdRecord.Parse(line.ToString()));
+                line.Clear();
+                lastWasTerminator = true;
+            }
+        }
+    }
+
+    file.NewLine = crlf == false ? "\n" : "\r\n";
+    // Text after the last terminator is a final line with no newline after it.
+    file.EndsWithNewLine = lastWasTerminator;
+    if (line.Length > 0) file.Records.Add(HpdRecord.Parse(line.ToString()));
     return file;
 }
 …
@@ -374,6 +395,12 @@ public sealed class ConventionalChannel : ChannelNode
     public bool Attenuator { get => OnOff(Record.Get(8)); set => Record.Set(8, value ? "On" : "Off"); }
     public string VolumeOffset { get => Record.Get(10); set => Record.Set(10, value); }
     public string AlertTone { get => Record.Get(11); set => Record.Set(11, value); }
+    /// <summary>Auto/1-15.</summary>
+    public string AlertVolume { get => Record.Get(12); set => Record.Set(12, value); }
+    /// <summary>Alert Light Color: Off/Blue/Red/Magenta/Green/Cyan/Yellow/White.</summary>
+    public string AlertColor { get => Record.Get(13); set => Record.Set(13, value); }
+    /// <summary>Alert Light Pattern: On/Slow Blink/Fast Blink.</summary>
+    public string AlertPattern { get => Record.Get(14); set => Record.Set(14, value); }
     public override string NumberTag { get => Record.Get(15); set => Record.Set(15, value); }
     public override bool Priority { get => OnOff(Record.Get(16)); set => Record.Set(16, value ? "On" : "Off"); }
 ```
@@ -716,21 +743,43 @@ public static bool InSdsCoverage(long hz) => SdsCoverageHz.Any(b => hz >= b.Low 
 
 **Why it was built this way.** An error means the scanner will mishandle the value, so writing it to the user's only working card would be doing harm. A warning is advice: a duplicate channel or an out-of-coverage frequency might be intentional, and blocking it would make the tool fight the user.
 
-**How it works.** The current save command shows the pattern (this view-model is being rebuilt, but the rule carries over):
+**How it works.** The Program tab's save command shows the pattern. It saves every favorites list changed in the session (Chapter 14), so it validates all of them first: errors in the list on screen, or in any other changed list (labelled with that list's name in brackets), stop the whole save before a byte is written:
 
 ```
 private void Save()
 {
-    if (_card is null || _list is null || SelectedList is null) return;
+    if (_card is null) return;
     Validate();
-    if (Issues.Any(i => i.Severity == Severity.Error))
+    foreach (var s in _sessions.Values) s.Recheck();
+    var currentBlocks = _session is { Dirty: true } && Issues.Any(i => i.Severity == Severity.Error);
+    var others = _sessions.Values.Where(s => s.Dirty && s != _session)
+        .SelectMany(s => Validator.Validate(s.List).Where(i => i.Severity == Severity.Error)
+            .Select(i => i with { Path = $"[{s.Entry.UserName}] {i.Path}" }))
+        .ToList();
+    if (currentBlocks || others.Count > 0)
     {
-        Status = "Not saved — fix the errors listed below first.";
+        foreach (var i in others) Issues.Add(i);
+        Status = "Not saved — fix the errors listed below first."
+                 + (others.Count > 0 ? " Lines starting with [list name] are in other favorites lists you changed; open that list to fix them." : "");
         return;
     }
-    _card.SaveList(SelectedList, _list);
-    IsDirty = false;
-    Status = $"Saved {SelectedList.FileName}. Backup of the previous lists: {_card.LastBackupPath}";
+    var saved = new List<string>();
+    foreach (var s in _sessions.Values.Where(s => s.Dirty))
+    {
+        _card.SaveList(s.Entry, s.List);
+        s.MarkSaved();
+        saved.Add(s.Entry.FileName);
+    }
+    if (_indexDirty && _index is not null)
+    {
+        _card.SaveIndex(_index);
+        _indexDirty = false;
+        saved.Add("f_list.cfg");
+    }
+    RefreshDirty();
+    Status = saved.Count == 0
+        ? "Nothing to save — no changes."
+        : $"Saved {string.Join(", ", saved)}. Backup of the previous lists: {_card.LastBackupPath}";
 }
 ```
 
@@ -1032,28 +1081,35 @@ public static string? Tgid(string unidenType, int flavor, long dec)
 
 ### Fetch everything, then change the list
 
-`RadioReferenceImporter.ImportTrunkedSystemAsync` downloads the system details, sites, talkgroup categories and talkgroups, returning early on the first failure. Only when every download has succeeded does it call the mapper. A failed or cancelled download therefore leaves the user's list untouched:
+`RadioReferenceImporter.FetchTrunkedSystemAsync` downloads the system details, sites, talkgroup categories and talkgroups, returning early on the first failure, and touches no list at all: it returns an `RrPreparedImport` that holds the mapping step. Only `ApplyTo` changes a list, and only after every download has succeeded, so a failed or cancelled download leaves the user's list untouched. The split also lets the desktop window download on a background thread and apply on the UI thread (Chapter 13); `ImportTrunkedSystemAsync` simply fetches and applies in one call, for the command line:
 
 ```
-var details = await _client.GetTrunkedSystemAsync(systemId, ct).ConfigureAwait(false);
-if (!details.Success) return details.As<ImportReport>();
-var mapping = RrSystemTypes.Map(details.Value!.Type, details.Value.Flavor);
-
-var sites = await _client.GetSitesAsync(systemId, ct).ConfigureAwait(false);
-if (!sites.Success) return sites.As<ImportReport>();
-
-IReadOnlyList<RrTalkgroupCategory> cats = Array.Empty<RrTalkgroupCategory>();
-IReadOnlyList<RrTalkgroup> tgs = Array.Empty<RrTalkgroup>();
-if (mapping.Kind == RrSystemKind.Trunked)
+public async Task<RrResult<RrPreparedImport>> FetchTrunkedSystemAsync(int systemId, RrImportOptions? options = null,
+    CancellationToken ct = default)
 {
-    var c = await _client.GetTalkgroupCategoriesAsync(systemId, ct).ConfigureAwait(false);
-    if (!c.Success) return c.As<ImportReport>();
-    var t = await _client.GetTalkgroupsAsync(systemId, ct: ct).ConfigureAwait(false);
-    if (!t.Success) return t.As<ImportReport>();
-    cats = c.Value!;
-    tgs = t.Value!;
+    var details = await _client.GetTrunkedSystemAsync(systemId, ct).ConfigureAwait(false);
+    if (!details.Success) return details.As<RrPreparedImport>();
+    var mapping = RrSystemTypes.Map(details.Value!.Type, details.Value.Flavor);
+
+    var sites = await _client.GetSitesAsync(systemId, ct).ConfigureAwait(false);
+    if (!sites.Success) return sites.As<RrPreparedImport>();
+
+    IReadOnlyList<RrTalkgroupCategory> cats = Array.Empty<RrTalkgroupCategory>();
+    IReadOnlyList<RrTalkgroup> tgs = Array.Empty<RrTalkgroup>();
+    if (mapping.Kind == RrSystemKind.Trunked)
+    {
+        var c = await _client.GetTalkgroupCategoriesAsync(systemId, ct).ConfigureAwait(false);
+        if (!c.Success) return c.As<RrPreparedImport>();
+        var t = await _client.GetTalkgroupsAsync(systemId, ct: ct).ConfigureAwait(false);
+        if (!t.Success) return t.As<RrPreparedImport>();
+        cats = c.Value!;
+        tgs = t.Value!;
+    }
+    var system = details.Value;
+    var siteList = sites.Value!;
+    return RrResult<RrPreparedImport>.Ok(new RrPreparedImport(
+        list => RadioReferenceMapper.AddTrunkedSystem(list, system, siteList, cats, tgs, options)));
 }
-return RrResult<ImportReport>.Ok(RadioReferenceMapper.AddTrunkedSystem(list, details.Value, sites.Value!, cats, tgs, options));
 ```
 
 > **Unverified on hardware** — RadioReference tag ids are used 1:1 as Uniden service-type ids (two live samples agree, but it is not proven); RadioReference's NAC tone text form (`293 NAC`) is assumed; the LTR talkgroup layout, the NXDN RAN meaning, and whether the scanner follows Hytera XPT, Capacity Max, NXDN Type D and LTR MultiNet/Passport are all unconfirmed (those are imported with a warning). Writing the `Sprinter`/`Narrow` band types and reverse DCS polarity (which has no file column) are also unverified.
@@ -1166,28 +1222,35 @@ public static string StateFileName(int stateId) => string.Create(CultureInfo.Inv
 
 ### Thread-safe lazy loading
 
-Each state is held in a `Lazy<T>` inside a `ConcurrentDictionary`. If two background tasks ask for the same state at the same moment, `ExecutionAndPublication` guarantees the file is read only once and both get the same result. A read that fails or is cancelled is **removed** from the cache, so the next request tries again instead of returning the same failure forever:
+Each state is held as a `Lazy<Task<…>>` inside a `ConcurrentDictionary`. If two callers ask for the same state at the same moment, `ExecutionAndPublication` guarantees the file is read only once, on a thread-pool thread, and both await the same task. A caller that cancels stops **waiting** but does not cancel the shared read, which carries on for anyone else. A read that fails is **removed** from the cache, so the next request tries again instead of returning the same failure forever:
 
 ```
 public HpdbStateFile? LoadState(int stateId, CancellationToken cancellationToken = default)
 {
-    var lazy = _stateFiles.GetOrAdd(stateId, id => new Lazy<HpdbStateFile?>(
-        () => HasStateFile(id) ? HpdbStateFile.Load(StateFilePath(id), id, cancellationToken) : null,
-        LazyThreadSafetyMode.ExecutionAndPublication));
+    var lazy = SharedLoad(stateId);
     try
     {
-        return lazy.Value;
+        return lazy.Value.WaitAsync(cancellationToken).GetAwaiter().GetResult();
+    }
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    {
+        throw; // this caller gave up; the shared load carries on for anyone else waiting
     }
     catch
     {
-        // Do not cache a failed/cancelled read; the next call retries.
-        _stateFiles.TryRemove(new KeyValuePair<int, Lazy<HpdbStateFile?>>(stateId, lazy));
+        // Do not cache a failed read; the next call retries.
+        _stateFiles.TryRemove(new KeyValuePair<int, Lazy<Task<HpdbStateFile?>>>(stateId, lazy));
         throw;
     }
 }
+
+private Lazy<Task<HpdbStateFile?>> SharedLoad(int stateId) =>
+    _stateFiles.GetOrAdd(stateId, id => new Lazy<Task<HpdbStateFile?>>(
+        () => Task.Run(() => HasStateFile(id) ? HpdbStateFile.Load(StateFilePath(id), id, CancellationToken.None) : null),
+        LazyThreadSafetyMode.ExecutionAndPublication));
 ```
 
-`Unload(stateId)` drops a cached state to free memory, and `LoadStateAsync` wraps the call in `Task.Run` so a user interface never blocks while a big file is read.
+`Unload(stateId)` drops a cached state to free memory, and `LoadStateAsync` awaits the same shared task, so a user interface never blocks while a big file is read.
 
 
 ## HpdStreamReader: Reading Big Files Without Doubling Memory
@@ -1863,7 +1926,7 @@ Two smaller details: duplicate requests for the same tile while a download is ru
 
 **What it does.** `MapControl` (in `SdsStudio.Desktop/Controls/MapControl.cs`) is a custom-drawn Avalonia control: tiles under a latitude/longitude grid, features on top, a scale bar and the attribution line. Drag pans, the wheel zooms, a click picks a location, and dragging the selected circle's edge changes its radius, raising `MapClicked` and `RadiusDragged` events for the view-model.
 
-**Why it was built this way.** All the math lives in `MapViewport`, so the control is mostly drawing and input plumbing. The grid and overlays always draw, so the map stays useful with no network at all. The desktop app is being rebuilt by other contributors, so this book does not describe the map view-model; the control itself is a stable component.
+**Why it was built this way.** All the math lives in `MapViewport`, so the control is mostly drawing and input plumbing. The grid and overlays always draw, so the map stays useful with no network at all. `MapViewModel` takes only the tile source; Chapter 13 shows how `MainViewModel` loads the Program tab's open list into it and turns its edits into `NotifyListEdited`.
 
 **How it works.** `Render` draws in a fixed order; the attribution is always last, so nothing can cover it:
 
@@ -1948,7 +2011,7 @@ public interface IScannerTransport : IAsyncDisposable
 }
 ```
 
-**Why it was built this way.** `CLAUDE.md` requires all scanner I/O to go through this interface so it can be faked in tests. The client above it never knows whether it is talking to a USB cable, a network socket or the in-memory `FakeTransport` the tests use (Chapter 14).
+**Why it was built this way.** `CLAUDE.md` requires all scanner I/O to go through this interface so it can be faked in tests. The client above it never knows whether it is talking to a USB cable, a network socket or the in-memory `FakeTransport` the tests use (Chapter 15).
 
 
 ### USB serial
@@ -2720,25 +2783,30 @@ Times are stored as sortable local wall-clock text with millisecond precision (`
 
 ### Attaching recordings and transcripts later
 
-A recording is saved after its hit has already been inserted, and the recorder only knows the `Hit`, not the row id. `AttachRecordingAsync` therefore finds the newest row with the same scanner id, start time and channel:
+The recorder only knows the `Hit`, not the row id, and it can finish before the store's background insert has run. `AttachRecordingAsync` therefore remembers the attachment first, then looks for the newest row with the same scanner id, start time and channel; if the row is not there yet it returns `null` and the pending attachment is applied when the row is inserted:
 
 ```
 public async Task<long?> AttachRecordingAsync(Hit hit, string path, CancellationToken ct = default)
 {
-    await using var conn = await OpenAsync(ct);
+    var key = RecordingKey(hit);
+    lock (_pendingLock)
+    {
+        Prune(_pendingRecordings, v => v.AddedUtc);
+        _pendingRecordings[key] = (path, DateTime.UtcNow);
+    }
+
+    await using var conn = await OpenAsync(ct).ConfigureAwait(false);
     await using var cmd = conn.CreateCommand();
     cmd.CommandText =
         "SELECT id FROM hits WHERE scanner_id = $sid AND start_time = $start AND channel = $ch ORDER BY id DESC LIMIT 1";
     cmd.Parameters.AddWithValue("$sid", hit.ScannerId);
-    cmd.Parameters.AddWithValue("$start", Fmt(hit.Start));
+    cmd.Parameters.AddWithValue("$start", key.Item2);
     cmd.Parameters.AddWithValue("$ch", hit.Channel);
-    if (await cmd.ExecuteScalarAsync(ct) is not long id) return null;
-    await SetRecordingPathAsync(id, path, ct);
-    return id;
-}
+    if (await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is not long id) return null; // deferred to insert
+    await SetRecordingPathAsync(id, path, ct).ConfigureAwait(false);
 ```
 
-> **A timing edge to know about** — In `LiveSession` the hit is inserted by the station's background pump while the recorder's post-roll runs (one second by default), so the row normally exists before the recording is attached. If post-roll is set to zero, or a recording is capped and finished immediately, `AttachRecordingAsync` can run before the insert and return `null`; `LiveSession` ignores the return value, so that recording is not linked to its hit (the WAV file is still saved). A retry or ordering guarantee would close this gap.
+> **Why the pending table exists** — In `LiveSession` the hit is inserted by the station's background pump while the recorder's post-roll runs, so the row usually exists in time — but with post-roll set to zero, or a recording capped and finished at once, the recorder can win the race. An earlier version simply returned `null` and the recording was never linked to its hit. Pending recordings (and transcripts, which can arrive just as early) are now held briefly and pruned by age, so either order ends with the row, the recording and the transcript linked.
 
 
 ## Unit IDs
@@ -2818,18 +2886,23 @@ public IReadOnlyList<AlertEvent> Evaluate(Hit hit, AlertTrigger trigger)
 }
 ```
 
-**How it works.** Each delivery is started as a task that immediately yields (leaving the polling thread), calls the sink, and reports failures through `DeliveryFailed` — even when a sink breaks its own no-throw contract. In-flight tasks are tracked so `WhenIdleAsync` can wait for them at shutdown or in a test:
+**How it works.** Each delivery runs on the thread pool through `Task.Run` — not `Task.Yield`, which would post back to the caller's synchronization context if it had one — so even the synchronous part of a sink's `SendAsync` never runs on the polling loop. Failures are reported through `DeliveryFailed`, even when a sink breaks its own no-throw contract. In-flight tasks are tracked so `WhenIdleAsync` can wait for them at shutdown or in a test:
 
 ```
-private async Task DeliverAsync(IAlertSink sink, AlertEvent e)
+/// <summary>
+/// Task.Run (not Task.Yield, which posts back to a SynchronizationContext if the caller has one):
+/// the send — including any synchronous part of a sink's SendAsync — never runs on the polling loop.
+/// </summary>
+private Task DeliverAsync(IAlertSink sink, AlertEvent e) => Task.Run(async () =>
 {
-    await Task.Yield(); // leave the polling thread immediately
+    string name = "sink";
     try
     {
-        if (!await sink.SendAsync(e).ConfigureAwait(false)) Report(sink.Name, sink.LastError ?? "send failed");
+        name = sink.Name;
+        if (!await sink.SendAsync(e).ConfigureAwait(false)) Report(name, sink.LastError ?? "send failed");
     }
-    catch (Exception ex) { Report(sink.Name, ex.Message); } // a sink broke its no-throw contract
-}
+    catch (Exception ex) { Report(name, ex.Message); } // a sink broke its no-throw contract
+});
 ```
 
 
@@ -3151,16 +3224,38 @@ public AppSettings Update(Func<AppSettings, AppSettings> change)
 }
 ```
 
-**How it works.** Writes go to a temporary file that is then moved over the real one, so a crash never leaves a half-written file. On Linux and macOS the secrets file is set to owner read/write only before it is moved into place. An unreadable file is copied to `.bad` for inspection and the defaults are used, with `LastError` explaining why — settings problems never crash the app:
+**How it works.** Writes go to a temporary file that is then moved over the real one, so a crash never leaves a half-written file. On Linux and macOS the secrets file is **created** owner-read/write-only (`UnixCreateMode`) rather than tightened after writing, which would leave a moment when other users could read it; a stale temporary file from a crash is deleted first, because the create mode applies only to a new file. An unreadable file is copied to `.bad` for inspection and the defaults are used, with `LastError` explaining why — settings problems never crash the app:
 
 ```
 private void Write<T>(string path, T value, bool ownerOnly)
 {
     Directory.CreateDirectory(Folder);
     var tmp = path + ".tmp";
-    File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json));
+    var json = JsonSerializer.Serialize(value, Json);
     if (ownerOnly && !OperatingSystem.IsWindows())
-        File.SetUnixFileMode(tmp, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+    {
+        // Create the file owner-only from the start: writing it with default permissions and
+        // tightening afterwards leaves a window where other users can read the secrets.
+        // UnixCreateMode applies only when the file is CREATED, so a stale temp file (left by a
+        // crash, possibly with wider permissions) is removed first and CreateNew is used.
+        File.Delete(tmp);
+        var options = new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.Write,
+            Share = FileShare.None,
+            UnixCreateMode = OwnerReadWrite,
+        };
+        using (var stream = new FileStream(tmp, options))
+        using (var writer = new StreamWriter(stream))
+            writer.Write(json);
+        File.SetUnixFileMode(tmp, OwnerReadWrite); // no-op normally; the umask can only narrow it
+    }
+    else
+    {
+        File.WriteAllText(tmp, json);
+    }
+    TempFileWritten?.Invoke(tmp);
     File.Move(tmp, path, overwrite: true);
 }
 ```
@@ -3402,25 +3497,23 @@ Because records compare collection members by reference, `Equals` and `GetHashCo
 > **Maintainer's rule** — Rig-link and update code must never throw to its caller and must never block the polling thread; and the update checker must never download, install, or link anywhere but this project's own GitHub pages.
 
 
-# 13. The Desktop Shell (Integration Point)
+# 13. The Desktop Shell and AppServices
 
-*Start-up, the AppServices composition root, and the rules any rebuilt desktop UI must keep.*
+*Start-up and shutdown, the AppServices composition root, every tab's view-model, how tabs stay in sync, the import windows, and the house UI rules.*
 
 
 ## What This Is / What It Is For
 
-`SdsStudio.Desktop` is the Avalonia program most users will run. Its views and view-models are being rebuilt as this book is written, so this chapter deliberately covers only the parts that are stable and that every tab depends on: how the program starts, the `AppServices` composition root, and how the tabs share state. Later editions will extend this chapter tab by tab.
+`SdsStudio.Desktop` is the Avalonia program most people run. It is a thin layer: every interesting rule lives in Core, Protocol and Services (Chapters 2–12), and the desktop project only binds those to screens. This chapter shows how that layer is put together — how the program starts and stops, the one object every tab shares, how each tab's view-model reaches the services, how an edit on one tab reaches the others, how the import windows are opened, and the user-interface rules every view follows. Chapter 14 then covers the biggest single view-model, the Program tab's editing tools.
 
-> **Integration point** — Treat this chapter as the contract between the libraries described in Chapters 2–12 and whatever desktop UI is built on top of them. A view-model should reach the card, the live session, the tile store and the settings **only** through `AppServices`.
+> **The one-sentence version** — `App` builds one `AppServices` (settings, the live session, the tile store, and the shared "current card / current list"), hands it to every tab's view-model through `MainViewModel`, and tabs then talk only through it — chiefly the `ListEdited` event — while `ShutdownCoordinator` makes the app wait for cleanup before it exits.
 
-> **The one-sentence version** — The desktop app creates one `AppServices` at start-up — settings store, `LiveSession`, tile store, and the shared "current card / current list" — and hands it to every tab's view-model, so tabs stay in sync without referencing each other.
-
-> **Jargon, in plain words** — **Avalonia** — a cross-platform user-interface framework for .NET (Windows, macOS, Linux). **View / view-model** — the MVVM pattern: the view is the XAML layout, the view-model is a plain class holding the data and commands the view binds to. **Composition root** — the one place where an application creates its long-lived services and wires them together. **UI thread** — the single thread allowed to touch on-screen controls.
+> **Jargon, in plain words** — **Avalonia** — a cross-platform user-interface framework for .NET (Windows, macOS, Linux). **View / view-model (MVVM)** — the view is the XAML layout; the view-model is a plain class holding the data and commands the view binds to, so it can be tested without a screen. **Composition root** — the one place where an application creates its long-lived services and wires them together. **Binding** — a declared link between a control property and a view-model property. **Converter** — a small class that turns a bound value into what the control shows (for example `true` into the words **Avoid: ON**). **UI thread** — the single thread allowed to touch on-screen controls. **Modal window** — a window that blocks its owner until it closes.
 
 
 ## Start-Up
 
-**What it does.** `Program.Main` starts Avalonia with the classic desktop lifetime. A developer-only switch opens a standalone map harness instead (`Preview/MapPreview.cs`), useful for working on the map control without loading a card:
+**What it does.** `Program.Main` starts Avalonia with the classic desktop lifetime. A developer-only switch opens a standalone map harness instead (`Preview/MapPreview.cs`), so the map control can be worked on without loading a card:
 
 ```
 public static void Main(string[] args)
@@ -3431,7 +3524,9 @@ public static void Main(string[] args)
 }
 ```
 
-**How it works.** When the framework is ready, `App` creates the services, loads the saved alert rules, builds the main window, and handles two command-line conveniences: a card path to open (or the last card used, from settings) and `--live <address>` to connect to an SDS200 immediately. Disposal is hooked to `ShutdownRequested`:
+**Why it was built this way.** Everything the app needs is created in one method, in a fixed order, so there is exactly one settings store, one live session and one tile cache, and a test can build the same graph by calling the same constructors.
+
+**How it works.** When the framework is ready, `App.OnFrameworkInitializationCompleted` creates `AppServices`, starts loading the saved alert rules, builds `MainViewModel` and the window, starts the background update check, opens a card (the one named on the command line, else the last one used, from settings), and hooks shutdown:
 
 ```
 var services = new AppServices();
@@ -3439,30 +3534,64 @@ _ = services.Live.LoadAlertRulesAsync();
 var vm = new MainViewModel(services);
 var window = new MainWindow { DataContext = vm };
 desktop.MainWindow = window;
+_ = vm.CheckForUpdatesOnStartupAsync(); // background; shows the banner only if a newer release exists
 
 // sdsstudio [card-path] [--live <SDS200 address>]
 var args = desktop.Args ?? System.Array.Empty<string>();
 var live = System.Array.IndexOf(args, "--live");
-var card = args.Where((a, i) => !a.StartsWith("--") && (live < 0 || i != live + 1)).FirstOrDefault();
+var tab = System.Array.IndexOf(args, "--tab"); // DEV-ONLY, see below
+var card = args.Where((a, i) => !a.StartsWith("--") && (live < 0 || i != live + 1) && (tab < 0 || i != tab + 1)).FirstOrDefault();
 card ??= services.Settings.Load().LastCardPath is { Length: > 0 } last && Directory.Exists(last) ? last : null;
 if (card is not null) vm.Program.LoadCard(card);
+// Cancel the first shutdown request, finish disposing (bounded), then shut down for real.
+var shutdown = new ShutdownCoordinator(services.DisposeAsync, () => desktop.Shutdown());
+desktop.ShutdownRequested += shutdown.OnShutdownRequested;
 ```
 
-> **Watch for** — The `ShutdownRequested` handler is an `async` lambda, so Avalonia does not wait for `services.DisposeAsync()` to finish. On a slow shutdown the MQTT "offline" message or the final hit flush may be cut short. If shutdown order starts to matter, make disposal synchronous at that point or cancel the shutdown until it completes.
+The lines after this excerpt handle `--live <address>` (switch to the Live tab and connect to an SDS200 at once) and a developer-only `--tab <header>` used when taking screenshots.
+
+
+## ShutdownCoordinator: Waiting for Cleanup
+
+**What it does.** `ShutdownCoordinator` (in `SdsStudio.Desktop/ShutdownCoordinator.cs`) makes closing the window wait for `AppServices.DisposeAsync` — closing the scanner connection, flushing queued hits to the activity store, publishing the MQTT "offline" message and stopping audio — for at most ten seconds (`DefaultTimeout`).
+
+**Why it was built this way.** Avalonia raises `ShutdownRequested` synchronously. An `async` handler there is never awaited, so the process could exit half-way through disposal and lose the last hits — the gap an earlier edition of this chapter warned about. The standard fix is to refuse the first request, clean up, and then shut down for real:
+
+```
+public void OnShutdownRequested(object? sender, CancelEventArgs e)
+{
+    switch (_state)
+    {
+        case State.Done:
+            return;                 // cleanup finished: let this (our own) shutdown through
+        case State.Disposing:
+            e.Cancel = true;        // a second click while cleaning up: keep waiting
+            return;
+        default:
+            e.Cancel = true;
+            _state = State.Disposing;
+            Completion = RunAsync();
+            return;
+    }
+}
+```
+
+**How it works.** `RunAsync` awaits the cleanup with `WaitAsync(timeout)`, logs a timeout or failure instead of throwing, sets the state to `Done` in a `finally` block, and calls the shutdown action — which raises `ShutdownRequested` again, and this time it is let through. A second click while cleanup is running is simply cancelled again, so it can never loop. `Completion` exposes the run so tests can await it.
 
 
 ## AppServices: The Composition Root
 
-**What it does.** `AppServices` (in `SdsStudio.Desktop/AppServices.cs`) holds the settings store, the shared `LiveSession` (Chapter 11), the map `TileStore` (Chapter 7), and four pieces of shared state: the open `SdCard`, the selected `FavoritesListEntry`, the in-memory `FavoritesList` being edited, and an `IsDirty` flag.
+**What it does.** `AppServices` (in `SdsStudio.Desktop/AppServices.cs`) holds the `SettingsStore`, the shared `LiveSession` (Chapter 11), the map `TileStore` (Chapter 7), and four pieces of shared, observable state: the open `SdCard`, the selected `FavoritesListEntry`, the in-memory `FavoritesList` being edited, and an `IsDirty` flag.
 
-**Why it was built this way.** Several tabs work on the same list at once: the Program tab edits it, the Map tab moves its sites, the Database tab copies systems into it, and importers add to it. If each tab held its own copy, they would drift. One observable object that every view-model reads and changes keeps them in step, and tabs never need references to each other:
+**Why it was built this way.** Several tabs work on the same list at once: the Program tab edits it, the Map tab moves its sites, the Database tab copies systems into it, the Activity tab adds unit names, and importers add channels. If each tab held its own copy they would drift. One observable object that every view-model reads keeps them in step, and tabs never need references to each other:
 
 ```
-public AppServices(SettingsStore? store = null)
+public AppServices(SettingsStore? store = null, StationHostOptions? hostOptions = null)
 {
     Settings = store ?? new SettingsStore();
+    _hostOptions = hostOptions;
     var settings = Settings.Load();
-    Live = new LiveSession(settings, Settings.LoadSecrets());
+    Live = new LiveSession(settings, Settings.LoadSecrets(), hostOptions: _hostOptions);
     Tiles = new TileStore(settings.Map, TileStore.DefaultCacheDirectory);
 }
 
@@ -3492,14 +3621,14 @@ public void NotifyListEdited(object? sender)
 }
 ```
 
-`NotifyListEdited` is the hand-off: a tab that edits the current list in place marks it dirty and announces the change, passing itself as the sender so it does not react to its own edit.
+`hostOptions` exists for tests: they pass a fake transport factory so a whole `LiveSession` runs against a simulated scanner. The app passes nothing and gets the station defaults.
 
-**How it works.** When settings that affect the live session change (alerts, MQTT, the activity database path), `ReloadLiveSessionAsync` builds a fresh `LiveSession` from the saved settings and secrets, raises a property change so views rebind, disposes the old one and reloads alert rules. Callers must reconnect the scanner afterwards.
+**How it works.** When settings that shape the live session change (alerts, MQTT, the activity database path), `ReloadLiveSessionAsync` builds a fresh `LiveSession` from the saved settings and secrets, raises a property change for `Live` so view-models re-attach, disposes the old session and reloads the alert rules. The scanner is disconnected as a result, so callers offer to reconnect.
 
 
-## How the Tabs Share State
+## Each Tab's View-Model and What It Reaches
 
-`MainViewModel` creates one child view-model per tab, all sharing `AppServices`, and wires the few cross-tab reactions in one place. The map shows whichever list the Program tab has open, and the map's edits mark that list dirty:
+**What it does.** `MainViewModel` creates one child view-model per tab, every one of them given the same `AppServices`, and wires the few cross-tab reactions that belong to no single tab:
 
 ```
 public MainViewModel(AppServices app)
@@ -3512,7 +3641,8 @@ public MainViewModel(AppServices app)
     Live = new LiveViewModel(app);
     Activity = new ActivityViewModel(app);
     Alerts = new AlertsViewModel(app);
-    Preferences = new PreferencesViewModel(app);
+    Updates = new UpdateBannerViewModel(app);
+    Preferences = new PreferencesViewModel(app, Updates);
 
     // The map shows whichever favorites list the Program tab has open, and its edits mark it dirty.
     app.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppServices.CurrentList)) Map.Load(app.CurrentList); };
@@ -3521,34 +3651,499 @@ public MainViewModel(AppServices app)
 }
 ```
 
-The tabs present in the shell today are Program, Database, Map, Scanner Settings, Live, Activity, Alerts and Preferences. Several are placeholders awaiting the rebuild.
+**Why it was built this way.** Each view-model depends on `AppServices` and nothing else, so each can be constructed alone in a test with a temporary settings folder. The only exception is the map, which takes just the tile source; `MainViewModel` feeds it the current list and turns its `Changed` event into `NotifyListEdited(Map)`, so the map control stays free of the rest of the app.
+
+**How it works.** The table lists what each view-model takes from `AppServices` (and through it, from Services and Core).
+
+| Tab | View-model | What it reaches through AppServices |
+| --- | --- | --- |
+| Program | `ProgramViewModel` (+ `BulkEditViewModel`, `QuickKeysViewModel`) | Sets `Card`, `CurrentEntry`, `CurrentList` and `IsDirty`; saves the last card path in `Settings`; calls `NotifyListEdited(this)` after each edit and listens to `ListEdited`. Chapter 14. |
+| Database | `DatabaseViewModel` | Reads the HomePatrol database from `Card`; copies systems into `CurrentList`, then `NotifyListEdited(this)`. |
+| Map | `MapViewModel` | Only the tile source (`app.Tiles`); `MainViewModel` loads `CurrentList` into it and forwards its edits. |
+| Scanner Settings | `ScannerSettingsViewModel` | Reloads `profile.cfg` and `discvery.cfg` whenever `Card` changes; saves through `SdCard` with its own backup. |
+| Live | `LiveViewModel` (+ audio, rig link, waterfall and site-analysis panels) | Attaches to `Live` (connect, poll, hits, recordings, transcripts) and re-attaches when `Live` is replaced; stores the connection choice in `Settings`. |
+| Activity | `ActivityViewModel` | Queries `Live.Activity` (the SQLite store); plays recordings on the audio device from `Settings`; exports unit names into `CurrentList`, then `NotifyListEdited(this)`. |
+| Alerts | `AlertsViewModel` | Edits `Live.Alerts.Rules`; reads `Live.Mqtt` and sink errors; saves settings and secrets, then `ReloadLiveSessionAsync`. |
+| Preferences | `PreferencesViewModel` (+ the update banner) | Loads, then modifies, `Settings` and secrets; may call `ReloadLiveSessionAsync`. |
+| (above the tabs) | `UpdateBannerViewModel` | The update-check options in `Settings`. |
 
 
-## Rules the Rebuild Must Keep
+### Following a replaced service
 
-These come from `CLAUDE.md` and from the libraries' contracts, and apply to whatever replaces the current views:
+Two view-models must notice when `AppServices` swaps an object out from under them. The Live tab listens for a new `Live` session and moves its event handlers across:
 
-- **Go through Services.** Live control should use `AppServices.Live` (a `LiveSession`), never a `ScannerClient` or transport built in a view-model. Card saves go through `SdCard`. Imports go through the Core importers and `RadioReferenceImporter`.
-- **Marshal to the UI thread.** Events from services arrive on background threads; update bound properties with `Dispatcher.UIThread.Post` (or `InvokeAsync`).
+```
+{
+    if (e.PropertyName != nameof(AppServices.Live) || _app is null) return;
+    // ReloadLiveSessionAsync replaced the session (and disconnects the old one).
+    _post(() =>
+    {
+        Attach(_app.Live);
+        IsConnected = false;
+        ShowSnapshot(null);
+        Status = "Settings changed — the live session was restarted. Press Connect to reconnect.";
+        Audio.OnSessionReplaced();
+        Rig.OnSessionReplaced();
+    });
+}
+```
+
+The Scanner Settings tab does the same for `Card`: its `OnAppPropertyChanged` reloads the settings files whenever the Program tab opens a different card, posting to the UI thread if the change arrived from elsewhere.
+
+
+## ListEdited and NotifyListEdited: Keeping Tabs in Sync
+
+**What it does.** `NotifyListEdited(sender)` is the hand-off: any code that changes `CurrentList` in place marks it dirty and raises `ListEdited`, passing itself as the sender so it can ignore its own edit. The Database tab, for example, ends a copy like this:
+
+```
+if (changed > 0)
+{
+    ClearPicks();
+    _app.NotifyListEdited(this);
+}
+```
+
+| Raises it (sender) | When | Listens and does |
+| --- | --- | --- |
+| `ProgramViewModel` | After every recorded edit, undo and redo | — |
+| `MapViewModel` (via `MainViewModel`) | A site or department is moved or resized | `MainViewModel` reloads the map unless the Map sent it |
+| `DatabaseViewModel` | Systems were added or merged | `ProgramViewModel` rebuilds its tree and clears Undo |
+| `ActivityViewModel` | Unit names were exported | `ActivityViewModel` refreshes its list of export targets |
+| Import view-models | An import finished | (the same listeners) |
+
+**Why it was built this way.** The Program tab records every edit as a before/after snapshot of the whole list (Chapter 14). An edit made by another tab is not in that history, so undoing an older step would quietly throw the other tab's change away. The Program tab therefore clears its history when someone else edits the list:
+
+```
+public ProgramViewModel(AppServices app)
+{
+    _app = app;
+    BulkEdit = new BulkEditViewModel(ApplyBulkEdit);
+    QuickKeys = new QuickKeysViewModel(this);
+    // Another tab edited the list in place (Map moved a site, Database added systems, Import...).
+    _app.ListEdited += sender => OnUiThread(() => OnListEditedElsewhere(sender));
+}
+…
+private void OnListEditedElsewhere(object? sender)
+{
+    if (sender == this || _session is null) return;
+    var hadHistory = _session.History.CanUndo || _session.History.CanRedo;
+    // Undo steps hold whole-list snapshots taken before the other tab's change; undoing one
+    // now would silently throw that change away too, so the history has to go.
+    _session.History.Clear();
+    RebuildKeepingSelection();
+    RefreshDirty();
+    RefreshNumberTagProblems();
+    QuickKeys.Refresh();
+    if (hadHistory)
+        Status = $"{SourceName(sender)} changed this list, so Undo/Redo history was cleared (undoing older steps would also have undone that change).";
+}
+```
+
+**How it works.** `ListEdited` may be raised from a background continuation (an import awaits a file or a web call), so the handler goes through `OnUiThread`, which runs at once on the UI thread — or directly in tests, which have no Avalonia application — and otherwise posts. `IsDirty` is then recomputed by comparing each list's text with what was last saved, so an import that changed nothing does not leave the list falsely unsaved.
+
+> **Every in-place edit must announce itself** — New code that changes `AppServices.CurrentList` without calling `NotifyListEdited(this)` leaves the Program tab's tree stale and — worse — its Undo history intact, so the next Undo silently reverts that change. One rough edge today: the CHIRP and ICS 205 importers call `NotifyListEdited` even when nothing was added, which clears the Program tab's Undo history for no reason.
+
+
+## The Import Windows
+
+**What it does.** The Program tab's **Import ▾** and **Export ▾** menus open four modal windows — CHIRP, ICS 205 import, RadioReference and ICS 205 export. `Views/ImportMenu.cs` finds `AppServices` through the main window's view-model and shows each window over it:
+
+```
+private static (Window Owner, AppServices App)? Context(Control from) =>
+    TopLevel.GetTopLevel(from) is Window { DataContext: MainViewModel main } w ? (w, main.App) : null;
+
+private static async Task ShowAsync(Control from, Func<AppServices, Window> make)
+{
+    if (Context(from) is not { } c) return;
+    await make(c.App).ShowDialog(c.Owner);
+}
+
+public static Task OpenChirpAsync(Control from) =>
+    ShowAsync(from, app => new ImportChirpWindow { DataContext = new ImportChirpViewModel(app) });
+```
+
+**Why it was built this way.** The windows work on `AppServices.CurrentList`, so the Program tab's view-model needs no knowledge of them and the importers stay testable on their own. Each window's view-model (`ImportChirpViewModel`, `ImportIcs205ViewModel`, `ImportRadioReferenceViewModel`, `Ics205ExportViewModel`) shows **Into favorites list: …** from `CurrentEntry`, calls a Core or Services importer (Chapter 4), shows the `ImportReport`, and announces the change with `NotifyListEdited(this)`.
+
+**How it works.** The RadioReference window is the only one doing network work: its view-model takes an `HttpMessageHandler` and a `runOnUiThread` function so tests can replace both, and it applies the import to the list on the UI thread because the Program tab may be reading the same list. It saves the user name and options in `Settings` and, only if asked, the password and app key in the secrets file.
+
+
+## The House UI Rules
+
+These rules come from `CLAUDE.md` and from bugs found in the author's IcomRigControl project. Every view in this project follows them.
+
+
+### ToggleButton with its own converter — never CheckBox
+
+**What.** Avalonia 12's `CheckBox` has a confirmed rendering bug (AvaloniaUI/Avalonia#20726), so every on/off control is a `ToggleButton` whose words state its state. **Why.** A button that says **Avoid: ON** cannot be misread, and it renders correctly. **How.** Each toggle carries all three selectors — `:checked`, `:pointerover` and `:checked:pointerover` — because leaving one out makes the button lose its color under the mouse:
+
+```
+<ToggleButton IsChecked="{Binding Avoid}" Content="{Binding Avoid, Converter={x:Static conv:AvoidButtonTextConverter.Instance}}" VerticalAlignment="Center">
+  <ToggleButton.Styles>
+    <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D7E3F0" />
+    </Style>
+    <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+  </ToggleButton.Styles>
+</ToggleButton>
+```
+
+…and each toggle gets its own dedicated converter, even when the words look like another one's, so changing one label can never change another:
+
+```
+public static class AvoidButtonTextConverter
+{
+    public static readonly AvoidButtonTextConverterInstance Instance = new();
+}
+
+public class AvoidButtonTextConverterInstance : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is true ? "Avoid: ON" : "Avoid: OFF";
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+```
+
+When a toggle binds both `IsChecked` and a `Command` whose handler sets the same property, `IsChecked` is bound one-way, so the click and the command do not both flip it:
+
+```
+<ToggleButton Classes="live" IsChecked="{Binding IsListening, Mode=OneWay}" Command="{Binding ToggleListenCommand}"
+              Content="{Binding IsListening, Converter={x:Static conv:ListenButtonTextConverter.Instance}}"
+```
+
+The Live view puts the three selectors on a `live` style class once instead of on each toggle; the rule is that all three exist, not where they are written.
+
+
+### ItemsControl and ListBox, not DataGrid
+
+Lists and tables are `ItemsControl` or `ListBox` with a `DataTemplate`, never `DataGrid`. Evenly spaced items use an `ItemsControl` with a `UniformGrid` panel rather than a `Canvas` and a position converter — the quick-key planner's 100 cells are exactly that:
+
+```
+<ItemsControl ItemsSource="{Binding Cells}">
+  <ItemsControl.ItemsPanel>
+    <ItemsPanelTemplate>
+      <UniformGrid Columns="10" Rows="10" />
+    </ItemsPanelTemplate>
+  </ItemsControl.ItemsPanel>
+```
+
+A per-row lookup against a view-model collection should use an `IMultiValueConverter` with a `MultiBinding`; none of the current views needs one, because rows carry what they show (for example `ChannelViewModel.DepartmentName`).
+
+
+### Other rules
+
+- **Go through Services.** Live control uses `AppServices.Live`, never a `ScannerClient` or transport built in a view-model. Card saves go through `SdCard`; imports through the Core importers and `RadioReferenceImporter`.
+- **Marshal to the UI thread.** Service events arrive on background threads; view-models take a `post` function (default `Dispatcher.UIThread.Post`) so tests can run them synchronously.
 - **Validation errors block saving; warnings never do** (Chapter 3).
-- **No `CheckBox`.** Use `ToggleButton` with the full three-selector style set (`:checked`, `:pointerover`, `:checked:pointerover`) and a dedicated text converter per toggle. When a toggle binds both `IsChecked` and a `Command` whose handler sets the property, bind `IsChecked` one-way.
-- **Lists and grids.** Prefer `ItemsControl`/`ListBox` with a `DataTemplate` over `DataGrid`; use `ItemsControl` + `UniformGrid` for evenly spaced items, and an `IMultiValueConverter` with `MultiBinding` for per-row lookups against a view-model collection.
-- **Settings windows load, then modify** through `SettingsStore.Update` — never build a fresh `AppSettings`.
+- **Settings windows load, then modify** through `SettingsStore.Update` — never build a fresh `AppSettings`, which would reset settings owned by other tabs.
 - **Ask first.** `CLAUDE.md` says not to begin a UI redesign pass without the user's input.
-
-> **Current gap: Live tab bypasses LiveSession** — Today's `LiveViewModel.Connect` builds its own `UdpScannerTransport`/`SerialScannerTransport` and `ScannerClient`, runs its own polling loop, and creates a `HitLogger` with no sinks. Hits seen in the desktop Live tab are therefore **not** written to the SQLite activity store, and alerts, MQTT, audio recording and the rig link do not run — even though `AppServices.Live` is already constructed for exactly that purpose. `sds monitor` and the station server do use `LiveSession`/`StationHost` correctly. The rebuilt Live tab should call `AppServices.Live.ConnectAsync` and bind to its events.
 
 
 ## Why It Matters / Design Takeaways
 
 - One composition root means one live session, one tile cache and one current list for the whole app.
-- Tabs coordinate through shared observable state and a single "list edited" event, not through references to each other.
-- Everything interesting lives below the desktop project, so the UI can be rebuilt without touching tested logic.
+- Tabs coordinate through shared observable state and a single "list edited" event, never through references to each other.
+- Shutdown is deliberately two-step, so the last hits and the MQTT "offline" message are not lost when the window closes.
+- The UI rules are written down because each one was learned from a real bug.
+- Everything interesting lives below the desktop project, so views can change without touching tested logic.
 
-> **Maintainer's rule** — A desktop view-model may bind, command and display — it must not open transports, parse files, or write to the card except through `AppServices` and the Services/Core classes behind it.
+> **Maintainer's rule** — A desktop view-model may bind, command and display — it must not open transports, parse files, or write to the card except through `AppServices` and the Services/Core classes behind it; and any code that edits `CurrentList` in place must call `NotifyListEdited(this)`.
 
 
-# 14. Building, Testing, and Releasing
+# 14. The Editing Tools
+
+*Phase 6: undo and redo, copy and paste, bulk edit, the quick-key planner, sorting and number tags — the SdsStudio.Core/Editing classes and how the Program tab uses them.*
+
+
+## What This Is / What It Is For
+
+Sentinel edits one channel at a time. Phase 6 adds the tools that make big edits safe: select many items and change one setting on all of them, cut, copy and paste between lists, undo anything, plan the scanner's 0–99 quick keys without clashes, sort a department and renumber a system. The logic is in `SdsStudio.Core/Editing` — pure functions over the favorites tree of Chapter 2, with no user interface — and the Program tab's view-models (Chapter 13) only call it.
+
+> **The one-sentence version** — Every edit runs through `EditHistory.Do`, which stores the list's lossless text before and after so undo restores it byte for byte; the tools themselves (`NodeClipboard`, `BulkEditor`, `QuickKeyPlanner`, `ChannelSorter`, `NumberTags`) each change only the columns or nodes they must, check values against the spec first, and report a plain-language outcome.
+
+> **Jargon, in plain words** — **Undo stack** — the list of steps that can be taken back, newest last. **Snapshot** — a full copy of something at one moment. **Deep copy (clone)** — a copy that shares nothing with the original, so changing one never changes the other. **Quick key** — a number 0–99 that turns a favorites list, system or department on or off from the scanner's keypad. **Quick-key space** — a set of keys that must not clash: the lists on a card, the systems in one list, or the departments in one system. **Number tag** — a number used to jump straight to a system (0–99) or a channel (0–999). **Stable sort** — a sort that keeps items with equal keys in their original order.
+
+
+## EditHistory: Undo by Snapshot
+
+**What it does.** `EditHistory` (in `SdsStudio.Core/Editing/EditHistory.cs`) gives one `FavoritesList` undo and redo. Each step holds a description and the list's full text before and after the change; up to 100 steps are kept (`DefaultCapacity`), oldest dropped first.
+
+**Why it was built this way.** A list's text form is lossless (Chapter 2): writing an unchanged list reproduces the file byte for byte. So the simplest correct undo is to remember the text and parse it back — no per-operation "inverse" to write and get wrong, and every future tool is undoable for free. A list is a few kilobytes, so 100 snapshots cost little. A change that leaves the text identical is not recorded, and a change that throws is rolled back, so a failed edit never leaves half a change behind:
+
+```
+public T Do<T>(Func<FavoritesList, T> change, Func<T, string> describe)
+{
+    ArgumentNullException.ThrowIfNull(describe);
+    var before = List.ToString();
+    var result = Run(change, before);
+    Record(describe(result), before);
+    return result;
+}
+…
+/// <summary>A change that throws is rolled back, so a failed edit never leaves half a change behind.</summary>
+private T Run<T>(Func<FavoritesList, T> change, string before)
+{
+    ArgumentNullException.ThrowIfNull(change);
+    try { return change(List); }
+    catch
+    {
+        Restore(before);
+        throw;
+    }
+}
+
+private bool Record(string description, string before)
+{
+    var after = List.ToString();
+    if (string.Equals(before, after, StringComparison.Ordinal)) return false;
+    _undo.AddLast(new Step(description, before, after));
+    while (_undo.Count > Capacity) _undo.RemoveFirst();
+    _redo.Clear();
+    Changed?.Invoke(this, new(EditHistoryAction.Done, description));
+    return true;
+}
+```
+
+**How it works.** `Undo` pops the newest step, restores its *before* text and pushes it on the redo stack; `Redo` does the reverse; any new step clears redo. `Restore` rebuilds the list's items **in place**, keeping the same `FavoritesList` object (other tabs hold references to it) and its line-ending style:
+
+```
+private void Restore(string text)
+{
+    var parsed = FavoritesList.Parse(text);
+    List.Items.Clear();
+    List.Items.AddRange(parsed.Items);
+    // Text with no line break can't tell us the list's line-ending style; keep the current one.
+    if (text.Contains('\n')) List.NewLine = parsed.NewLine;
+    if (text.Length > 0) List.EndsWithNewLine = parsed.EndsWithNewLine;
+}
+```
+
+> **Node references go stale** — Because undo and redo re-parse the list, every node object is replaced. Code holding a `ChannelNode` from before an undo is holding a node that is no longer in the list. The Program tab handles this by remembering its selection as index paths and finding it again after `Changed` (see below).
+
+
+## NodeCloner and NodeClipboard: Copy and Paste
+
+**What it does.** `NodeCloner.CloneNode` makes a deep copy of any favorites subtree — the node's record and every child, including raw lines such as `Rectangle`, `DQKs_Status` and `BandPlan_P25` — with the same node types, so the copy writes exactly the same lines. `NodeClipboard` holds such copies and pastes fresh copies of them into a list.
+
+```
+public static HpdNode CloneNode(HpdNode node)
+{
+    ArgumentNullException.ThrowIfNull(node);
+    var record = node.Record.Clone();
+    HpdNode copy = node switch
+    {
+        ConventionalSystem => new ConventionalSystem(record),
+        TrunkSystem => new TrunkSystem(record),
+        ChannelGroup => new ChannelGroup(record),
+        TalkgroupGroup => new TalkgroupGroup(record),
+        Site => new Site(record),
+        ConventionalChannel => new ConventionalChannel(record),
+        Talkgroup => new Talkgroup(record),
+        SiteFrequency => new SiteFrequency(record),
+        _ => throw new NotSupportedException($"Cannot clone node type {node.GetType().Name}."),
+    };
+    foreach (var child in node.Children)
+    {
+        copy.Children.Add(child switch
+        {
+            HpdNode n => CloneNode(n),
+            HpdRecord r => r.Clone(),
+            _ => throw new NotSupportedException($"Unexpected child {child.GetType().Name}."),
+        });
+    }
+    return copy;
+}
+```
+
+**Why it was built this way.** The lossless rule applies to pasted items too: a pasted channel keeps every column of the original, including ones SDS Studio does not understand. Copying clones at once, so the source may be edited, deleted, or in another list by the time of the paste; pasting clones again, so one copy can be pasted many times. Pasting follows the favorites hierarchy of the File Specification and is all-or-nothing — if any item does not fit, nothing is pasted:
+
+```
+private static string? Reject(HpdNode item, object target) => item switch
+{
+    SystemNode when target is not FavoritesList =>
+        "Systems can only be pasted at the top level of a favorites list.",
+    ChannelGroup when target is not ConventionalSystem =>
+        "A conventional department (C-Group) can only be pasted into a conventional system.",
+    TalkgroupGroup when target is not TrunkSystem =>
+        "A trunked department (T-Group) can only be pasted into a trunked system.",
+    Site when target is not TrunkSystem =>
+        "Sites can only be pasted into a trunked system.",
+    ConventionalChannel when target is not ChannelGroup =>
+        "Channels can only be pasted into a conventional department (C-Group).",
+    Talkgroup when target is not TalkgroupGroup =>
+        "Talkgroups can only be pasted into a trunked department (T-Group).",
+    SiteFrequency when target is not Site =>
+        "Site frequencies can only be pasted into a site.",
+    SystemNode or ChannelGroup or TalkgroupGroup or Site or ConventionalChannel or Talkgroup or SiteFrequency => null,
+    _ => $"Cannot paste a {item.GetType().Name}.",
+};
+```
+
+**How it works.** `Copy` skips a node already inside another selected node (it travels with its parent) and orders the rest by level — loose channels first, then departments and sites, then systems. That order matters for the text form: `ToText` writes the copies as ordinary `.hpd` lines under a `TargetModel`/`FormatVersion` header, and in `.hpd` text a channel line belongs to the department line above it. `FromText` reads such text back from the operating-system clipboard, so copy and paste work between two SDS Studio windows; it runs the normal `Validator` over the fragment and refuses text with errors, so nothing unchecked reaches a list. `Paste` puts sites after a trunked system's last site (Uniden files list sites before T-Groups) and reports, as warnings, any talkgroup whose TGID is not valid for its new system's type.
+
+
+## BulkEditor and SpecValues: One Setting, Many Items
+
+**What it does.** `BulkEditor.Apply` sets one of thirteen `BulkField`s — Service Type, Delay, Avoid, Priority, Volume Offset, Alert Tone, Alert Volume, Alert Light Color, Alert Light Pattern, Attenuator, Audio Type, TDMA Slot and Modulation — on many channels and talkgroups, and returns a per-item result: `Changed`, `Unchanged`, `NotApplicable` (for example Attenuator on a talkgroup) or `Rejected`.
+
+**Why it was built this way.** A bulk edit is the easiest way to write one bad value into a hundred lines, so the value is checked once, up front, against the spec's allowed set in `SpecValues`, and a refused value changes nothing. Each list in `SpecValues` is copied from the File Specification v2.00 with its source cited, in the exact spelling written to the file:
+
+```
+/// <summary>Delay: "30,10,5,4,3,2,1,0,-5,-10".</summary>
+public static readonly IReadOnlyList<string> Delays = new[] { "30", "10", "5", "4", "3", "2", "1", "0", "-5", "-10" };
+
+/// <summary>Volume Offset: "-3/-2/-1/0/1/2/3".</summary>
+public static readonly IReadOnlyList<string> VolumeOffsets = new[] { "-3", "-2", "-1", "0", "1", "2", "3" };
+```
+
+**How it works.** `TryNormalize` matches the input case-insensitively and returns the set's own spelling (so `nfm` is written `NFM`); Service Type accepts a number or a name. `Apply` then uses a getter/setter pair per field and item kind (`Accessor`) to write only that one column, leaving lines that already hold the value untouched:
+
+```
+public static BulkEditResult Apply(IEnumerable<ChannelNode> items, BulkField field, string? value)
+{
+    var list = items.Distinct().ToList();
+    var label = Label(field);
+    if (!TryNormalize(field, value, out var fileValue, out var error))
+    {
+        var rejected = list.Select(n => new BulkItemResult(n, BulkItemStatus.Rejected, null, null, error)).ToList();
+        return new BulkEditResult(label, (value ?? "").Trim(), false, error, rejected);
+    }
+```
+
+`SetAvoid` does the same for the Avoid column of systems, departments and sites as well as channels; site frequencies are skipped because their Avoid column is reserved in the spec.
+
+> **Unverified on hardware** — Service types 5, 10, 18, 19, 27, 28, 35 and 36 are marked "non" on the spec's Service Type sheet, so bulk edit refuses them, while `Validator` accepts the spec's parameter range 1–37/208–218 — deliberately, since the validator mirrors the parameter line. The Alert Light Pattern spellings `Slow Blink`/`Fast Blink` come from the spec text with no file example, and channel/talkgroup Alert Tone uses Off/1–9 while the Trunk record's lists 0 as well.
+
+
+## QuickKeyPlanner: The 0–99 Grid
+
+**What it does.** `QuickKeyPlanner` builds a `QuickKeyPlan` for one of three spaces — `ForFavoritesLists` (keys in `f_list.cfg`), `ForSystems` (systems in one list) and `ForDepartments` (departments and sites in one system). The plan has exactly 100 slots, each with its users and the scanner's on/off status for that key, plus the conflicts, the items with no key, the items with an invalid value, and `NextFreeKey`.
+
+**Why it was built this way.** The three spaces are the File Specification's, and they match the remote-command spec's FQK, SQK and DQK commands, so a plan shows exactly what the scanner will do. A clash is shown, not forbidden: `Assign` writes the key even if it is taken, because a user moving items around must pass through a clash on the way to fixing it.
+
+```
+internal QuickKeyPlan(QuickKeyScope scope, string scopeName, IReadOnlyList<QuickKeyUser> users, Func<int, bool?> enabled)
+{
+    Scope = scope;
+    ScopeName = scopeName;
+    var byKey = new List<QuickKeyUser>[SpecValues.QuickKeyCount];
+    var unassigned = new List<QuickKeyUser>();
+    var invalid = new List<QuickKeyUser>();
+    foreach (var u in users)
+    {
+        if (!SpecValues.TryParseKey(u.RawValue, SpecValues.QuickKeyMax, out var key)) invalid.Add(u);
+        else if (key is null) unassigned.Add(u);
+        else (byKey[key.Value] ??= new()).Add(u);
+    }
+    Slots = Enumerable.Range(0, SpecValues.QuickKeyCount)
+        .Select(k => new QuickKeySlot(k, (IReadOnlyList<QuickKeyUser>?)byKey[k] ?? Array.Empty<QuickKeyUser>(), enabled(k)))
+        .ToList();
+    Conflicts = Slots.Where(s => s.IsConflict).Select(s => new QuickKeyConflict(s.Key, s.Users)).ToList();
+    Unassigned = unassigned;
+    Invalid = invalid;
+```
+
+**How it works.** The on/off status is read from the column the spec names for each space: `S-Qkey_00…99` in the list's `[F-List]` entry for systems, the system's `DQKs_Status` line for departments, and `profile.cfg`'s `QuickKeys` line for lists. `Assign` and `AssignNextFree` change only the quick-key column of one item and return an `EditOutcome` sentence for the status line.
+
+> **Unverified on hardware** — `[Site]` has a Quick Key column, but the spec does not say which space it belongs to. Sites are planned with their system's departments (the only per-system key space the spec defines) until a real radio confirms it. The desktop planner also does not yet pass `profile.cfg` to `ForFavoritesLists`, so list keys never show as switched off.
+
+
+## ChannelSorter and NumberTags
+
+**What it does.** `ChannelSorter.Sort` reorders the channels or talkgroups inside one department by name, frequency (conventional only) or TGID (trunked only), ascending or descending. `NumberTags.RenumberChannels` numbers every channel and talkgroup of a system `start, start+step, …` in file order, and `FindDuplicateSystemTags` / `FindDuplicateChannelTags` report numbers used twice.
+
+**Why it was built this way.** Sorting only moves whole nodes into the slots channels already occupied, so no line is rewritten and other lines in the department (such as `Rectangle`) keep their places. The sort is stable, and TGIDs sort numbers first, then `i…` I-Call IDs, then other formats (EDACS AFS, LTR) as text. Renumbering refuses a run that would pass 999 rather than writing a value the scanner rejects:
+
+```
+public static EditOutcome RenumberChannels(SystemNode system, int start = 1, int step = 1)
+{
+    if (start < 0 || start > SpecValues.ChannelNumberTagMax)
+        return EditOutcome.Fail($"The first number tag must be 0-{SpecValues.ChannelNumberTagMax}.");
+    if (step < 1) return EditOutcome.Fail("The step must be 1 or more.");
+    var channels = Channels(system).ToList();
+    if (channels.Count == 0) return EditOutcome.Fail($"'{system.Name}' has no channels or talkgroups to number.");
+    var last = start + (long)step * (channels.Count - 1);
+    if (last > SpecValues.ChannelNumberTagMax)
+        return EditOutcome.Fail($"Numbering {channels.Count} items from {start} in steps of {step} would reach {last}; the highest number tag is {SpecValues.ChannelNumberTagMax}.");
+```
+
+**How it works.** The ranges are from the spec (systems Off/0–99, channels Off/0–999). The uniqueness scopes — system tags unique within a list, channel tags unique within their system — follow the scanner's list → system → channel addressing but are not stated in the file spec, and are listed as unverified.
+
+
+## The Program Tab's Use of the Core
+
+**What it does.** `ProgramViewModel` (split into `ProgramViewModel.cs` and `ProgramViewModel.Editing.cs`) keeps a private `ListSession` for every favorites list opened since the card was opened: the in-memory list, its `EditHistory`, the text last saved, and the selection to restore. Switching lists switches sessions, so unsaved edits and undo history survive, and `Save` writes every dirty session (plus `f_list.cfg` when favorites-list quick keys changed) after validating all of them.
+
+**Why it was built this way.** Copy-and-paste between lists is only useful if switching lists does not throw away the first list's edits. Dirty is computed by comparing each list's text with its saved text, so undoing back to the card's state really is "nothing to save". Every change — the old add/delete buttons, the channel editor's fields, CSV import and all the new tools — goes through one runner, so each is one undoable step and the other tabs always hear about it:
+
+```
+private bool Edit(string description, Action<FavoritesList> change)
+{
+    if (_session is null) return false;
+    bool done;
+    try { done = _session.History.Do(description, change); }
+    catch (Exception ex)
+    {
+        Status = $"{description} failed and was rolled back: {ex.Message}";
+        return false;
+    }
+    if (done) ListChangedHere();
+    return done;
+}
+```
+
+**How it works.** Because `EditHistory` replaces every node on undo, `Undo` first records the selection as index paths (`NodePath.Of`), and the history's `Changed` handler re-reads the tree and resolves those paths again (shown in Chapter 13). `BulkEditViewModel` receives the runner as a delegate, so it never touches the list itself, and `QuickKeysViewModel` reaches the list through the small `IQuickKeyHost` interface; favorites-list quick keys live in `f_list.cfg`, outside any list's history, so they are the one edit Undo does not cover. Keyboard shortcuts are a bubbling `KeyDown` handler rather than `KeyBinding`s, because a text box passes Ctrl+Z on when it has nothing of its own to undo — which would undo list items while the user types:
+
+```
+private void OnKeyDown(object? sender, KeyEventArgs e)
+{
+    if (e.Handled || _vm is null || e.Source is not Visual source) return;
+    if (source.FindAncestorOfType<TextBox>(includeSelf: true) is not null) return;
+    var inList = source.FindAncestorOfType<TreeView>(includeSelf: true) == SystemTree
+                 || source.FindAncestorOfType<ListBox>(includeSelf: true) == ChannelList;
+    var command = Application.Current?.PlatformSettings?.HotkeyConfiguration.CommandModifiers ?? KeyModifiers.Control;
+    if (_vm.FindShortcut(e.Key, e.KeyModifiers, command, inList) is not { } shortcut) return;
+    if (shortcut.Command.CanExecute(null)) shortcut.Command.Execute(null);
+    e.Handled = true;
+}
+```
+
+> **Watch for** — The XML comment on `ProgramShortcut` still says "the view turns each into a KeyBinding"; the view actually looks shortcuts up with `FindShortcut` in the handler above. Opening a card again, or closing the app, discards every session's unsaved edits without a prompt — `AppServices.IsDirty` is maintained but nothing asks before throwing work away.
+
+
+## Testing the Editing Tools
+
+Five Core test files — `EditingHistoryTests`, `EditingCloneClipboardTests`, `EditingBulkEditTests`, `EditingQuickKeyTests` and `EditingNumberTagSortTests` — check each class on a sample list, and `ProgramEditingViewModelTests` drives the real `ProgramViewModel` against the fixture card: bulk edits across several items, refused values, undo/redo with the tree re-read, cut in one list and paste into another followed by a save, pasting from system-clipboard text, quick-key conflicts, sorting, renumbering and the shortcut table. The history tests pin the central promise — that a run of edits undone all the way returns the original text exactly:
+
+```
+[Fact]
+public void Undo_and_redo_across_bulk_edits_and_pastes_are_lossless()
+{
+    var list = Sample();
+    var h = new EditHistory(list);
+
+    var bulk = h.Do(l => BulkEditor.Apply(Items(l), BulkField.Delay, "5"), r => r.Description);
+```
+
+
+## Why It Matters / Design Takeaways
+
+- Undo by lossless snapshot is small, obviously correct, and covers every future edit for free.
+- Each tool writes only the columns or nodes it must, so the backup-of-record promise of Chapter 2 holds for bulk changes too.
+- Values are checked against the spec before anything changes; a refused bulk edit or paste changes nothing at all.
+- Clashes are shown, not forbidden, because fixing them means passing through them.
+- The view-models hold sessions, selection and wording; every rule about the file lives in Core and is tested there.
+
+> **Maintainer's rule** — Every new editing operation goes through the Program tab's `Edit(...)` runner (and so through `EditHistory.Do`), writes only the columns it means to change, checks its values against `SpecValues` or the spec first, and returns an `EditOutcome` or result the status line can show as-is.
+
+
+# 15. Building, Testing, and Releasing
 
 *The test project and its fakes, test timing rules, CI, the release pipeline, packaging, and dormant signing.*
 
@@ -3638,25 +4233,28 @@ internal sealed class FakeTransport : IScannerTransport
 
 **Why it was built this way.** `CLAUDE.md` records the incident that made this a rule: a 500 ms timeout on the fake transport passed on its own but flaked under full-suite load, and was fixed by raising it to five seconds. A flaky test is worse than none, because it teaches people to ignore failures.
 
-**How it works.** Two small helpers implement the rule, one for the station tests and one for the audio tests:
+**How it works.** One small helper, shared by the station, audio and desktop tests, implements the rule:
 
 ```
 internal static class Wait
 {
-    /// <summary>Polls until <paramref name="condition"/> holds (generous timeout, per CLAUDE.md).</summary>
-    public static async Task UntilAsync(Func<bool> condition, string what, int seconds = 10)
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>Polls until <paramref name="condition"/> holds, failing with a clear message after <paramref name="timeout"/> (default 10 s).</summary>
+    public static async Task UntilAsync(Func<bool> condition, string what, TimeSpan? timeout = null)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(seconds);
+        var limit = timeout ?? DefaultTimeout;
+        var deadline = DateTime.UtcNow + limit;
         while (!condition())
         {
-            if (DateTime.UtcNow > deadline) Assert.Fail($"Timed out after {seconds}s waiting for: {what}");
+            if (DateTime.UtcNow > deadline) Assert.Fail($"Timed out after {limit.TotalSeconds:0.#} s waiting for: {what}");
             await Task.Delay(20);
         }
     }
 }
 ```
 
-Station tests also shrink the host's own timings through `StationHostOptions` (reconnect delays of 50–200 ms, zero minimum hit length) while keeping the command timeout at five seconds. The two helpers are near-duplicates (`Wait.UntilAsync` and `Poll.UntilAsync`); merging them into one shared helper would be a small tidy-up.
+Station tests also shrink the host's own timings through `StationHostOptions` (reconnect delays of 50–200 ms, zero minimum hit length) while keeping the command timeout at five seconds. A test that needs longer than ten seconds passes its own `timeout`; none may fall back to a single fixed `Task.Delay`.
 
 
 ## Continuous Integration
@@ -3769,7 +4367,7 @@ Following the house installer standard, each platform has a one-command setup sc
 > **Maintainer's rule** — Every new boundary gets a fake and a test; every test that waits on a background task polls with a clear message and a 5–10 second deadline; and no signing key, token or password ever goes into the repository.
 
 
-# 15. Reference
+# 16. Reference
 
 *Glossary, file keywords, remote commands, ports and paths, and the complete "Unverified on hardware" list.*
 
@@ -3794,9 +4392,10 @@ Terms are defined in full on first use in each chapter; this is the collected li
 | Close Call | A scanner feature that detects strong nearby transmitters. |
 | Color code / RAN / NAC | Access codes that pick one user group on a shared DMR, NXDN or P25 channel. |
 | Concealment frame | Silence of the right length inserted for lost audio packets so recordings stay in real time. |
-| CTCSS / DCS | Sub-audible tone and digital code squelch systems for analog FM. |
 | CSV / RFC 4180 | Comma-separated values, and the document defining their quoting rules. |
+| CTCSS / DCS | Sub-audible tone and digital code squelch systems for analog FM. |
 | Department | Uniden's word for a group of channels or talkgroups inside a system (`C-Group`/`T-Group`). |
+| `EditHistory` | Undo/redo for one favorites list by whole-list text snapshots, up to 100 steps (14). |
 | Favorites list | A user-made collection of systems on the card (`favorites_lists/f_xxxxxx.hpd`). |
 | FIPS / SAME | County codes and the weather-alert encoding that uses them. |
 | FuncTagId | The numeric service type stored in channel records (e.g. 3 = Fire Dispatch). |
@@ -3810,8 +4409,10 @@ Terms are defined in full on first use in each chapter; this is the collected li
 | Lossless round trip | Load then save produces identical bytes. |
 | MQTT | A publish/subscribe messaging protocol used by home automation. |
 | ntfy | A push-notification service driven by HTTP POST. |
+| Number tag | A number for jumping straight to a system (Off/0–99) or a channel/talkgroup (Off/0–999) (14). |
 | Pre-roll / post-roll | Audio kept from just before and just after a hit in its recording. |
 | Profile | The scanner's settings file, `profile.cfg`. |
+| Quick-key space | One set of 0–99 quick keys that must not clash: favorites lists, systems in a list, or departments and sites in a system (14). |
 | RTSP / RTP / SDP | The audio session control protocol, its media packets, and the stream description. |
 | Sink | A destination for hits (`IHitSink`) or alerts (`IAlertSink`). |
 | Snapshot | An immutable copy of one station scanner's state (`ScannerSnapshot`). |
@@ -3840,7 +4441,7 @@ Every keyword is a named constant (usually `Keyword` on the class that handles i
 | `T-Freq` | favorites list, HPDB state file | `SiteFrequency` (2) |
 | `Rectangle` | favorites list, HPDB state file | Raw; read by `NodeLocation` (5, 7) |
 | `UnitIds` | favorites list | `UnitIdRecord`, `UnitIdExport` (10) |
-| `BandPlan_*`, `FleetMap`, `AvoidTgids`, `DQKs_Status` | favorites list, HPDB | Raw, kept in position (2) |
+| `BandPlan_*`, `FleetMap`, `AvoidTgids`, `DQKs_Status` | favorites list, HPDB | Raw, kept in position (2); `DQKs_Status` is also read and written by `QuickKeyPlanner` (14) |
 | `AreaState`, `AreaCounty` | HPDB state file | `HpdbSystem`; dropped on copy (5) |
 | `F-List` | `favorites_lists/f_list.cfg` | `FavoritesListEntry` (2) |
 | `DateModified`, `StateInfo`, `CountyInfo` / `County`, `LM`, `LM_Frequency` | `HPDB/hpdb.cfg` | `HpdbCatalog` (5) |
@@ -3960,6 +4561,17 @@ This is the list from `CLAUDE.md`, grouped by area, with what confirming or corr
 | `.avd` vs. `*.avoid` naming; department-vs-site avoid rows | Change `AvoidFileName` and `HpdbAvoidList.LevelFor`. |
 | Location rules (range 0 = point, 0/blank = no location, Rectangles fallback, no antimeridian boxes); "statewide" inference; multi-state systems searched only in their own state file | Change `HpdbLocationMatcher` and `HpdbSystem.IsStatewide`. |
 | Real state-file column order; ZIP lookup not implemented (ZipTable format unknown) | Adjust node columns; implement ZIP search once the format is known. |
+
+
+### Editing tools
+
+| Item | If it turns out different |
+| --- | --- |
+| Which quick-key space `[Site]` belongs to (planned with the system's departments) | Change `QuickKeyPlanner.ForDepartments` and add a site space; the planner's scope list follows. |
+| Channel/talkgroup number tags unique per system (inferred from the scanner's addressing) | Change the scope in `NumberTags.FindDuplicateChannelTags` and `RenumberChannels`. |
+| Alert Light Pattern spelling `Slow Blink`/`Fast Blink` (spec text, no file example) | Change `SpecValues.AlertPatterns`. |
+| Service types 5, 10, 18, 19, 27, 28, 35, 36 ("non" on the sheet) refused by bulk edit while `Validator` accepts 1–37/208–218 | Align `BulkEditor.TryNormalize` and `ServiceTypes.IsValidId` with whichever the radio accepts. |
+| C-Freq/TGID Alert Tone Off/1–9 vs. the Trunk record's Off/0–9 | Change `SpecValues.AlertTones`. |
 
 
 ### Importers

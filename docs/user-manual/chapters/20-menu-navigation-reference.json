@@ -17,7 +17,7 @@
     "The web remote"
   ],
   "blocks": [
-    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "SDS Studio has no menu bar. Everything is reached from the eight tabs across the top, their inner tabs, the toolbar of each tab, and two drop-down menus on the Program tab: **Import ▾** and **Export ▾**. Use this chapter to find any control by name."}},
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "SDS Studio has no menu bar. Everything is reached from the eight tabs across the top, their inner tabs, the toolbar of each tab, and four drop-down buttons on the Program tab: **Import ▾**, **Export ▾**, **Sort ▾** and **Number tags ▾**. Use this chapter to find any control by name."}},
 
     {"h1": "The Main Window"},
     {"table": {
@@ -38,10 +38,16 @@
         ["Toolbar", "**Open SD card…**, **Validate**, **Save to card**, **Import CSV…**, **Export CSV…**, **Import ▾**, **Export ▾**, card path", "3, 6"],
         ["**Import ▾** menu", "**From CHIRP (CSV file)…**, **From an ICS 205 radio plan (CSV file)…**, **From RadioReference…**", "6"],
         ["**Export ▾** menu", "**ICS 205 radio plan (CSV or printable form)…**", "6"],
+        ["Editing toolbar (second row)", "**Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Sort ▾**, **Number tags ▾**, **Avoid**, **Unavoid**, **Selected: …**, **Clipboard: …**", "4"],
+        ["**Sort ▾** menu", "**By name (A to Z)**, **By name (Z to A)**, **By frequency (low to high)**, **By frequency (high to low)**, **By TGID (low to high)**, **By TGID (high to low)**", "4"],
+        ["**Number tags ▾** box", "**Renumber channels and talkgroups**: **First number**, **Step**, **Renumber**; **Duplicate number tags**", "4"],
         ["**Favorites lists**", "List of lists, **Name for new item**, **New list**", "3"],
         ["**Systems and departments**", "Tree, **+ Conventional**, **+ Trunked**, system-type list, **+ Department**, **+ Site**, **Delete**", "3"],
-        ["**Channels / talkgroups**", "Channel list, **Frequency (MHz) or TGID**, **+ Add**, **Delete**", "3"],
-        ["Channel editor", "**Name**, **Freq / TGID**, **Mode**, **Tone / NAC**, **Service**, **Delay**, **Avoid: ON/OFF**, **Priority: ON/OFF**, **Number tag**", "3"],
+        ["Right-hand inner tabs", "**Channels**, **Quick Keys**", "3, 4"],
+        ["**Channels** → **Channels / talkgroups**", "Channel list (multi-select), **Frequency (MHz) or TGID**, **+ Add**, **Delete**", "3, 4"],
+        ["Channel editor (one channel selected)", "**Name**, **Freq / TGID**, **Mode**, **Tone / NAC**, **Service**, **Delay**, **Avoid: ON/OFF**, **Priority: ON/OFF**, **Number tag**", "3"],
+        ["**Bulk Edit** (two or more selected)", "**Setting**, **New value**, **Apply to selection**, allowed values, result list", "4"],
+        ["**Quick Keys**", "**Quick-key space** (**Favorites lists (f_list.cfg)**, **Systems in this favorites list**, **Departments and sites in the selected system**), 0–99 grid, **Move '…' to key …**, **Next free key**, **Turn key off**, **Used by the selected key**, **Everything in this space**; **Items selected in the tree:** **Turn their keys off**, **Give each a free key**", "4"],
         ["Bottom", "Problem list, status line", "3"]
       ]
     }},

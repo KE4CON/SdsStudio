@@ -88,7 +88,7 @@
     {"h1": "How Tabs Share Your Work"},
     {"bullets": [
       "**One card, one open list.** The card and favorites list you open on **Program** are the same ones the **Database**, **Map**, **Activity** (unit names) and the import windows work on.",
-      "**Edits made elsewhere still need saving on Program.** When the **Database** tab adds systems, the **Map** tab moves a site, or an import adds channels, the list becomes *unsaved*. Go back to **Program** and click **Save to card** to write it to the card.",
+      "**Edits made elsewhere still need saving on Program.** When the **Database** tab adds systems, the **Map** tab moves a site, or an import adds channels, the list becomes __unsaved__. Go back to **Program** and click **Save to card** to write it to the card. Such an edit also clears the Program tab's **Undo** history for that list (Chapter 4).",
       "**Scanner Settings saves itself.** Its own **Save to card** button writes the scanner's settings files; it does not save your favorites lists, and Program's button does not save settings.",
       "**Live, Activity and Alerts share one connection.** Connecting on **Live** is what feeds **Activity** and **Alerts**."
     ]},

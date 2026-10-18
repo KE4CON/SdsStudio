@@ -6,6 +6,7 @@
     "In a nutshell",
     "Three quick checks",
     "Opening and saving the card",
+    "Editing tools on the Program tab",
     "Database, Map and imports",
     "Scanner Settings",
     "Live connection and control",
@@ -38,11 +39,29 @@
         ["The card does not show in the folder window", "The scanner is in Serial mode, the card is out, or the cable only charges. Choose **Mass Storage** on the scanner."],
         ["**… is listed in f_list.cfg but missing.**", "Do not save. Compare with your backup and restore."],
         ["**Save to card** is faded", "Nothing has changed, or no card is open."],
-        ["**Not saved — fix the errors listed below first.**", "Fix each **Error**; warnings may stay."],
-        ["My edits vanished", "You switched lists or reopened the card before saving. Save before switching."],
+        ["**Not saved — fix the errors listed below first.**", "Fix each **Error**; warnings may stay. A line starting with **[list name]** is in another list you changed — click that list to fix it."],
+        ["My edits vanished", "You clicked **Open SD card…** again or closed SDS Studio before saving — both discard unsaved edits without asking. Switching lists does not. If it just happened inside a list, try **Undo**."],
         ["A frequency I typed reverted", "It could not be read. Type digits and one dot, such as `154.4150`, then press **Tab**."],
         ["The scanner still shows old programming", "Eject the card before unplugging, then restart the scanner."],
         ["The scanner rebuilt something on start-up", "Normal: SDS Studio deletes `app_data.cfg` after saving, as Uniden requires."]
+      ]
+    }},
+
+    {"h1": "Editing Tools on the Program Tab"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.7, 3.8],
+      "rows": [
+        ["**Undo**, **Cut**, **Paste** and the rest of the editing row are faded", "Open a card and click a favorites list. **Cut** and **Copy** also need something selected; **Undo** needs an edit to undo."],
+        ["**Bulk Edit** does not appear", "Select two or more channels or talkgroups with **Ctrl-click** or **Shift-click** (or **Ctrl+A** in the channel list)."],
+        ["Bulk Edit says **… is not allowed for …; use one of: …**", "Nothing was changed. Pick a value from the list in the **New value** box."],
+        ["Bulk Edit lists items as **Skipped**", "Normal: that kind of item has no such setting (for example **Modulation** on a talkgroup)."],
+        ["**Can't paste here.** followed by a reason", "Select a destination that can hold what you copied: a department for channels, a system for departments and sites, a system or nothing for systems (Chapter 4)."],
+        ["**The clipboard doesn't hold favorites items that can be pasted.**", "Your computer's clipboard holds other text. Copy the items again in SDS Studio."],
+        ["**Ctrl+Z** undid typing instead of my edit", "The cursor was in a text box. Click the tree or channel list first."],
+        ["Undo stopped working after I used the Map, Database or an import", "That cleared the list's Undo history on purpose; the status line says so. Fix mistakes by hand, or reopen the card to start over from what is saved."],
+        ["The Quick Keys grid shows a red cell", "Two items share that key. Click it, pick one item under **Used by the selected key**, and click **Next free key**."],
+        ["**Numbering … would reach …; the highest number tag is 999.**", "Use a smaller **First number** or **Step**."]
       ]
     }},
 

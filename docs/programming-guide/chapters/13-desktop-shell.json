@@ -1,46 +1,42 @@
 {
  "order": 13,
- "title": "The Desktop Shell (Integration Point)",
- "subtitle": "Start-up, the AppServices composition root, and the rules any rebuilt desktop UI must keep.",
+ "title": "The Desktop Shell and AppServices",
+ "subtitle": "Start-up and shutdown, the AppServices composition root, every tab's view-model, how tabs stay in sync, the import windows, and the house UI rules.",
  "in_this_chapter": [
   "Start-up",
+  "ShutdownCoordinator: waiting for cleanup",
   "AppServices: the composition root",
-  "How the tabs share state",
-  "Rules the rebuild must keep"
+  "Each tab's view-model and what it reaches",
+  "ListEdited and NotifyListEdited: keeping tabs in sync",
+  "The import windows",
+  "The house UI rules"
  ],
  "blocks": [
   {
    "h1": "What This Is / What It Is For"
   },
   {
-   "p": "`SdsStudio.Desktop` is the Avalonia program most users will run. Its views and view-models are being rebuilt as this book is written, so this chapter deliberately covers only the parts that are stable and that every tab depends on: how the program starts, the `AppServices` composition root, and how the tabs share state. Later editions will extend this chapter tab by tab."
-  },
-  {
-   "callout": {
-    "kind": "important",
-    "label": "Integration point",
-    "text": "Treat this chapter as the contract between the libraries described in Chapters 2–12 and whatever desktop UI is built on top of them. A view-model should reach the card, the live session, the tile store and the settings **only** through `AppServices`."
-   }
+   "p": "`SdsStudio.Desktop` is the Avalonia program most people run. It is a thin layer: every interesting rule lives in Core, Protocol and Services (Chapters 2–12), and the desktop project only binds those to screens. This chapter shows how that layer is put together — how the program starts and stops, the one object every tab shares, how each tab's view-model reaches the services, how an edit on one tab reaches the others, how the import windows are opened, and the user-interface rules every view follows. Chapter 14 then covers the biggest single view-model, the Program tab's editing tools."
   },
   {
    "callout": {
     "kind": "tip",
     "label": "The one-sentence version",
-    "text": "The desktop app creates one `AppServices` at start-up — settings store, `LiveSession`, tile store, and the shared \"current card / current list\" — and hands it to every tab's view-model, so tabs stay in sync without referencing each other."
+    "text": "`App` builds one `AppServices` (settings, the live session, the tile store, and the shared \"current card / current list\"), hands it to every tab's view-model through `MainViewModel`, and tabs then talk only through it — chiefly the `ListEdited` event — while `ShutdownCoordinator` makes the app wait for cleanup before it exits."
    }
   },
   {
    "callout": {
     "kind": "note",
     "label": "Jargon, in plain words",
-    "text": "**Avalonia** — a cross-platform user-interface framework for .NET (Windows, macOS, Linux). **View / view-model** — the MVVM pattern: the view is the XAML layout, the view-model is a plain class holding the data and commands the view binds to. **Composition root** — the one place where an application creates its long-lived services and wires them together. **UI thread** — the single thread allowed to touch on-screen controls."
+    "text": "**Avalonia** — a cross-platform user-interface framework for .NET (Windows, macOS, Linux). **View / view-model (MVVM)** — the view is the XAML layout; the view-model is a plain class holding the data and commands the view binds to, so it can be tested without a screen. **Composition root** — the one place where an application creates its long-lived services and wires them together. **Binding** — a declared link between a control property and a view-model property. **Converter** — a small class that turns a bound value into what the control shows (for example `true` into the words **Avoid: ON**). **UI thread** — the single thread allowed to touch on-screen controls. **Modal window** — a window that blocks its owner until it closes."
    }
   },
   {
    "h1": "Start-Up"
   },
   {
-   "p": "**What it does.** `Program.Main` starts Avalonia with the classic desktop lifetime. A developer-only switch opens a standalone map harness instead (`Preview/MapPreview.cs`), useful for working on the map control without loading a card:"
+   "p": "**What it does.** `Program.Main` starts Avalonia with the classic desktop lifetime. A developer-only switch opens a standalone map harness instead (`Preview/MapPreview.cs`), so the map control can be worked on without loading a card:"
   },
   {
    "code": [
@@ -53,7 +49,10 @@
    ]
   },
   {
-   "p": "**How it works.** When the framework is ready, `App` creates the services, loads the saved alert rules, builds the main window, and handles two command-line conveniences: a card path to open (or the last card used, from settings) and `--live <address>` to connect to an SDS200 immediately. Disposal is hooked to `ShutdownRequested`:"
+   "p": "**Why it was built this way.** Everything the app needs is created in one method, in a fixed order, so there is exactly one settings store, one live session and one tile cache, and a test can build the same graph by calling the same constructors."
+  },
+  {
+   "p": "**How it works.** When the framework is ready, `App.OnFrameworkInitializationCompleted` creates `AppServices`, starts loading the saved alert rules, builds `MainViewModel` and the window, starts the background update check, opens a card (the one named on the command line, else the last one used, from settings), and hooks shutdown:"
   },
   {
    "code": [
@@ -62,38 +61,72 @@
     "var vm = new MainViewModel(services);",
     "var window = new MainWindow { DataContext = vm };",
     "desktop.MainWindow = window;",
+    "_ = vm.CheckForUpdatesOnStartupAsync(); // background; shows the banner only if a newer release exists",
     "",
     "// sdsstudio [card-path] [--live <SDS200 address>]",
     "var args = desktop.Args ?? System.Array.Empty<string>();",
     "var live = System.Array.IndexOf(args, \"--live\");",
-    "var card = args.Where((a, i) => !a.StartsWith(\"--\") && (live < 0 || i != live + 1)).FirstOrDefault();",
+    "var tab = System.Array.IndexOf(args, \"--tab\"); // DEV-ONLY, see below",
+    "var card = args.Where((a, i) => !a.StartsWith(\"--\") && (live < 0 || i != live + 1) && (tab < 0 || i != tab + 1)).FirstOrDefault();",
     "card ??= services.Settings.Load().LastCardPath is { Length: > 0 } last && Directory.Exists(last) ? last : null;",
-    "if (card is not null) vm.Program.LoadCard(card);"
+    "if (card is not null) vm.Program.LoadCard(card);",
+    "// Cancel the first shutdown request, finish disposing (bounded), then shut down for real.",
+    "var shutdown = new ShutdownCoordinator(services.DisposeAsync, () => desktop.Shutdown());",
+    "desktop.ShutdownRequested += shutdown.OnShutdownRequested;"
    ]
   },
   {
-   "callout": {
-    "kind": "note",
-    "label": "Watch for",
-    "text": "The `ShutdownRequested` handler is an `async` lambda, so Avalonia does not wait for `services.DisposeAsync()` to finish. On a slow shutdown the MQTT \"offline\" message or the final hit flush may be cut short. If shutdown order starts to matter, make disposal synchronous at that point or cancel the shutdown until it completes."
-   }
+   "p": "The lines after this excerpt handle `--live <address>` (switch to the Live tab and connect to an SDS200 at once) and a developer-only `--tab <header>` used when taking screenshots."
+  },
+  {
+   "h1": "ShutdownCoordinator: Waiting for Cleanup"
+  },
+  {
+   "p": "**What it does.** `ShutdownCoordinator` (in `SdsStudio.Desktop/ShutdownCoordinator.cs`) makes closing the window wait for `AppServices.DisposeAsync` — closing the scanner connection, flushing queued hits to the activity store, publishing the MQTT \"offline\" message and stopping audio — for at most ten seconds (`DefaultTimeout`)."
+  },
+  {
+   "p": "**Why it was built this way.** Avalonia raises `ShutdownRequested` synchronously. An `async` handler there is never awaited, so the process could exit half-way through disposal and lose the last hits — the gap an earlier edition of this chapter warned about. The standard fix is to refuse the first request, clean up, and then shut down for real:"
+  },
+  {
+   "code": [
+    "public void OnShutdownRequested(object? sender, CancelEventArgs e)",
+    "{",
+    "    switch (_state)",
+    "    {",
+    "        case State.Done:",
+    "            return;                 // cleanup finished: let this (our own) shutdown through",
+    "        case State.Disposing:",
+    "            e.Cancel = true;        // a second click while cleaning up: keep waiting",
+    "            return;",
+    "        default:",
+    "            e.Cancel = true;",
+    "            _state = State.Disposing;",
+    "            Completion = RunAsync();",
+    "            return;",
+    "    }",
+    "}"
+   ]
+  },
+  {
+   "p": "**How it works.** `RunAsync` awaits the cleanup with `WaitAsync(timeout)`, logs a timeout or failure instead of throwing, sets the state to `Done` in a `finally` block, and calls the shutdown action — which raises `ShutdownRequested` again, and this time it is let through. A second click while cleanup is running is simply cancelled again, so it can never loop. `Completion` exposes the run so tests can await it."
   },
   {
    "h1": "AppServices: The Composition Root"
   },
   {
-   "p": "**What it does.** `AppServices` (in `SdsStudio.Desktop/AppServices.cs`) holds the settings store, the shared `LiveSession` (Chapter 11), the map `TileStore` (Chapter 7), and four pieces of shared state: the open `SdCard`, the selected `FavoritesListEntry`, the in-memory `FavoritesList` being edited, and an `IsDirty` flag."
+   "p": "**What it does.** `AppServices` (in `SdsStudio.Desktop/AppServices.cs`) holds the `SettingsStore`, the shared `LiveSession` (Chapter 11), the map `TileStore` (Chapter 7), and four pieces of shared, observable state: the open `SdCard`, the selected `FavoritesListEntry`, the in-memory `FavoritesList` being edited, and an `IsDirty` flag."
   },
   {
-   "p": "**Why it was built this way.** Several tabs work on the same list at once: the Program tab edits it, the Map tab moves its sites, the Database tab copies systems into it, and importers add to it. If each tab held its own copy, they would drift. One observable object that every view-model reads and changes keeps them in step, and tabs never need references to each other:"
+   "p": "**Why it was built this way.** Several tabs work on the same list at once: the Program tab edits it, the Map tab moves its sites, the Database tab copies systems into it, the Activity tab adds unit names, and importers add channels. If each tab held its own copy they would drift. One observable object that every view-model reads keeps them in step, and tabs never need references to each other:"
   },
   {
    "code": [
-    "public AppServices(SettingsStore? store = null)",
+    "public AppServices(SettingsStore? store = null, StationHostOptions? hostOptions = null)",
     "{",
     "    Settings = store ?? new SettingsStore();",
+    "    _hostOptions = hostOptions;",
     "    var settings = Settings.Load();",
-    "    Live = new LiveSession(settings, Settings.LoadSecrets());",
+    "    Live = new LiveSession(settings, Settings.LoadSecrets(), hostOptions: _hostOptions);",
     "    Tiles = new TileStore(settings.Map, TileStore.DefaultCacheDirectory);",
     "}",
     "",
@@ -124,16 +157,16 @@
    ]
   },
   {
-   "p": "`NotifyListEdited` is the hand-off: a tab that edits the current list in place marks it dirty and announces the change, passing itself as the sender so it does not react to its own edit."
+   "p": "`hostOptions` exists for tests: they pass a fake transport factory so a whole `LiveSession` runs against a simulated scanner. The app passes nothing and gets the station defaults."
   },
   {
-   "p": "**How it works.** When settings that affect the live session change (alerts, MQTT, the activity database path), `ReloadLiveSessionAsync` builds a fresh `LiveSession` from the saved settings and secrets, raises a property change so views rebind, disposes the old one and reloads alert rules. Callers must reconnect the scanner afterwards."
+   "p": "**How it works.** When settings that shape the live session change (alerts, MQTT, the activity database path), `ReloadLiveSessionAsync` builds a fresh `LiveSession` from the saved settings and secrets, raises a property change for `Live` so view-models re-attach, disposes the old session and reloads the alert rules. The scanner is disconnected as a result, so callers offer to reconnect."
   },
   {
-   "h1": "How the Tabs Share State"
+   "h1": "Each Tab's View-Model and What It Reaches"
   },
   {
-   "p": "`MainViewModel` creates one child view-model per tab, all sharing `AppServices`, and wires the few cross-tab reactions in one place. The map shows whichever list the Program tab has open, and the map's edits mark that list dirty:"
+   "p": "**What it does.** `MainViewModel` creates one child view-model per tab, every one of them given the same `AppServices`, and wires the few cross-tab reactions that belong to no single tab:"
   },
   {
    "code": [
@@ -147,7 +180,8 @@
     "    Live = new LiveViewModel(app);",
     "    Activity = new ActivityViewModel(app);",
     "    Alerts = new AlertsViewModel(app);",
-    "    Preferences = new PreferencesViewModel(app);",
+    "    Updates = new UpdateBannerViewModel(app);",
+    "    Preferences = new PreferencesViewModel(app, Updates);",
     "",
     "    // The map shows whichever favorites list the Program tab has open, and its edits mark it dirty.",
     "    app.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppServices.CurrentList)) Map.Load(app.CurrentList); };",
@@ -157,31 +191,312 @@
    ]
   },
   {
-   "p": "The tabs present in the shell today are Program, Database, Map, Scanner Settings, Live, Activity, Alerts and Preferences. Several are placeholders awaiting the rebuild."
+   "p": "**Why it was built this way.** Each view-model depends on `AppServices` and nothing else, so each can be constructed alone in a test with a temporary settings folder. The only exception is the map, which takes just the tile source; `MainViewModel` feeds it the current list and turns its `Changed` event into `NotifyListEdited(Map)`, so the map control stays free of the rest of the app."
   },
   {
-   "h1": "Rules the Rebuild Must Keep"
+   "p": "**How it works.** The table lists what each view-model takes from `AppServices` (and through it, from Services and Core)."
   },
   {
-   "p": "These come from `CLAUDE.md` and from the libraries' contracts, and apply to whatever replaces the current views:"
+   "table": {
+    "headers": [
+     "Tab",
+     "View-model",
+     "What it reaches through AppServices"
+    ],
+    "widths": [
+     1.2,
+     2.0,
+     3.3
+    ],
+    "rows": [
+     [
+      "Program",
+      "`ProgramViewModel` (+ `BulkEditViewModel`, `QuickKeysViewModel`)",
+      "Sets `Card`, `CurrentEntry`, `CurrentList` and `IsDirty`; saves the last card path in `Settings`; calls `NotifyListEdited(this)` after each edit and listens to `ListEdited`. Chapter 14."
+     ],
+     [
+      "Database",
+      "`DatabaseViewModel`",
+      "Reads the HomePatrol database from `Card`; copies systems into `CurrentList`, then `NotifyListEdited(this)`."
+     ],
+     [
+      "Map",
+      "`MapViewModel`",
+      "Only the tile source (`app.Tiles`); `MainViewModel` loads `CurrentList` into it and forwards its edits."
+     ],
+     [
+      "Scanner Settings",
+      "`ScannerSettingsViewModel`",
+      "Reloads `profile.cfg` and `discvery.cfg` whenever `Card` changes; saves through `SdCard` with its own backup."
+     ],
+     [
+      "Live",
+      "`LiveViewModel` (+ audio, rig link, waterfall and site-analysis panels)",
+      "Attaches to `Live` (connect, poll, hits, recordings, transcripts) and re-attaches when `Live` is replaced; stores the connection choice in `Settings`."
+     ],
+     [
+      "Activity",
+      "`ActivityViewModel`",
+      "Queries `Live.Activity` (the SQLite store); plays recordings on the audio device from `Settings`; exports unit names into `CurrentList`, then `NotifyListEdited(this)`."
+     ],
+     [
+      "Alerts",
+      "`AlertsViewModel`",
+      "Edits `Live.Alerts.Rules`; reads `Live.Mqtt` and sink errors; saves settings and secrets, then `ReloadLiveSessionAsync`."
+     ],
+     [
+      "Preferences",
+      "`PreferencesViewModel` (+ the update banner)",
+      "Loads, then modifies, `Settings` and secrets; may call `ReloadLiveSessionAsync`."
+     ],
+     [
+      "(above the tabs)",
+      "`UpdateBannerViewModel`",
+      "The update-check options in `Settings`."
+     ]
+    ]
+   }
   },
   {
-   "bullets": [
-    "**Go through Services.** Live control should use `AppServices.Live` (a `LiveSession`), never a `ScannerClient` or transport built in a view-model. Card saves go through `SdCard`. Imports go through the Core importers and `RadioReferenceImporter`.",
-    "**Marshal to the UI thread.** Events from services arrive on background threads; update bound properties with `Dispatcher.UIThread.Post` (or `InvokeAsync`).",
-    "**Validation errors block saving; warnings never do** (Chapter 3).",
-    "**No `CheckBox`.** Use `ToggleButton` with the full three-selector style set (`:checked`, `:pointerover`, `:checked:pointerover`) and a dedicated text converter per toggle. When a toggle binds both `IsChecked` and a `Command` whose handler sets the property, bind `IsChecked` one-way.",
-    "**Lists and grids.** Prefer `ItemsControl`/`ListBox` with a `DataTemplate` over `DataGrid`; use `ItemsControl` + `UniformGrid` for evenly spaced items, and an `IMultiValueConverter` with `MultiBinding` for per-row lookups against a view-model collection.",
-    "**Settings windows load, then modify** through `SettingsStore.Update` — never build a fresh `AppSettings`.",
-    "**Ask first.** `CLAUDE.md` says not to begin a UI redesign pass without the user's input."
+   "h2": "Following a replaced service"
+  },
+  {
+   "p": "Two view-models must notice when `AppServices` swaps an object out from under them. The Live tab listens for a new `Live` session and moves its event handlers across:"
+  },
+  {
+   "code": [
+    "{",
+    "    if (e.PropertyName != nameof(AppServices.Live) || _app is null) return;",
+    "    // ReloadLiveSessionAsync replaced the session (and disconnects the old one).",
+    "    _post(() =>",
+    "    {",
+    "        Attach(_app.Live);",
+    "        IsConnected = false;",
+    "        ShowSnapshot(null);",
+    "        Status = \"Settings changed — the live session was restarted. Press Connect to reconnect.\";",
+    "        Audio.OnSessionReplaced();",
+    "        Rig.OnSessionReplaced();",
+    "    });",
+    "}"
    ]
+  },
+  {
+   "p": "The Scanner Settings tab does the same for `Card`: its `OnAppPropertyChanged` reloads the settings files whenever the Program tab opens a different card, posting to the UI thread if the change arrived from elsewhere."
+  },
+  {
+   "h1": "ListEdited and NotifyListEdited: Keeping Tabs in Sync"
+  },
+  {
+   "p": "**What it does.** `NotifyListEdited(sender)` is the hand-off: any code that changes `CurrentList` in place marks it dirty and raises `ListEdited`, passing itself as the sender so it can ignore its own edit. The Database tab, for example, ends a copy like this:"
+  },
+  {
+   "code": [
+    "if (changed > 0)",
+    "{",
+    "    ClearPicks();",
+    "    _app.NotifyListEdited(this);",
+    "}"
+   ]
+  },
+  {
+   "table": {
+    "headers": [
+     "Raises it (sender)",
+     "When",
+     "Listens and does"
+    ],
+    "widths": [
+     1.7,
+     2.0,
+     2.8
+    ],
+    "rows": [
+     [
+      "`ProgramViewModel`",
+      "After every recorded edit, undo and redo",
+      "—"
+     ],
+     [
+      "`MapViewModel` (via `MainViewModel`)",
+      "A site or department is moved or resized",
+      "`MainViewModel` reloads the map unless the Map sent it"
+     ],
+     [
+      "`DatabaseViewModel`",
+      "Systems were added or merged",
+      "`ProgramViewModel` rebuilds its tree and clears Undo"
+     ],
+     [
+      "`ActivityViewModel`",
+      "Unit names were exported",
+      "`ActivityViewModel` refreshes its list of export targets"
+     ],
+     [
+      "Import view-models",
+      "An import finished",
+      "(the same listeners)"
+     ]
+    ]
+   }
+  },
+  {
+   "p": "**Why it was built this way.** The Program tab records every edit as a before/after snapshot of the whole list (Chapter 14). An edit made by another tab is not in that history, so undoing an older step would quietly throw the other tab's change away. The Program tab therefore clears its history when someone else edits the list:"
+  },
+  {
+   "code": [
+    "public ProgramViewModel(AppServices app)",
+    "{",
+    "    _app = app;",
+    "    BulkEdit = new BulkEditViewModel(ApplyBulkEdit);",
+    "    QuickKeys = new QuickKeysViewModel(this);",
+    "    // Another tab edited the list in place (Map moved a site, Database added systems, Import...).",
+    "    _app.ListEdited += sender => OnUiThread(() => OnListEditedElsewhere(sender));",
+    "}",
+    "…",
+    "private void OnListEditedElsewhere(object? sender)",
+    "{",
+    "    if (sender == this || _session is null) return;",
+    "    var hadHistory = _session.History.CanUndo || _session.History.CanRedo;",
+    "    // Undo steps hold whole-list snapshots taken before the other tab's change; undoing one",
+    "    // now would silently throw that change away too, so the history has to go.",
+    "    _session.History.Clear();",
+    "    RebuildKeepingSelection();",
+    "    RefreshDirty();",
+    "    RefreshNumberTagProblems();",
+    "    QuickKeys.Refresh();",
+    "    if (hadHistory)",
+    "        Status = $\"{SourceName(sender)} changed this list, so Undo/Redo history was cleared (undoing older steps would also have undone that change).\";",
+    "}"
+   ]
+  },
+  {
+   "p": "**How it works.** `ListEdited` may be raised from a background continuation (an import awaits a file or a web call), so the handler goes through `OnUiThread`, which runs at once on the UI thread — or directly in tests, which have no Avalonia application — and otherwise posts. `IsDirty` is then recomputed by comparing each list's text with what was last saved, so an import that changed nothing does not leave the list falsely unsaved."
   },
   {
    "callout": {
     "kind": "warning",
-    "label": "Current gap: Live tab bypasses LiveSession",
-    "text": "Today's `LiveViewModel.Connect` builds its own `UdpScannerTransport`/`SerialScannerTransport` and `ScannerClient`, runs its own polling loop, and creates a `HitLogger` with no sinks. Hits seen in the desktop Live tab are therefore **not** written to the SQLite activity store, and alerts, MQTT, audio recording and the rig link do not run — even though `AppServices.Live` is already constructed for exactly that purpose. `sds monitor` and the station server do use `LiveSession`/`StationHost` correctly. The rebuilt Live tab should call `AppServices.Live.ConnectAsync` and bind to its events."
+    "label": "Every in-place edit must announce itself",
+    "text": "New code that changes `AppServices.CurrentList` without calling `NotifyListEdited(this)` leaves the Program tab's tree stale and — worse — its Undo history intact, so the next Undo silently reverts that change. One rough edge today: the CHIRP and ICS 205 importers call `NotifyListEdited` even when nothing was added, which clears the Program tab's Undo history for no reason."
    }
+  },
+  {
+   "h1": "The Import Windows"
+  },
+  {
+   "p": "**What it does.** The Program tab's **Import ▾** and **Export ▾** menus open four modal windows — CHIRP, ICS 205 import, RadioReference and ICS 205 export. `Views/ImportMenu.cs` finds `AppServices` through the main window's view-model and shows each window over it:"
+  },
+  {
+   "code": [
+    "private static (Window Owner, AppServices App)? Context(Control from) =>",
+    "    TopLevel.GetTopLevel(from) is Window { DataContext: MainViewModel main } w ? (w, main.App) : null;",
+    "",
+    "private static async Task ShowAsync(Control from, Func<AppServices, Window> make)",
+    "{",
+    "    if (Context(from) is not { } c) return;",
+    "    await make(c.App).ShowDialog(c.Owner);",
+    "}",
+    "",
+    "public static Task OpenChirpAsync(Control from) =>",
+    "    ShowAsync(from, app => new ImportChirpWindow { DataContext = new ImportChirpViewModel(app) });"
+   ]
+  },
+  {
+   "p": "**Why it was built this way.** The windows work on `AppServices.CurrentList`, so the Program tab's view-model needs no knowledge of them and the importers stay testable on their own. Each window's view-model (`ImportChirpViewModel`, `ImportIcs205ViewModel`, `ImportRadioReferenceViewModel`, `Ics205ExportViewModel`) shows **Into favorites list: …** from `CurrentEntry`, calls a Core or Services importer (Chapter 4), shows the `ImportReport`, and announces the change with `NotifyListEdited(this)`."
+  },
+  {
+   "p": "**How it works.** The RadioReference window is the only one doing network work: its view-model takes an `HttpMessageHandler` and a `runOnUiThread` function so tests can replace both, and it applies the import to the list on the UI thread because the Program tab may be reading the same list. It saves the user name and options in `Settings` and, only if asked, the password and app key in the secrets file."
+  },
+  {
+   "h1": "The House UI Rules"
+  },
+  {
+   "p": "These rules come from `CLAUDE.md` and from bugs found in the author's IcomRigControl project. Every view in this project follows them."
+  },
+  {
+   "h2": "ToggleButton with its own converter — never CheckBox"
+  },
+  {
+   "p": "**What.** Avalonia 12's `CheckBox` has a confirmed rendering bug (AvaloniaUI/Avalonia#20726), so every on/off control is a `ToggleButton` whose words state its state. **Why.** A button that says **Avoid: ON** cannot be misread, and it renders correctly. **How.** Each toggle carries all three selectors — `:checked`, `:pointerover` and `:checked:pointerover` — because leaving one out makes the button lose its color under the mouse:"
+  },
+  {
+   "code": [
+    "<ToggleButton IsChecked=\"{Binding Avoid}\" Content=\"{Binding Avoid, Converter={x:Static conv:AvoidButtonTextConverter.Instance}}\" VerticalAlignment=\"Center\">",
+    "  <ToggleButton.Styles>",
+    "    <Style Selector=\"ToggleButton:checked /template/ ContentPresenter\">",
+    "      <Setter Property=\"Background\" Value=\"#2E6DA4\" /><Setter Property=\"TextBlock.Foreground\" Value=\"White\" />",
+    "    </Style>",
+    "    <Style Selector=\"ToggleButton:pointerover /template/ ContentPresenter\">",
+    "      <Setter Property=\"Background\" Value=\"#D7E3F0\" />",
+    "    </Style>",
+    "    <Style Selector=\"ToggleButton:checked:pointerover /template/ ContentPresenter\">",
+    "      <Setter Property=\"Background\" Value=\"#3D80BD\" /><Setter Property=\"TextBlock.Foreground\" Value=\"White\" />",
+    "    </Style>",
+    "  </ToggleButton.Styles>",
+    "</ToggleButton>"
+   ]
+  },
+  {
+   "p": "…and each toggle gets its own dedicated converter, even when the words look like another one's, so changing one label can never change another:"
+  },
+  {
+   "code": [
+    "public static class AvoidButtonTextConverter",
+    "{",
+    "    public static readonly AvoidButtonTextConverterInstance Instance = new();",
+    "}",
+    "",
+    "public class AvoidButtonTextConverterInstance : IValueConverter",
+    "{",
+    "    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>",
+    "        value is true ? \"Avoid: ON\" : \"Avoid: OFF\";",
+    "",
+    "    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>",
+    "        throw new NotSupportedException();",
+    "}"
+   ]
+  },
+  {
+   "p": "When a toggle binds both `IsChecked` and a `Command` whose handler sets the same property, `IsChecked` is bound one-way, so the click and the command do not both flip it:"
+  },
+  {
+   "code": [
+    "<ToggleButton Classes=\"live\" IsChecked=\"{Binding IsListening, Mode=OneWay}\" Command=\"{Binding ToggleListenCommand}\"",
+    "              Content=\"{Binding IsListening, Converter={x:Static conv:ListenButtonTextConverter.Instance}}\""
+   ]
+  },
+  {
+   "p": "The Live view puts the three selectors on a `live` style class once instead of on each toggle; the rule is that all three exist, not where they are written."
+  },
+  {
+   "h2": "ItemsControl and ListBox, not DataGrid"
+  },
+  {
+   "p": "Lists and tables are `ItemsControl` or `ListBox` with a `DataTemplate`, never `DataGrid`. Evenly spaced items use an `ItemsControl` with a `UniformGrid` panel rather than a `Canvas` and a position converter — the quick-key planner's 100 cells are exactly that:"
+  },
+  {
+   "code": [
+    "<ItemsControl ItemsSource=\"{Binding Cells}\">",
+    "  <ItemsControl.ItemsPanel>",
+    "    <ItemsPanelTemplate>",
+    "      <UniformGrid Columns=\"10\" Rows=\"10\" />",
+    "    </ItemsPanelTemplate>",
+    "  </ItemsControl.ItemsPanel>"
+   ]
+  },
+  {
+   "p": "A per-row lookup against a view-model collection should use an `IMultiValueConverter` with a `MultiBinding`; none of the current views needs one, because rows carry what they show (for example `ChannelViewModel.DepartmentName`)."
+  },
+  {
+   "h2": "Other rules"
+  },
+  {
+   "bullets": [
+    "**Go through Services.** Live control uses `AppServices.Live`, never a `ScannerClient` or transport built in a view-model. Card saves go through `SdCard`; imports through the Core importers and `RadioReferenceImporter`.",
+    "**Marshal to the UI thread.** Service events arrive on background threads; view-models take a `post` function (default `Dispatcher.UIThread.Post`) so tests can run them synchronously.",
+    "**Validation errors block saving; warnings never do** (Chapter 3).",
+    "**Settings windows load, then modify** through `SettingsStore.Update` — never build a fresh `AppSettings`, which would reset settings owned by other tabs.",
+    "**Ask first.** `CLAUDE.md` says not to begin a UI redesign pass without the user's input."
+   ]
   },
   {
    "h1": "Why It Matters / Design Takeaways"
@@ -189,15 +504,17 @@
   {
    "bullets": [
     "One composition root means one live session, one tile cache and one current list for the whole app.",
-    "Tabs coordinate through shared observable state and a single \"list edited\" event, not through references to each other.",
-    "Everything interesting lives below the desktop project, so the UI can be rebuilt without touching tested logic."
+    "Tabs coordinate through shared observable state and a single \"list edited\" event, never through references to each other.",
+    "Shutdown is deliberately two-step, so the last hits and the MQTT \"offline\" message are not lost when the window closes.",
+    "The UI rules are written down because each one was learned from a real bug.",
+    "Everything interesting lives below the desktop project, so views can change without touching tested logic."
    ]
   },
   {
    "callout": {
     "kind": "important",
     "label": "Maintainer's rule",
-    "text": "A desktop view-model may bind, command and display — it must not open transports, parse files, or write to the card except through `AppServices` and the Services/Core classes behind it."
+    "text": "A desktop view-model may bind, command and display — it must not open transports, parse files, or write to the card except through `AppServices` and the Services/Core classes behind it; and any code that edits `CurrentList` in place must call `NotifyListEdited(this)`."
    }
   }
  ]

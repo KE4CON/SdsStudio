@@ -59,7 +59,7 @@
         ["**System name**", "The conventional system the channels go into. Starts as **CHIRP Import**. Created if it does not exist."],
         ["**Department name**", "The department inside that system. Leave it empty to use the file's name."],
         ["**Service type**", "Given to every imported channel. Starts as **Ham**."],
-        ["**Use transmit tone to receive: ON/OFF**", "CHIRP's **Tone** mode is a tone your radio sends when *you* transmit; most repeaters do not send it back, so by default those channels come in open (no tone squelch). Turn ON only if you know your repeaters re-send it. **TSQL**, **DTCS** and **Cross** channels always keep their receive tone."],
+        ["**Use transmit tone to receive: ON/OFF**", "CHIRP's **Tone** mode is a tone your radio sends when __you__ transmit; most repeaters do not send it back, so by default those channels come in open (no tone squelch). Turn ON only if you know your repeaters re-send it. **TSQL**, **DTCS** and **Cross** channels always keep their receive tone."],
         ["**Skipped channels → Avoid: ON/OFF**", "ON: channels marked **S** in CHIRP's **Skip** column come in set to Avoid. They are still imported; you can turn Avoid off later."]
       ]
     }},

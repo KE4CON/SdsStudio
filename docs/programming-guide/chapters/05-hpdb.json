@@ -132,30 +132,37 @@
    "h2": "Thread-safe lazy loading"
   },
   {
-   "p": "Each state is held in a `Lazy<T>` inside a `ConcurrentDictionary`. If two background tasks ask for the same state at the same moment, `ExecutionAndPublication` guarantees the file is read only once and both get the same result. A read that fails or is cancelled is **removed** from the cache, so the next request tries again instead of returning the same failure forever:"
+   "p": "Each state is held as a `Lazy<Task<…>>` inside a `ConcurrentDictionary`. If two callers ask for the same state at the same moment, `ExecutionAndPublication` guarantees the file is read only once, on a thread-pool thread, and both await the same task. A caller that cancels stops **waiting** but does not cancel the shared read, which carries on for anyone else. A read that fails is **removed** from the cache, so the next request tries again instead of returning the same failure forever:"
   },
   {
    "code": [
     "public HpdbStateFile? LoadState(int stateId, CancellationToken cancellationToken = default)",
     "{",
-    "    var lazy = _stateFiles.GetOrAdd(stateId, id => new Lazy<HpdbStateFile?>(",
-    "        () => HasStateFile(id) ? HpdbStateFile.Load(StateFilePath(id), id, cancellationToken) : null,",
-    "        LazyThreadSafetyMode.ExecutionAndPublication));",
+    "    var lazy = SharedLoad(stateId);",
     "    try",
     "    {",
-    "        return lazy.Value;",
+    "        return lazy.Value.WaitAsync(cancellationToken).GetAwaiter().GetResult();",
+    "    }",
+    "    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)",
+    "    {",
+    "        throw; // this caller gave up; the shared load carries on for anyone else waiting",
     "    }",
     "    catch",
     "    {",
-    "        // Do not cache a failed/cancelled read; the next call retries.",
-    "        _stateFiles.TryRemove(new KeyValuePair<int, Lazy<HpdbStateFile?>>(stateId, lazy));",
+    "        // Do not cache a failed read; the next call retries.",
+    "        _stateFiles.TryRemove(new KeyValuePair<int, Lazy<Task<HpdbStateFile?>>>(stateId, lazy));",
     "        throw;",
     "    }",
-    "}"
+    "}",
+    "",
+    "private Lazy<Task<HpdbStateFile?>> SharedLoad(int stateId) =>",
+    "    _stateFiles.GetOrAdd(stateId, id => new Lazy<Task<HpdbStateFile?>>(",
+    "        () => Task.Run(() => HasStateFile(id) ? HpdbStateFile.Load(StateFilePath(id), id, CancellationToken.None) : null),",
+    "        LazyThreadSafetyMode.ExecutionAndPublication));"
    ]
   },
   {
-   "p": "`Unload(stateId)` drops a cached state to free memory, and `LoadStateAsync` wraps the call in `Task.Run` so a user interface never blocks while a big file is read."
+   "p": "`Unload(stateId)` drops a cached state to free memory, and `LoadStateAsync` awaits the same shared task, so a user interface never blocks while a big file is read."
   },
   {
    "h1": "HpdStreamReader: Reading Big Files Without Doubling Memory"

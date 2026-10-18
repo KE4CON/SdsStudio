@@ -1,5 +1,5 @@
 {
- "order": 14,
+ "order": 15,
  "title": "Building, Testing, and Releasing",
  "subtitle": "The test project and its fakes, test timing rules, CI, the release pipeline, packaging, and dormant signing.",
  "in_this_chapter": [
@@ -164,19 +164,22 @@
    "p": "**Why it was built this way.** `CLAUDE.md` records the incident that made this a rule: a 500 ms timeout on the fake transport passed on its own but flaked under full-suite load, and was fixed by raising it to five seconds. A flaky test is worse than none, because it teaches people to ignore failures."
   },
   {
-   "p": "**How it works.** Two small helpers implement the rule, one for the station tests and one for the audio tests:"
+   "p": "**How it works.** One small helper, shared by the station, audio and desktop tests, implements the rule:"
   },
   {
    "code": [
     "internal static class Wait",
     "{",
-    "    /// <summary>Polls until <paramref name=\"condition\"/> holds (generous timeout, per CLAUDE.md).</summary>",
-    "    public static async Task UntilAsync(Func<bool> condition, string what, int seconds = 10)",
+    "    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);",
+    "",
+    "    /// <summary>Polls until <paramref name=\"condition\"/> holds, failing with a clear message after <paramref name=\"timeout\"/> (default 10 s).</summary>",
+    "    public static async Task UntilAsync(Func<bool> condition, string what, TimeSpan? timeout = null)",
     "    {",
-    "        var deadline = DateTime.UtcNow.AddSeconds(seconds);",
+    "        var limit = timeout ?? DefaultTimeout;",
+    "        var deadline = DateTime.UtcNow + limit;",
     "        while (!condition())",
     "        {",
-    "            if (DateTime.UtcNow > deadline) Assert.Fail($\"Timed out after {seconds}s waiting for: {what}\");",
+    "            if (DateTime.UtcNow > deadline) Assert.Fail($\"Timed out after {limit.TotalSeconds:0.#} s waiting for: {what}\");",
     "            await Task.Delay(20);",
     "        }",
     "    }",
@@ -184,7 +187,7 @@
    ]
   },
   {
-   "p": "Station tests also shrink the host's own timings through `StationHostOptions` (reconnect delays of 50–200 ms, zero minimum hit length) while keeping the command timeout at five seconds. The two helpers are near-duplicates (`Wait.UntilAsync` and `Poll.UntilAsync`); merging them into one shared helper would be a small tidy-up."
+   "p": "Station tests also shrink the host's own timings through `StationHostOptions` (reconnect delays of 50–200 ms, zero minimum hit length) while keeping the command timeout at five seconds. A test that needs longer than ten seconds passes its own `timeout`; none may fall back to a single fixed `Task.Delay`."
   },
   {
    "h1": "Continuous Integration"
