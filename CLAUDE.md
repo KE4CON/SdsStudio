@@ -148,6 +148,13 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   CustomBroadcastScreen units (assumed Hz), how empty IfxFreqs/AvoidFreqs slots are written,
   `SDS200` ProductName string, `DiscoveryTrunk` vs `TrunkDiscovery` keyword (both read; writes
   `TrunkDiscovery`), Battery alert units, and the defaults used for new discovery sessions.
+- Waterfall/analyze (Phase 13): GST field units/formats; GWF/PWF ON/OFF values (1/0 sent), FFT
+  value range, and whether PWF start/stop is acknowledged; JPM WF_MODE index ("0" sent); analyze
+  frequency units (assumed 100 Hz); band-scope span/step tables (garbled in the spec text);
+  LCN Finder accuracy digit meanings; activity-log line format. AST RAW_DATA_OUTPUT is
+  deliberately not offered (binary over USB would break text framing).
+- Rig link (Phase 15): Hamlib has no narrow-FM mode, so NFM tunes as FM with the rig's default
+  passband.
 
 ## NuGet Packages (list here BEFORE adding — see "What NOT to do")
 - Avalonia 12.x (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter),
