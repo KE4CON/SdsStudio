@@ -1,0 +1,51 @@
+using SdsStudio.Server;
+using SdsStudio.Services.Station;
+
+// SDS Studio station server — headless host for one or more SDS100/SDS200 scanners plus the
+// phone/tablet web remote. Designed to run under systemd on a Raspberry Pi: no prompts, logs to
+// the console (journald), stops cleanly on SIGTERM.
+
+if (args.Any(a => a is "--help" or "-h" or "help")) { Console.WriteLine(ServerOptions.Usage); return 0; }
+if (args.Any(a => a == "--generate-token")) { Console.WriteLine(ServerOptions.GenerateToken()); return 0; }
+
+var options = ServerOptions.Parse(args, Environment.GetEnvironmentVariable, out var error);
+if (options is null)
+{
+    Console.Error.WriteLine($"sdsstudio-server: {error}");
+    Console.Error.WriteLine("Run 'sdsstudio-server --help' for usage.");
+    return 2;
+}
+
+await using var station = new StationHost(options.Scanners);
+await using var server = StationServer.Create(options, station);
+try
+{
+    await server.StartAsync();
+}
+catch (IOException ex)
+{
+    Console.Error.WriteLine($"sdsstudio-server: can't listen on {options.Bind}:{options.Port} — {ex.Message}");
+    Console.Error.WriteLine("Is another copy already running? Pick another port with --port.");
+    return 3;
+}
+
+if (options.Token.Length < ServerOptions.RecommendedMinimumTokenLength)
+    Console.WriteLine($"WARNING: the access token is short. Use 'sdsstudio-server --generate-token' for a strong one.");
+if (options.Bind is not ("127.0.0.1" or "localhost" or "::1"))
+    Console.WriteLine("Keep this station on your home network or a VPN. Never forward its port to the internet.");
+
+var scheme = options.Https ? "https" : "http";
+var port = new Uri(server.Urls.FirstOrDefault() ?? $"{scheme}://localhost:{options.Port}").Port;
+Console.WriteLine($"SDS Studio station: {station.Scanners.Count} scanner(s): " +
+                  string.Join(", ", station.Scanners.Select(s => $"{s.Config.DisplayName} ({s.Config.ConnectionDescription})")));
+Console.WriteLine("Open the web remote on your phone or tablet at:");
+var hosts = options.Bind is "0.0.0.0" or "::"
+    ? SelfSignedCertificate.LanAddresses().Select(a => a.ToString()).DefaultIfEmpty("localhost")
+    : [options.Bind];
+foreach (var h in hosts) Console.WriteLine($"  {scheme}://{h}:{port}/");
+Console.WriteLine("The page asks for the access token the first time.");
+if (options.Https) Console.WriteLine("HTTPS uses a self-signed certificate: the browser will warn once — choose to continue.");
+
+await server.WaitForShutdownAsync();
+await server.StopAsync();
+return 0;

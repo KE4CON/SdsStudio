@@ -1,0 +1,330 @@
+using System.Net;
+using System.Net.WebSockets;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Channels;
+
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+using SdsStudio.Services.Station;
+
+namespace SdsStudio.Server;
+
+/// <summary>A finished hit as the web page / API sees it (flat, camelCase JSON).</summary>
+public sealed record HitDto(
+    string ScannerId, string ScannerName, DateTime Start, DateTime End, int Seconds, string FavoritesList,
+    string System, string Department, string Channel, string Frequency, string Tgid, string ServiceType)
+{
+    public static HitDto From(StationHit h) => new(h.ScannerId, h.ScannerName, h.Hit.Start, h.Hit.End,
+        (int)Math.Round(h.Hit.Duration.TotalSeconds), h.Hit.FavoritesList, h.Hit.System, h.Hit.Department,
+        h.Hit.Channel, h.Hit.Frequency, h.Hit.Tgid, h.Hit.ServiceType);
+}
+
+public sealed record CommandResponse(bool Ok, string Outcome, string Message);
+
+/// <summary>
+/// The web side of the station: ASP.NET Core minimal APIs + WebSockets over a <see cref="StationHost"/>.
+/// Serves the self-contained phone page, a small JSON API and a live WebSocket feed. Every API and
+/// WebSocket request must carry the access token (<c>?token=</c> or <c>Authorization: Bearer</c>);
+/// the page itself holds no data and is served to anyone so it can ask for the token.
+/// This class never speaks the scanner protocol — commands go through <see cref="StationHost"/>.
+/// </summary>
+public sealed class StationServer : IAsyncDisposable
+{
+    /// <summary>State pushes per scanner are at most this often (~4 Hz).</summary>
+    public static readonly TimeSpan PushInterval = TimeSpan.FromMilliseconds(250);
+    public const int DefaultHitLimit = 50, MaxHitLimit = 500;
+    private const int HitQueuePerClient = 100;
+    private const long MaxRequestBodyBytes = 16 * 1024;
+    private const int MaxIncomingWsMessageBytes = 4 * 1024;
+    private static readonly TimeSpan WebSocketKeepAlive = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(2);
+
+    public static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
+
+    private readonly ServerOptions _options;
+    private readonly StationHost _host;
+    private readonly WebApplication _app;
+    private readonly ILogger _log;
+    private readonly byte[] _tokenHash;
+    private X509Certificate2? _certificate;
+    private int _stopped;
+
+    private StationServer(ServerOptions options, StationHost host, WebApplication app, X509Certificate2? cert)
+    {
+        _options = options;
+        _host = host;
+        _app = app;
+        _certificate = cert;
+        _log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Station");
+        _tokenHash = SHA256.HashData(Encoding.UTF8.GetBytes(options.Token));
+    }
+
+    private static JsonSerializerOptions CreateJsonOptions()
+    {
+        var o = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        o.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+        return o;
+    }
+
+    /// <summary>Builds (but doesn't start) the web host. Refuses an empty token.</summary>
+    public static StationServer Create(ServerOptions options, StationHost host, Action<ILoggingBuilder>? configureLogging = null)
+    {
+        if (string.IsNullOrWhiteSpace(options.Token))
+            throw new ArgumentException("Refusing to run the web remote without an access token.", nameof(options));
+
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions
+        {
+            Args = [],
+            ContentRootPath = AppContext.BaseDirectory,
+            ApplicationName = typeof(StationServer).Assembly.GetName().Name,
+        });
+
+        builder.Logging.ClearProviders();
+        builder.Logging.AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat = "yyyy-MM-dd HH:mm:ss "; });
+        builder.Logging.SetMinimumLevel(LogLevel.Information);
+        builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+        builder.Logging.AddFilter("Microsoft.Hosting.Lifetime", LogLevel.Warning);
+        configureLogging?.Invoke(builder.Logging);
+
+        builder.Services.ConfigureHttpJsonOptions(o =>
+        {
+            o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+        });
+
+        X509Certificate2? cert = options.Https ? SelfSignedCertificate.Create() : null;
+        if (options.Https) builder.WebHost.UseKestrelHttpsConfiguration();
+        builder.WebHost.ConfigureKestrel(k =>
+        {
+            k.AddServerHeader = false;
+            k.Limits.MaxRequestBodySize = MaxRequestBodyBytes;
+            void Configure(Microsoft.AspNetCore.Server.Kestrel.Core.ListenOptions lo) { if (cert is not null) lo.UseHttps(cert); }
+            if (options.Bind == "localhost") k.ListenLocalhost(options.Port, Configure);
+            else k.Listen(IPAddress.Parse(options.Bind), options.Port, Configure);
+        });
+
+        var app = builder.Build();
+        var server = new StationServer(options, host, app, cert);
+        server.MapRoutes();
+        return server;
+    }
+
+    /// <summary>The addresses actually bound (port 0 resolves to the real port once started).</summary>
+    public IReadOnlyList<string> Urls => _app.Urls.ToList();
+
+    /// <summary>Starts the scanners' polling loops, then the web listener. Throws if the port can't be bound.</summary>
+    public async Task StartAsync(CancellationToken ct = default)
+    {
+        _host.Start();
+        await _app.StartAsync(ct);
+    }
+
+    /// <summary>Completes when the process is asked to stop (Ctrl+C, SIGTERM from systemd).</summary>
+    public Task WaitForShutdownAsync(CancellationToken ct = default) => _app.WaitForShutdownAsync(ct);
+
+    /// <summary>Closes web connections, then every scanner connection (ending open hits).</summary>
+    public async Task StopAsync()
+    {
+        if (Interlocked.Exchange(ref _stopped, 1) == 1) return;
+        try { await _app.StopAsync(); }
+        catch (Exception ex) { _log.LogWarning("Web shutdown: {Message}", ex.Message); }
+        await _host.StopAsync();
+        _log.LogInformation("Station stopped; scanner connections closed.");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await StopAsync();
+        await _app.DisposeAsync();
+        _certificate?.Dispose();
+        _certificate = null;
+    }
+
+    // ---- routes ---------------------------------------------------------------------------
+
+    private void MapRoutes()
+    {
+        var app = _app;
+        app.Use(async (ctx, next) =>
+        {
+            var h = ctx.Response.Headers;
+            h["X-Content-Type-Options"] = "nosniff";
+            h["Referrer-Policy"] = "no-referrer";          // the page URL may carry ?token=
+            h["X-Frame-Options"] = "DENY";
+            h["Cache-Control"] = "no-store";
+            var path = ctx.Request.Path;
+            if ((path.StartsWithSegments("/api") || path.StartsWithSegments("/ws")) && !IsAuthorized(ctx.Request))
+            {
+                _log.LogWarning("Rejected {Method} {Path} from {Remote}: missing or wrong token.",
+                    ctx.Request.Method, path.Value, ctx.Connection.RemoteIpAddress);
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                ctx.Response.Headers.WWWAuthenticate = "Bearer";
+                await ctx.Response.WriteAsJsonAsync(new { error = "unauthorized", message = "Missing or wrong access token." }, JsonOptions);
+                return;
+            }
+            await next(ctx);
+        });
+        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = WebSocketKeepAlive });
+
+        app.MapGet("/", (HttpContext ctx) =>
+        {
+            ctx.Response.Headers.ContentSecurityPolicy =
+                "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; " +
+                "connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+            return Results.Content(WebRemotePage.Html, "text/html; charset=utf-8");
+        });
+
+        app.MapGet("/api/scanners", () => Results.Json(_host.Snapshots(), JsonOptions));
+
+        app.MapGet("/api/scanners/{id}", (string id) =>
+            _host.Find(id) is { } s ? Results.Json(s.Snapshot, JsonOptions)
+                                    : Results.Json(new { error = "not_found", message = $"No scanner with id '{id}'." }, JsonOptions, statusCode: 404));
+
+        app.MapPost("/api/scanners/{id}/command", async (string id, HttpContext ctx) =>
+        {
+            StationCommand? command;
+            try { command = await ctx.Request.ReadFromJsonAsync<StationCommand>(JsonOptions, ctx.RequestAborted); }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or BadHttpRequestException)
+            {
+                return Results.Json(new CommandResponse(false, "invalid", $"Body must be JSON like {{\"action\":\"hold\"}}: {ex.Message}"), JsonOptions, statusCode: 400);
+            }
+            if (command is null || string.IsNullOrWhiteSpace(command.Action))
+                return Results.Json(new CommandResponse(false, "invalid", "Missing \"action\"."), JsonOptions, statusCode: 400);
+
+            var result = await _host.ExecuteAsync(id, command, ctx.RequestAborted);
+            _log.Log(result.Ok ? LogLevel.Information : LogLevel.Warning,
+                "Command {Action}{Level} on {Scanner} from {Remote}: {Outcome} — {Message}",
+                command.Action, command.Level is null ? "" : $" ({command.Level})", id, ctx.Connection.RemoteIpAddress, result.Outcome, result.Message);
+            var status = result.Outcome switch
+            {
+                CommandOutcome.Ok => 200,
+                CommandOutcome.Invalid => 400,
+                CommandOutcome.UnknownScanner => 404,
+                CommandOutcome.NotConnected => 409,
+                _ => 502,
+            };
+            return Results.Json(new CommandResponse(result.Ok, JsonNamingPolicy.CamelCase.ConvertName(result.Outcome.ToString()), result.Message),
+                JsonOptions, statusCode: status);
+        });
+
+        app.MapGet("/api/hits", (int? limit, string? scanner) =>
+        {
+            var n = Math.Clamp(limit ?? DefaultHitLimit, 1, MaxHitLimit);
+            return Results.Json(_host.RecentHits(n, scanner).Select(HitDto.From), JsonOptions);
+        });
+
+        app.Map("/ws", async (HttpContext ctx) =>
+        {
+            if (!ctx.WebSockets.IsWebSocketRequest)
+            {
+                ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await ctx.Response.WriteAsync("WebSocket only.");
+                return;
+            }
+            using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+            var remote = ctx.Connection.RemoteIpAddress;
+            _log.LogInformation("Web remote connected from {Remote}.", remote);
+            await RunSocketAsync(ws, ctx.RequestAborted);
+            _log.LogInformation("Web remote from {Remote} disconnected.", remote);
+        });
+    }
+
+    /// <summary>Token from "Authorization: Bearer …" or "?token=". Compared as SHA-256 hashes in constant time.</summary>
+    private bool IsAuthorized(HttpRequest request)
+    {
+        string? presented = null;
+        var auth = request.Headers.Authorization.ToString();
+        const string bearer = "Bearer ";
+        if (auth.StartsWith(bearer, StringComparison.OrdinalIgnoreCase)) presented = auth[bearer.Length..].Trim();
+        else if (request.Query.TryGetValue("token", out var q)) presented = q.ToString();
+        if (string.IsNullOrEmpty(presented)) return false;
+        return CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(presented)), _tokenHash);
+    }
+
+    // ---- WebSocket --------------------------------------------------------------------------
+
+    /// <summary>
+    /// Sends {type:"hello",scanners,hits} once, then {type:"state",scanner} whenever a scanner's
+    /// snapshot changes (at most every <see cref="PushInterval"/>) and {type:"hit",hit} for each
+    /// finished hit. Incoming messages are ignored (commands use POST); a close ends the session.
+    /// </summary>
+    private async Task RunSocketAsync(WebSocket ws, CancellationToken aborted)
+    {
+        // The send loop stops on client abort or server shutdown. The receive side only stops on client
+        // abort or a close frame, so on shutdown we can still send a proper close and wait for the reply.
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(aborted, _app.Lifetime.ApplicationStopping);
+        using var receiveCts = CancellationTokenSource.CreateLinkedTokenSource(aborted);
+        var hits = Channel.CreateBounded<StationHit>(new BoundedChannelOptions(HitQueuePerClient) { FullMode = BoundedChannelFullMode.DropOldest });
+        void OnHit(StationHit h) => hits.Writer.TryWrite(h);
+        _host.HitLogged += OnHit;
+        var receive = ReceiveUntilClosedAsync(ws, receiveCts.Token, cts);
+        try
+        {
+            var snapshots = _host.Snapshots();
+            await SendAsync(ws, new
+            {
+                type = "hello",
+                pushIntervalMs = (int)PushInterval.TotalMilliseconds,
+                scanners = snapshots,
+                hits = _host.RecentHits(DefaultHitLimit).Select(HitDto.From),
+            }, cts.Token);
+            var sent = snapshots.ToDictionary(s => s.Id, s => s.Version);
+
+            while (!cts.IsCancellationRequested && ws.State == WebSocketState.Open)
+            {
+                await Task.Delay(PushInterval, cts.Token);
+                while (hits.Reader.TryRead(out var h))
+                    await SendAsync(ws, new { type = "hit", hit = HitDto.From(h) }, cts.Token);
+                foreach (var s in _host.Snapshots())
+                {
+                    if (sent.TryGetValue(s.Id, out var v) && v == s.Version) continue;
+                    sent[s.Id] = s.Version;
+                    await SendAsync(ws, new { type = "state", scanner = s }, cts.Token);
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (WebSocketException ex) { _log.LogDebug("WebSocket ended: {Message}", ex.Message); }
+        finally
+        {
+            _host.HitLogged -= OnHit;
+            if (ws.State is WebSocketState.Open or WebSocketState.CloseReceived)
+            {
+                var status = _app.Lifetime.ApplicationStopping.IsCancellationRequested
+                    ? WebSocketCloseStatus.EndpointUnavailable : WebSocketCloseStatus.NormalClosure;
+                using var closeCts = new CancellationTokenSource(CloseTimeout);
+                try { await ws.CloseOutputAsync(status, "bye", closeCts.Token); }
+                catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException) { }
+            }
+            try { await receive.WaitAsync(CloseTimeout); }
+            catch (TimeoutException) { receiveCts.Cancel(); }
+            try { await receive; } catch (Exception ex) when (ex is WebSocketException or OperationCanceledException) { }
+        }
+    }
+
+    private static async Task ReceiveUntilClosedAsync(WebSocket ws, CancellationToken ct, CancellationTokenSource session)
+    {
+        var buffer = new byte[MaxIncomingWsMessageBytes];
+        try
+        {
+            while (!ct.IsCancellationRequested && ws.State is WebSocketState.Open or WebSocketState.CloseSent)
+            {
+                var r = await ws.ReceiveAsync(buffer, ct);
+                if (r.MessageType == WebSocketMessageType.Close) break;
+            }
+        }
+        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException) { }
+        finally { try { session.Cancel(); } catch (ObjectDisposedException) { } }
+    }
+
+    private static Task SendAsync(WebSocket ws, object payload, CancellationToken ct) =>
+        ws.SendAsync(JsonSerializer.SerializeToUtf8Bytes(payload, JsonOptions), WebSocketMessageType.Text, true, ct);
+}

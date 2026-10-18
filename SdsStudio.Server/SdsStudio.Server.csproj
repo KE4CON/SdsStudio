@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SDS Studio station server: headless host (Raspberry Pi) + phone/tablet web remote.
+    ASP.NET Core comes from the shared framework (FrameworkReference) — no NuGet packages.
+    The target machine needs the ASP.NET Core runtime (aspnetcore-runtime-10.0), or publish
+    self-contained.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>sdsstudio-server</AssemblyName>
+    <RootNamespace>SdsStudio.Server</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SdsStudio.Core\SdsStudio.Core.csproj" />
+    <ProjectReference Include="..\SdsStudio.Protocol\SdsStudio.Protocol.csproj" />
+    <ProjectReference Include="..\SdsStudio.Services\SdsStudio.Services.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SdsStudio.Tests" />
+  </ItemGroup>
+
+</Project>
