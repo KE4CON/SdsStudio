@@ -10,8 +10,8 @@ permissions:
 
 jobs:
   # ── Portable zip archives ──────────────────────────────────────────────────
-  # Desktop app + `sds` command line (+ `sdsstudio-server` on Linux once SdsStudio.Server exists),
-  # sharing one self-contained .NET runtime. See scripts/publish-all.sh.
+  # Desktop app + `sds` command line (+ the `sdsstudio-server` station server on Linux), sharing
+  # one self-contained .NET runtime. See scripts/publish-all.sh.
   build:
     name: Build portable (${{ matrix.rid }})
     runs-on: ${{ matrix.os }}
@@ -84,8 +84,9 @@ jobs:
             artifact: SdsStudio-${{ github.ref_name }}-macos-x64-installer
     # Apple signing is DORMANT until the account-level secrets below are configured. The
     # "Sign + notarize + staple" step self-gates on APPLE_SIGNING_IDENTITY, so until it is set the
-    # job builds an UNSIGNED .dmg. Once the secrets are present, tagging a release signs, notarizes,
-    # staples, and re-signs the .dmg automatically. Required (account-level) secrets:
+    # job builds a .dmg holding an ad-hoc signed (not notarized) app. Once the secrets are present,
+    # tagging a release signs, notarizes, staples, and re-signs the .dmg automatically.
+    # Required (account-level) secrets:
     #   APPLE_SIGNING_IDENTITY  (e.g. "Developer ID Application: James Rospopo (XTJ7F4LN6D)") — the on-switch
     #   APPLE_CERT_P12_BASE64 / APPLE_CERT_PASSWORD                (the exported cert + private key)
     #   APPLE_API_KEY_P8_BASE64 / APPLE_API_KEY_ID / APPLE_API_ISSUER_ID   (App Store Connect API key)
@@ -99,7 +100,7 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Install create-dmg
         run: brew install create-dmg
-      - name: Build DMG (unsigned)
+      - name: Build DMG (ad-hoc signed, not notarized)
         run: |
           export VERSION="${VERSION#v}"
           bash scripts/make-macos-app.sh ${{ matrix.rid }}
@@ -291,8 +292,8 @@ jobs:
 
             | Platform | File | Notes |
             |---|---|---|
-            | macOS Apple Silicon (M1/M2/M3/M4) | `SdsStudio-${{ github.ref_name }}-macos-arm64.dmg` | If unsigned: right-click → Open on first launch |
-            | macOS Intel | `SdsStudio-${{ github.ref_name }}-macos-x64.dmg` | If unsigned: right-click → Open on first launch |
+            | macOS Apple Silicon (M1/M2/M3/M4) | `SdsStudio-${{ github.ref_name }}-macos-arm64.dmg` | If not notarized: open it once, then System Settings → Privacy & Security → Open Anyway |
+            | macOS Intel | `SdsStudio-${{ github.ref_name }}-macos-x64.dmg` | If not notarized: open it once, then System Settings → Privacy & Security → Open Anyway |
             | Windows 10/11 (64-bit) | `SdsStudio-${{ github.ref_name }}-windows-x64-Setup.exe` | If unsigned: click "More info" → "Run anyway" |
             | Linux x64 (Debian/Ubuntu) | `sdsstudio_*_amd64.deb` | `sudo apt install ./sdsstudio_*_amd64.deb` |
             | Linux ARM64 / Raspberry Pi 4/5 (64-bit OS) | `sdsstudio_*_arm64.deb` | `sudo apt install ./sdsstudio_*_arm64.deb` |
@@ -320,11 +321,16 @@ jobs:
             Windows builds are signed with Azure Trusted Signing when the signing
             account is configured (no SmartScreen "unknown publisher" warning).
             macOS builds are signed and notarized once the Apple Developer ID
-            secrets are configured; until then macOS and Linux ship unsigned, which
-            is normal for software distributed outside an app store.
+            secrets are configured; until then the macOS app is only ad-hoc signed
+            (not notarized) and Linux ships unsigned, which is normal for software
+            distributed outside an app store.
 
-            **If a build is unsigned —**
-            **macOS:** right-click the .app → Open → Open. One time only.
+            **If a build is not signed by a known publisher —**
+            **macOS:** drag SDS Studio to Applications and double-click it. macOS says it
+            cannot check the app; click **Done** (or **OK**). Then open **System Settings →
+            Privacy & Security**, scroll down to **Security**, click **Open Anyway** next to
+            SDS Studio, and confirm with **Open Anyway** (and your Mac password if asked).
+            One time only. On macOS 15 and later, right-click → Open no longer does this.
             **Windows:** click "More info" → "Run anyway". One time only.
 
             See the Installation Guide for full step-by-step instructions, including

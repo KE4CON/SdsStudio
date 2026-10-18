@@ -24,8 +24,8 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # SdsStudio.slnx lists every project (Core, Protocol, Services, Desktop, Cli, Tests, and
-      # Server once it lands), so restoring/building the solution covers all of them.
+      # SdsStudio.slnx lists every project (Core, Protocol, Services, Desktop, Cli, Server, and
+      # Tests), so restoring/building the solution covers all of them.
       - name: Restore
         run: dotnet restore SdsStudio.slnx
 

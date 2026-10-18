@@ -839,7 +839,7 @@ If you have an SDS200 on the network, type **its real address** (the one you wro
 
 Afterward it reports how many it added, for example `OK: 2 scanner(s) added`, and `OK: Settings saved to /etc/sdsstudio/server.json (only the server can read it)`.
 
-> **Add at least one scanner.** — The station will not start with no scanners. If you see `NOTE: No scanners added yet.`, the station fails to start at the end. Connect a scanner (Step 2) and run the setup again, answering `n` to 'Keep them?' so it asks about scanners again.
+> **Add at least one scanner.** — The station will not start with no scanners, so the setup will not switch it on without one. If you see `NOTE: The station server needs at least one scanner.`, the setup asks **Go back and add a scanner now? [Y/n]**. Plug in your USB scanner (set to **Serial Port**) or have the SDS200's address ready, then press **Enter** to try again. If you type `n`, the setup says `The station server was NOT set up` and changes nothing for the station; connect a scanner (Step 2) and run the setup again whenever you are ready.
 
 
 ### 7. The firewall (only if one is switched on)
@@ -887,7 +887,7 @@ The phone remembers the token, so next time the page opens straight to your scan
 
 > **Avoid typing a 43-character token on a phone.** — You can put the token in the address once: add `/?token=` and then the token to the end of the address, for example `http://192.168.1.50:8536/?token=q3Jx…` with your whole real token. The page saves the token and removes it from the address bar. A handy way is to email or message that full link to yourself from the computer you used for SSH. Delete the message afterward — anyone with that link can control your station.
 
-> **The page mentions --generate-token.** — The **Access token needed** box says the token was made with `--generate-token`. If you used the one-command setup, the setup made it for you instead — it is the same kind of token, and the one the setup printed is the right one.
+> **Lost the token?** — The **Access token needed** box tells you where the token came from: the one-command setup made it (or used the one you typed) and printed it at the end. To see it again, type `sudo cat /etc/sdsstudio/server.json` on the Pi and copy the long text after `"token":` (without the quotes).
 
 
 ## Keeping the Station Running
@@ -1406,10 +1406,10 @@ To remove your settings and history too: in Finder choose **Go → Go to Folder�
 
 | To do this | Debian / Ubuntu / Raspberry Pi OS | Fedora / RHEL | openSUSE |
 | --- | --- | --- | --- |
-| Remove the program, keep the station settings in `/etc/sdsstudio` | `sudo apt remove sdsstudio` | (not available — see note) | (not available — see note) |
-| Remove the program **and** the station settings | `sudo apt purge sdsstudio` | `sudo dnf remove sdsstudio` | `sudo zypper remove sdsstudio` |
+| Remove the program, keep the station settings in `/etc/sdsstudio` | `sudo apt remove sdsstudio` | `sudo dnf remove sdsstudio` | `sudo zypper remove sdsstudio` |
+| Remove the program **and** the station settings | `sudo apt purge sdsstudio` | `sudo dnf remove sdsstudio`, then `sudo rm -r /etc/sdsstudio` | `sudo zypper remove sdsstudio`, then `sudo rm -r /etc/sdsstudio` |
 
-Removing the package stops the station server and switches it off first. On Fedora, RHEL, and openSUSE, removing the package always deletes `/etc/sdsstudio` (including the token); copy `/etc/sdsstudio/server.json` somewhere safe first if you may reinstall.
+Removing the package stops the station server and switches it off first. It never deletes your station settings (`/etc/sdsstudio/server.json`, which holds your scanners and the access token), so if you install SDS Studio again later your phones keep working. Only `sudo apt purge sdsstudio` deletes them on Debian, Ubuntu, and Raspberry Pi OS; Fedora, RHEL, and openSUSE have no purge, so delete the folder yourself with `sudo rm -r /etc/sdsstudio` if you want it gone.
 
 > **Your station's hit history is kept.** — Removing the package never deletes the station's activity history in `/var/lib/sdsstudio`. If you want it gone, back it up first (Chapter 9), then delete it with `sudo rm -r /var/lib/sdsstudio`. Your own desktop-app settings in `~/.config/SdsStudio` are also kept; delete that folder if you want a completely clean slate.
 

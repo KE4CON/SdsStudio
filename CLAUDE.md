@@ -192,7 +192,10 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
 - Installers (Phase 16): SDS100/SDS200 USB product IDs are unpublished (usb.ids lacks them), so
   the udev rule matches Uniden vendor 1965 for any product — narrow it after running `lsusb` with
   each radio. That the radios enumerate as /dev/ttyACM* in Serial mode. Windows/macOS installers,
-  .rpm install, and signing are verified only in CI/structurally, not on real machines.
+  .rpm install, and signing are verified only in CI/structurally, not on real machines — including
+  make-macos-app.sh's ad-hoc `codesign --force --deep --sign -` and the hdiutil DMG's /Applications
+  link. The SDS200's menu path to its IP address is unverified, so the setup script and guides
+  point to "the network settings menu" and the manual instead of naming menu items.
 - Rig link (Phase 15): Hamlib has no narrow-FM mode, so NFM tunes as FM with the rig's default
   passband.
 

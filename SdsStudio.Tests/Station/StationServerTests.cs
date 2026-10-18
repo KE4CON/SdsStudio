@@ -93,10 +93,40 @@ public class ServerOptionsTests
             Assert.Contains("Unknown option '--prot'", e3);
             Assert.Null(ServerOptions.Parse(["--token", "t"], _ => null, out var e4));
             Assert.Contains("No --config", e4);
-            Assert.Null(ServerOptions.Parse(["--config", "/nonexistent/station.json", "--token", "t"], _ => null, out var e5));
+            Assert.Null(ServerOptions.Parse(["--config", "/nonexistent/server.json", "--token", "t"], _ => null, out var e5));
             Assert.NotEmpty(e5);
         }
         finally { File.Delete(typo); File.Delete(dup); }
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("65536")]
+    public void Rejects_ports_outside_1_to_65535(string port)
+    {
+        var path = WriteConfig("""{ "token": "t", "scanners": [ { "id": "a", "udp": "192.0.2.1" } ] }""");
+        try
+        {
+            Assert.Null(ServerOptions.Parse(["--config", path, "--port", port], _ => null, out var error));
+            Assert.Contains("out of range (1-65535)", error);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Rejects_port_zero_from_the_config_file_and_accepts_the_range_ends()
+    {
+        var zero = WriteConfig("""{ "port": 0, "token": "t", "scanners": [ { "id": "a", "udp": "192.0.2.1" } ] }""");
+        var ok = WriteConfig("""{ "token": "t", "scanners": [ { "id": "a", "udp": "192.0.2.1" } ] }""");
+        try
+        {
+            Assert.Null(ServerOptions.Parse(["--config", zero], _ => null, out var error));
+            Assert.Contains("Port 0 is out of range", error);
+            Assert.Equal(1, ServerOptions.Parse(["--config", ok, "--port", "1"], _ => null, out _)!.Port);
+            Assert.Equal(65535, ServerOptions.Parse(["--config", ok, "--port", "65535"], _ => null, out _)!.Port);
+        }
+        finally { File.Delete(zero); File.Delete(ok); }
     }
 
     [Fact]

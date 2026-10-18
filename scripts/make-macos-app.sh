@@ -2,10 +2,14 @@
 # ============================================================
 # SDS Studio — macOS .app bundle + .dmg
 #
-# Builds an UNSIGNED bundle by default. Until Apple notarization is configured
-# (see the Release workflow), users bypass Gatekeeper with right-click → Open on
-# first launch. Once the Apple secrets are set, the Release workflow signs,
-# notarizes, staples, and re-signs the .dmg automatically.
+# Builds an AD-HOC signed bundle by default (codesign --sign -, when codesign is
+# available): Apple Silicon refuses to run arm64 code with no signature at all.
+# Ad-hoc is not a Developer ID, so until Apple notarization is configured (see the
+# Release workflow) users approve the app once on first launch: try to open it,
+# then System Settings → Privacy & Security → "Open Anyway" (on macOS 15 and later
+# right-click → Open no longer does this). Once the Apple secrets are set, the
+# Release workflow re-signs with the Developer ID (replacing the ad-hoc signature),
+# notarizes, staples, and signs the .dmg automatically.
 #
 # The bundle holds the desktop app (Contents/MacOS/SdsStudio) and the command-line
 # tool (Contents/MacOS/sds); scripts/setup-macos.sh can put `sds` on the Terminal PATH.
@@ -103,6 +107,15 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << PLIST
 </plist>
 PLIST
 
+# Ad-hoc sign. Must come after every file (including Info.plist) is in place, or the seal breaks.
+# Guarded so building on a non-Mac host (no codesign) still produces the bundle.
+if command -v codesign >/dev/null 2>&1; then
+  echo "Ad-hoc signing $APP_NAME.app..."
+  codesign --force --deep --sign - "$APP_BUNDLE"
+else
+  echo "NOTE: codesign not found (not macOS) — the bundle is NOT signed and will not run on Apple Silicon."
+fi
+
 echo "  -> $APP_BUNDLE"
 
 fi  # end of the build-the-.app section (skipped in --dmg-only mode)
@@ -113,6 +126,13 @@ DMG_STAGING="$(mktemp -d)"
 # shellcheck disable=SC2064  # expand now: capture this temporary path
 trap "rm -rf '$DMG_STAGING'" EXIT
 cp -R "$APP_BUNDLE" "$DMG_STAGING/"
+
+# Plain hdiutil image. The /Applications shortcut lets users drag the app straight in.
+# (create-dmg adds its own via --app-drop-link, so the link is added only on this path.)
+hdiutil_dmg() {
+  ln -sfn /Applications "$DMG_STAGING/Applications"
+  hdiutil create -volname "SDS Studio" -srcfolder "$DMG_STAGING" -ov -format UDZO "$DMG_OUT"
+}
 
 if command -v create-dmg >/dev/null 2>&1; then
   echo "Building DMG with create-dmg..."
@@ -125,13 +145,11 @@ if command -v create-dmg >/dev/null 2>&1; then
     --app-drop-link 420 190 \
     "$DMG_OUT" "$DMG_STAGING/" 2>/dev/null || {
       echo "  create-dmg failed, falling back to hdiutil..."
-      hdiutil create -volname "SDS Studio" -srcfolder "$DMG_STAGING" \
-        -ov -format UDZO "$DMG_OUT"
+      hdiutil_dmg
     }
 elif command -v hdiutil >/dev/null 2>&1; then
   echo "Building DMG with hdiutil..."
-  hdiutil create -volname "SDS Studio" -srcfolder "$DMG_STAGING" \
-    -ov -format UDZO "$DMG_OUT"
+  hdiutil_dmg
 else
   echo "Neither create-dmg nor hdiutil found."
   echo "App bundle is ready at: $APP_BUNDLE"
@@ -143,5 +161,7 @@ echo "Done."
 echo "  App bundle : $APP_BUNDLE"
 echo "  DMG        : $DMG_OUT"
 echo ""
-echo "NOTE: An unsigned build. On first launch, users must right-click the .app"
-echo "  and choose Open, then click Open again (until Apple notarization is set up)."
+echo "NOTE: Not notarized (ad-hoc signed only). On first launch, users must double-click the app"
+echo "  once (macOS blocks it), then open System Settings > Privacy & Security, scroll to Security,"
+echo "  click \"Open Anyway\" next to SDS Studio, and confirm. One time only, until Apple"
+echo "  notarization is set up. (macOS 15 and later no longer accept right-click > Open for this.)"

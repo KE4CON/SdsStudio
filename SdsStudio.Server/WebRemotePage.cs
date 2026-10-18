@@ -108,7 +108,7 @@ public static class WebRemotePage
   <form class="authbox" id="authform" autocomplete="off">
     <h1>Access token needed</h1>
     <p class="bad" id="authbad" hidden>That token wasn't accepted. Check it and try again.</p>
-    <p>This station only answers people who know its access token. Type the token that was set up on the station computer (it was shown when it was made with <b>--generate-token</b>).</p>
+    <p>This station only answers people who know its access token. Type the token that was set up on the station computer. If the station was set up with the one-command setup, the setup made the token (or used the one typed in) and printed it at the end. To see it again, type <b>sudo cat /etc/sdsstudio/server.json</b> on the station computer and copy the text after <b>"token":</b> (without the quotes).</p>
     <input id="tokenin" type="password" placeholder="Access token" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Access token">
     <button type="submit">Connect</button>
   </form>
