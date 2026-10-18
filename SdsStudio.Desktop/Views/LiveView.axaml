@@ -1,85 +1,342 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SdsStudio.Desktop.ViewModels"
-             xmlns:proto="using:SdsStudio.Services"
+             xmlns:conv="using:SdsStudio.Desktop.Converters"
+             xmlns:ctl="using:SdsStudio.Desktop.Controls"
              x:Class="SdsStudio.Desktop.Views.LiveView"
              x:DataType="vm:LiveViewModel">
-      <DockPanel>
-        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-          <RadioButton Content="USB serial" IsChecked="{Binding !UseNetwork}" GroupName="conn" Margin="0,0,8,6" />
-          <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" Width="180" Margin="0,0,4,6" />
-          <Button Content="↻" Command="{Binding RefreshPortsCommand}" ToolTip.Tip="Refresh ports" />
-          <RadioButton Content="Network (SDS200)" IsChecked="{Binding UseNetwork}" GroupName="conn" Margin="12,0,8,6" />
-          <TextBox Text="{Binding Host}" Width="150" Margin="0,0,12,6" />
-          <TextBox Text="{Binding LogPath}" PlaceholderText="Hit log CSV (optional)" Width="200" Margin="0,0,12,6" />
-          <Button Content="Connect" Command="{Binding ConnectCommand}" Classes="accent" />
-          <Button Content="Disconnect" Command="{Binding DisconnectCommand}" IsEnabled="{Binding IsConnected}" />
-        </WrapPanel>
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="0,6,0,0" />
+  <UserControl.Styles>
+    <!-- House rule: every ToggleButton gets the FULL three-selector set (:checked, :pointerover,
+         :checked:pointerover). All toggles on this tab carry the "live" class so they share it. -->
+    <Style Selector="ToggleButton.live:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton.live:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D7E3F0" />
+    </Style>
+    <Style Selector="ToggleButton.live:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton.live">
+      <Setter Property="Margin" Value="0,0,6,6" />
+    </Style>
+    <Style Selector="TextBlock.note">
+      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.col">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Opacity" Value="0.65" />
+    </Style>
+  </UserControl.Styles>
 
-        <Grid ColumnDefinitions="420,12,*">
-          <StackPanel>
-            <Border CornerRadius="6" Padding="14" Background="#1E2A38">
-              <StackPanel Spacing="2">
+  <DockPanel>
+    <!-- ===== Connection bar ===== -->
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+      <WrapPanel>
+        <RadioButton Content="USB serial" IsChecked="{Binding !UseNetwork}" GroupName="conn" Margin="0,0,8,6"
+                     ToolTip.Tip="SDS100 or SDS200 on a USB cable. On the scanner, set Settings → USB mode to Serial." />
+        <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" Width="170" Margin="0,0,4,6"
+                  IsEnabled="{Binding !UseNetwork}" PlaceholderText="No ports found" />
+        <Button Content="↻" Command="{Binding RefreshPortsCommand}" ToolTip.Tip="Refresh the list of serial ports" />
+        <RadioButton Content="Network (SDS200)" IsChecked="{Binding UseNetwork}" GroupName="conn" Margin="10,0,8,6"
+                     ToolTip.Tip="SDS200 on your home network (Ethernet). Type its IP address, shown on the scanner under Settings → Network." />
+        <TextBox Text="{Binding Host}" Width="150" Margin="0,0,10,6" PlaceholderText="e.g. 192.168.1.50"
+                 IsEnabled="{Binding UseNetwork}" />
+        <Button Content="Connect" Command="{Binding ConnectCommand}" Classes="accent" />
+        <Button Content="Disconnect" Command="{Binding DisconnectCommand}" />
+        <Border CornerRadius="10" Padding="10,3" Margin="6,0,0,6" VerticalAlignment="Center"
+                Background="{Binding IsOnline, Converter={x:Static conv:OnlineBrushConverter.Instance}}">
+          <TextBlock Text="{Binding ConnectionText}" Foreground="White" FontWeight="SemiBold" FontSize="12" />
+        </Border>
+      </WrapPanel>
+      <TextBlock Text="{Binding ErrorText}" Foreground="#C0392B" TextWrapping="Wrap"
+                 IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
+
+    <Grid ColumnDefinitions="390,12,*">
+      <!-- ===== Left: status card + controls ===== -->
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+          <Border CornerRadius="6" Padding="14" Background="#1E2A38">
+            <StackPanel Spacing="2">
+              <Grid ColumnDefinitions="*,Auto" Height="18">
                 <TextBlock Text="{Binding Model}" Foreground="#9FB3C8" FontSize="11" />
-                <TextBlock Text="{Binding Mode}" Foreground="#9FB3C8" />
-                <TextBlock Text="{Binding SystemName}" Foreground="White" FontSize="16" />
-                <TextBlock Text="{Binding DepartmentName}" Foreground="#CFE0F0" />
-                <TextBlock Text="{Binding ChannelName}" Foreground="#FFD479" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding FrequencyText}" Foreground="White" FontFamily="monospace" />
+                <TextBlock Grid.Column="1" Text="● RX" Foreground="#5BE37D" FontWeight="Bold"
+                           IsVisible="{Binding IsReceiving}" ToolTip.Tip="Receiving: a transmission is being heard right now" />
+              </Grid>
+              <TextBlock Text="{Binding Mode}" Foreground="#9FB3C8" />
+              <TextBlock Text="{Binding ListName}" Foreground="#9FB3C8" FontSize="12" />
+              <TextBlock Text="{Binding SystemName}" Foreground="White" FontSize="16" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding DepartmentName}" Foreground="#CFE0F0" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding SiteName}" Foreground="#CFE0F0" FontSize="12"
+                         IsVisible="{Binding SiteName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Text="{Binding ChannelName}" Foreground="#FFD479" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding FrequencyText}" Foreground="White" FontFamily="monospace" />
+              <StackPanel Orientation="Horizontal" Spacing="12">
                 <TextBlock Text="{Binding ServiceType}" Foreground="#9FB3C8" />
-                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
-                  <ProgressBar Minimum="0" Maximum="4" Value="{Binding Signal}" Width="120" />
-                  <TextBlock Text="{Binding VolumeText}" Foreground="#9FB3C8" />
-                  <TextBlock Text="● RX" Foreground="#5BE37D" IsVisible="{Binding IsReceiving}" FontWeight="Bold" />
-                </StackPanel>
-                <ItemsControl ItemsSource="{Binding DisplayLines}" Margin="0,6,0,0">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="x:String">
-                      <TextBlock Text="{Binding}" Foreground="#9FB3C8" FontFamily="monospace" FontSize="11" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <TextBlock Text="{Binding UnitIdText}" Foreground="#FFD479" ToolTip.Tip="The radio ID of the unit talking, when the system sends one" />
               </StackPanel>
-            </Border>
+              <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+                <ProgressBar Minimum="0" Maximum="4" Value="{Binding Signal}" Width="110" ToolTip.Tip="Signal strength, 0 to 4 bars" />
+                <TextBlock Text="{Binding VolumeText}" Foreground="#9FB3C8" />
+                <TextBlock Text="{Binding HoldText}" Foreground="#F5A25D" FontWeight="SemiBold" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding DisplayLines}" Margin="0,6,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding}" Foreground="#9FB3C8" FontFamily="monospace" FontSize="11" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
 
-            <TextBlock Classes="h" Text="Control" />
-            <WrapPanel IsEnabled="{Binding IsConnected}">
-              <Button Content="Hold system" Command="{Binding HoldSystemCommand}" />
-              <Button Content="Hold department" Command="{Binding HoldDepartmentCommand}" />
-              <Button Content="Hold channel" Command="{Binding HoldChannelCommand}" />
-              <Button Content="Avoid channel (temp)" Command="{Binding AvoidChannelCommand}" />
-              <Button Content="Resume scan" Command="{Binding ScanCommand}" />
-            </WrapPanel>
-            <WrapPanel IsEnabled="{Binding IsConnected}">
-              <Button Content="◀ Knob" Command="{Binding KeyCommand}" CommandParameter="KnobLeft" />
-              <Button Content="Knob ▶" Command="{Binding KeyCommand}" CommandParameter="KnobRight" />
-              <Button Content="Knob push" Command="{Binding KeyCommand}" CommandParameter="KnobPush" />
-              <Button Content="Func" Command="{Binding KeyCommand}" CommandParameter="Func" />
-              <Button Content="Menu" Command="{Binding KeyCommand}" CommandParameter="Menu" />
-              <Button Content="Avoid key" Command="{Binding KeyCommand}" CommandParameter="Avoid" />
-              <Button Content="Replay" Command="{Binding KeyCommand}" CommandParameter="Replay" />
-            </WrapPanel>
+          <TextBlock Classes="h" Text="Control" />
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+            <TextBlock Classes="label" Text="Act on:" />
+            <RadioButton Content="Channel" GroupName="level" IsChecked="{Binding LevelChannel}" />
+            <RadioButton Content="Department" GroupName="level" IsChecked="{Binding LevelDepartment}" />
+            <RadioButton Content="System" GroupName="level" IsChecked="{Binding LevelSystem}" />
           </StackPanel>
+          <WrapPanel IsEnabled="{Binding IsConnected}">
+            <Button Content="{Binding HoldButtonText}" Command="{Binding HoldOrReleaseCommand}"
+                    ToolTip.Tip="Stay on this channel / department / system. When it is already held, the button releases it (the scanner goes back to scanning)." />
+            <Button Content="Avoid (temporary)" Command="{Binding AvoidCommand}"
+                    ToolTip.Tip="Skip it until the scanner is turned off. Avoiding a whole department or system asks first." />
+            <Button Content="Resume scan" Command="{Binding ResumeScanCommand}" ToolTip.Tip="Release every hold and go back to scanning" />
+            <Button Content="◀ Previous" Command="{Binding PreviousCommand}" />
+            <Button Content="Next ▶" Command="{Binding NextCommand}" />
+          </WrapPanel>
+          <Border IsVisible="{Binding HasPendingConfirm}" Background="#FFF4E0" BorderBrush="#E0A040" BorderThickness="1"
+                  CornerRadius="4" Padding="8" Margin="0,0,0,6">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{Binding PendingConfirmText}" TextWrapping="Wrap" Foreground="#5A3A00" />
+              <StackPanel Orientation="Horizontal">
+                <Button Content="Yes, avoid it" Command="{Binding ConfirmPendingCommand}" />
+                <Button Content="Cancel" Command="{Binding CancelPendingCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
 
-          <DockPanel Grid.Column="2">
-            <TextBlock DockPanel.Dock="Top" Classes="h" Text="Recent hits" />
-            <ListBox ItemsSource="{Binding Hits}">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="proto:Hit">
-                  <Grid ColumnDefinitions="70,*,150,50">
-                    <TextBlock Text="{Binding Start, StringFormat='{}{0:HH:mm:ss}'}" FontFamily="monospace" />
-                    <StackPanel Grid.Column="1">
-                      <TextBlock Text="{Binding Channel}" FontWeight="SemiBold" />
-                      <TextBlock Text="{Binding Department}" FontSize="11" Opacity="0.7" />
-                    </StackPanel>
-                    <TextBlock Grid.Column="2" Text="{Binding Frequency}" FontFamily="monospace" />
-                    <TextBlock Grid.Column="3" Text="{Binding Duration.TotalSeconds, StringFormat='{}{0:0}s'}" />
-                  </Grid>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </DockPanel>
-        </Grid>
-      </DockPanel>
+          <TextBlock Classes="h" Text="Scanner keys" />
+          <ItemsControl IsEnabled="{Binding IsConnected}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <Button Content="Menu" Command="{Binding KeyCommand}" CommandParameter="Menu" HorizontalAlignment="Stretch" />
+            <Button Content="Func" Command="{Binding KeyCommand}" CommandParameter="Func" HorizontalAlignment="Stretch" />
+            <Button Content="Avoid key" Command="{Binding KeyCommand}" CommandParameter="Avoid" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="Presses the scanner's own Avoid key (same as pressing it on the radio)" />
+            <Button Content="Replay" Command="{Binding KeyCommand}" CommandParameter="Replay" HorizontalAlignment="Stretch" />
+            <Button Content="◀ Knob" Command="{Binding KeyCommand}" CommandParameter="KnobLeft" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="Turn the scroll knob one click left" />
+            <Button Content="Knob push" Command="{Binding KeyCommand}" CommandParameter="KnobPush" HorizontalAlignment="Stretch" />
+            <Button Content="Knob ▶" Command="{Binding KeyCommand}" CommandParameter="KnobRight" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="Turn the scroll knob one click right" />
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- ===== Right: recent hits over the panel tabs ===== -->
+      <Grid Grid.Column="2" RowDefinitions="*,6,370">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto">
+            <TextBlock Classes="h" Text="Recent hits" />
+            <Button Grid.Column="1" Content="Clear list" Command="{Binding ClearHitsCommand}" Margin="0"
+                    ToolTip.Tip="Clears this list only. Every hit is still saved in the Activity tab." />
+          </Grid>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="80,*,150,44,140" Margin="12,0,12,2">
+            <TextBlock Classes="col" Text="Time" />
+            <TextBlock Grid.Column="1" Classes="col" Text="Channel / department" />
+            <TextBlock Grid.Column="2" Classes="col" Text="Frequency / TGID" />
+            <TextBlock Grid.Column="3" Classes="col" Text="Length" />
+          </Grid>
+          <ListBox x:Name="HitsList" ItemsSource="{Binding Hits}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:LiveHitRow">
+                <Grid ColumnDefinitions="80,*,150,44,140">
+                  <TextBlock Text="{Binding Time}" FontFamily="monospace" />
+                  <StackPanel Grid.Column="1">
+                    <TextBlock Text="{Binding Channel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Department}" FontSize="11" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Transcript}" FontSize="12" FontStyle="Italic" TextWrapping="Wrap"
+                               IsVisible="{Binding HasTranscript}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="{Binding FrequencyText}" FontFamily="monospace" />
+                    <TextBlock Text="{Binding UnitText}" FontSize="11" Opacity="0.7" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="3" Text="{Binding DurationText}" />
+                  <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="▶ Play" Padding="8,2" IsVisible="{Binding HasRecording}"
+                            Command="{Binding $parent[ListBox].((vm:LiveViewModel)DataContext).PlayRecordingCommand}"
+                            CommandParameter="{Binding}" ToolTip.Tip="Play the recording of this transmission" />
+                    <Button Content="Tune rig" Padding="8,2"
+                            IsVisible="{Binding $parent[ListBox].((vm:LiveViewModel)DataContext).Rig.IsEnabled}"
+                            Command="{Binding $parent[ListBox].((vm:LiveViewModel)DataContext).TuneRigCommand}"
+                            CommandParameter="{Binding}" ToolTip.Tip="Tune your ham rig (through rigctld) to this frequency" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" />
+
+        <TabControl Grid.Row="2" x:Name="PanelTabs" Padding="0,6,0,0" SelectedIndex="{Binding SelectedPanelIndex}">
+          <TabControl.Resources>
+            <x:Double x:Key="TabItemHeaderFontSize">17</x:Double>
+          </TabControl.Resources>
+          <!-- ===== Network audio (SDS200) ===== -->
+          <TabItem Header="Audio" x:Name="AudioTab">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+              <StackPanel DataContext="{Binding Audio}" x:DataType="vm:LiveAudioViewModel" Spacing="4">
+                <TextBlock Classes="note" Text="Hear the SDS200 through this computer's speakers over your network. The SDS100 has no network port, so this panel is for the SDS200 only." />
+                <TextBlock Foreground="#C0392B" Text="The connected scanner is an SDS100 — it can't send audio over the network."
+                           IsVisible="{Binding !IsAvailable}" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4,0,0">
+                  <TextBlock Classes="label" Text="SDS200 address" Margin="0,0,8,6" />
+                  <TextBox Grid.Column="1" Text="{Binding ScannerHost}" Width="160" PlaceholderText="e.g. 192.168.1.50" Margin="0,0,8,6"
+                           ToolTip.Tip="Filled in from the connection bar when you connect over the network" />
+                  <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <ToggleButton Classes="live" IsChecked="{Binding IsListening, Mode=OneWay}" Command="{Binding ToggleListenCommand}"
+                                  Content="{Binding IsListening, Converter={x:Static conv:ListenButtonTextConverter.Instance}}"
+                                  IsEnabled="{Binding IsAvailable}"
+                                  ToolTip.Tip="Only ONE program can listen to the SDS200 at a time. Close ProScan, Sentinel's audio, a web player or any other listener first. If another program just stopped listening, the scanner may need up to a minute before it lets this one in." />
+                    <ToggleButton Classes="live" IsChecked="{Binding IsMuted}"
+                                  Content="{Binding IsMuted, Converter={x:Static conv:MuteButtonTextConverter.Instance}}"
+                                  ToolTip.Tip="Silence the speakers. Recording (if on) keeps going." />
+                  </StackPanel>
+                  <TextBlock Grid.Row="1" Classes="label" Text="Volume" Margin="0,0,8,6" />
+                  <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
+                    <Slider Minimum="0" Maximum="{Binding MaxVolume}" Value="{Binding Volume}" Width="220"
+                            ToolTip.Tip="This computer's playback volume (100% = as sent; up to 200%). The scanner's own volume knob is separate." />
+                    <TextBlock Text="{Binding VolumeText}" VerticalAlignment="Center" Width="44" />
+                  </StackPanel>
+                  <TextBlock Grid.Row="2" Classes="label" Text="Recording" Margin="0,0,8,6" />
+                  <ToggleButton Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Classes="live"
+                                IsChecked="{Binding RecordEach, Mode=OneWay}" Command="{Binding ToggleRecordCommand}"
+                                Content="{Binding RecordEach, Converter={x:Static conv:RecordEachButtonTextConverter.Instance}}"
+                                ToolTip.Tip="While listening, save each transmission as its own sound file (needs Connect too, so the app knows when a transmission starts and ends). A ▶ Play button appears on its row in Recent hits." />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Classes="label" Text="Recordings folder:" />
+                  <TextBlock Text="{Binding RecordingsFolder}" FontFamily="monospace" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <!-- ===== Rig link ===== -->
+          <TabItem Header="Rig link" x:Name="RigTab">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+              <StackPanel DataContext="{Binding Rig}" x:DataType="vm:LiveRigLinkViewModel" Spacing="4">
+                <TextBlock Classes="note" Text="Tune a ham radio to what the scanner hears. Needs Hamlib's rigctld program running for your rig (for example: rigctld -m 3073 -r /dev/ttyUSB0). Each hit row gets a &quot;Tune rig&quot; button while this is on." />
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                  <TextBlock Classes="label" Text="rigctld computer" />
+                  <TextBox Text="{Binding Host}" Width="150" PlaceholderText="127.0.0.1"
+                           ToolTip.Tip="The computer running rigctld. 127.0.0.1 means this computer." />
+                  <TextBlock Classes="label" Text="Port" />
+                  <TextBox Text="{Binding PortText}" Width="70" ToolTip.Tip="rigctld's network port (4532 unless you changed it with -t)" />
+                </StackPanel>
+                <WrapPanel Margin="0,4,0,0">
+                  <ToggleButton Classes="live" IsChecked="{Binding IsEnabled, Mode=OneWay}" Command="{Binding ToggleEnabledCommand}"
+                                Content="{Binding IsEnabled, Converter={x:Static conv:RigLinkButtonTextConverter.Instance}}"
+                                ToolTip.Tip="Turn the link to rigctld on or off" />
+                  <ToggleButton Classes="live" IsChecked="{Binding FollowScanner, Mode=OneWay}" Command="{Binding ToggleFollowCommand}"
+                                Content="{Binding FollowScanner, Converter={x:Static conv:FollowScannerButtonTextConverter.Instance}}"
+                                ToolTip.Tip="Retune the rig automatically every time the scanner hears a transmission on a new frequency (at most once a second)" />
+                  <Button Content="Tune rig to scanner now" Command="{Binding TuneNowCommand}" IsEnabled="{Binding IsEnabled}" />
+                </WrapPanel>
+                <TextBlock Classes="label" Text="Last result" />
+                <TextBlock Text="{Binding LastResult}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <!-- ===== Waterfall ===== -->
+          <TabItem Header="Waterfall" x:Name="WaterfallTab">
+            <DockPanel DataContext="{Binding Waterfall}" x:DataType="vm:LiveWaterfallViewModel">
+              <WrapPanel DockPanel.Dock="Top">
+                <Button Content="Enter waterfall mode" Command="{Binding EnterWaterfallCommand}"
+                        ToolTip.Tip="Switch the scanner to its waterfall (spectrum) screen" />
+                <ToggleButton Classes="live" IsChecked="{Binding IsPushing, Mode=OneWay}" Command="{Binding TogglePushCommand}"
+                              Content="{Binding IsPushing, Converter={x:Static conv:WaterfallPushButtonTextConverter.Instance}}"
+                              ToolTip.Tip="Ask the scanner to stream its waterfall lines to this computer" />
+                <Button Content="Read band edges" Command="{Binding RefreshStatusCommand}"
+                        ToolTip.Tip="Read the waterfall's lower / center / upper frequencies from the scanner for the labels" />
+                <Button Content="Clear" Command="{Binding ClearCommand}" />
+                <TextBlock Text="{Binding LinesReceived, StringFormat='{}{0} lines'}" VerticalAlignment="Center" Opacity="0.7" Margin="6,0,0,6" />
+              </WrapPanel>
+              <TextBlock DockPanel.Dock="Top" Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,0,0,4" />
+              <ctl:WaterfallControl Buffer="{Binding Buffer}" LowerLabel="{Binding LowerLabel}"
+                                    CenterLabel="{Binding CenterLabel}" UpperLabel="{Binding UpperLabel}" MinHeight="120" />
+            </DockPanel>
+          </TabItem>
+
+          <!-- ===== Site analysis ===== -->
+          <TabItem Header="Site analysis" x:Name="AnalysisTab">
+            <DockPanel DataContext="{Binding Analysis}" x:DataType="vm:LiveAnalysisViewModel">
+              <WrapPanel DockPanel.Dock="Top">
+                <TextBlock Classes="label" Text="Mode" Margin="0,0,6,6" />
+                <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" Width="160" Margin="0,0,10,6" />
+                <TextBlock Classes="label" Text="Site index" Margin="0,0,6,6" />
+                <TextBox Text="{Binding SiteIndex}" Width="80" Margin="0,0,6,6"
+                         ToolTip.Tip="The scanner's internal number for the trunked site. Press &quot;Use current site&quot; while the scanner shows the site." />
+                <Button Content="Use current site" Command="{Binding UseCurrentSiteCommand}" />
+                <Button Content="Start" Command="{Binding StartCommand}" Classes="accent" />
+                <ToggleButton Classes="live" IsChecked="{Binding IsPaused, Mode=OneWay}" Command="{Binding TogglePauseCommand}"
+                              IsEnabled="{Binding CanPause}"
+                              Content="{Binding IsPaused, Converter={x:Static conv:AnalysisPauseButtonTextConverter.Instance}}"
+                              ToolTip.Tip="Pause or resume the analysis (not available for LCN Finder)" />
+                <Button Content="Clear" Command="{Binding ClearResultsCommand}" />
+              </WrapPanel>
+              <TextBlock DockPanel.Dock="Top" Classes="note"
+                         Text="{Binding ModeDescription, StringFormat='{}{0}  The scanner must be in Scan mode first. To stop, press Resume scan.'}" />
+              <TextBlock DockPanel.Dock="Top" Text="{Binding StatusText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,2" />
+              <TextBlock DockPanel.Dock="Top" Classes="h" Text="{Binding Header}" Margin="0,2,0,2"
+                         IsVisible="{Binding Header, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="50,110,90,90,80,*" Margin="12,0,12,2" IsVisible="{Binding ShowsRows}">
+                <TextBlock Classes="col" Text="LCN" />
+                <TextBlock Grid.Column="1" Classes="col" Text="Frequency" />
+                <TextBlock Grid.Column="2" Classes="col" Text="TGID" />
+                <TextBlock Grid.Column="3" Classes="col" Text="Unit ID" />
+                <TextBlock Grid.Column="4" Classes="col" Text="Mode" />
+                <TextBlock Grid.Column="5" Classes="col" Text="Type / status" />
+              </Grid>
+              <Panel>
+                <ListBox ItemsSource="{Binding Rows}" IsVisible="{Binding ShowsRows}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AnalysisRow">
+                      <Grid ColumnDefinitions="50,110,90,90,80,*">
+                        <TextBlock Text="{Binding Lcn}" FontFamily="monospace" />
+                        <TextBlock Grid.Column="1" Text="{Binding Frequency}" FontFamily="monospace" />
+                        <TextBlock Grid.Column="2" Text="{Binding Tgid}" FontFamily="monospace" />
+                        <TextBlock Grid.Column="3" Text="{Binding Unit}" FontFamily="monospace" />
+                        <TextBlock Grid.Column="4" Text="{Binding Modulation}" />
+                        <TextBlock Grid.Column="5" Text="{Binding Type}" TextTrimming="CharacterEllipsis"
+                                   FontWeight="{Binding Highlight, Converter={x:Static conv:HighlightWeightConverter.Instance}}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <ListBox ItemsSource="{Binding LogLines}" IsVisible="{Binding ShowsLog}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Text="{Binding}" FontFamily="monospace" FontSize="12" TextWrapping="Wrap" />
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Panel>
+            </DockPanel>
+          </TabItem>
+        </TabControl>
+      </Grid>
+    </Grid>
+  </DockPanel>
 </UserControl>
