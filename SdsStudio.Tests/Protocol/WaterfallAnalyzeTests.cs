@@ -387,10 +387,16 @@ public class ScannerClientPhase13Tests
         Assert.True(await c.StartLcnMonitorAsync("3"));
         Assert.True(await c.StartLcnFinderAsync("3"));
         Assert.Equal(new[] { "AST,LCN_MONITOR,3\r", "AST,LCN_FINDER,3\r" }, t.Written);
+        // Push events are raised on the transport's thread and can land just after the start call
+        // returns (seen on the macOS CI runner) — poll with a generous timeout (CLAUDE.md test rule).
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < deadline) { lock (got) if (got.Count >= 2) break; await Task.Delay(20); }
         lock (got)
         {
-            Assert.Equal(3, got[0].LcnMonitor.Count);
-            Assert.Equal(4, got[1].LcnFinder.Count);
+            Assert.True(got.Count >= 2, $"Expected 2 analyze reports within 10 s, got {got.Count}.");
+            // The two pushes come from different threads, so don't assume their order.
+            Assert.Contains(got, r => r.LcnMonitor.Count == 3);
+            Assert.Contains(got, r => r.LcnFinder.Count == 4);
         }
     }
 
