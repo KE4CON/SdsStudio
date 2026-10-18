@@ -183,7 +183,7 @@ public partial class DatabaseViewModel : ViewModelBase
             var date = catalog.DateModified is { } d
                 ? d.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)
                 : catalog.DateModifiedText ?? "unknown date";
-            DatabaseInfo = $"Database dated {date} · {DatabaseNodeViewModel.Plural(catalog.States.Count, "state", "states")} · " +
+            DatabaseInfo = $"Database dated {date} · {DatabaseNodeViewModel.Plural(catalog.SelectableStates.Count(), "state", "states")} · " +
                            DatabaseNodeViewModel.Plural(catalog.Counties.Count, "county", "counties");
             Status = profileError is null
                 ? "Database loaded. Choose how to search, then click Search."
@@ -225,7 +225,7 @@ public partial class DatabaseViewModel : ViewModelBase
         _suppressAutoSearch = true;
         var all = new DatabaseChoice(null, AllStatesLabel);
         StateFilters.Add(all);
-        foreach (var s in catalog.States.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (var s in catalog.SelectableStates.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
         {
             var choice = new DatabaseChoice(s.Id, s.ToString());
             States.Add(choice);

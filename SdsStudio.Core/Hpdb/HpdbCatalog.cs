@@ -28,6 +28,14 @@ public sealed class HpdbCatalog
 {
     public const string ConfigFileName = "hpdb.cfg";
 
+    /// <summary>
+    /// StateId 0 is "_MultipleStates": s_000000.hpd holds every system that covers more than one
+    /// state (STARCOM21, for example, lists Illinois and Missouri in [AreaState]). Seen on a real
+    /// card 2026-10-18; the spec does not describe it. Each search for a state also searches this file,
+    /// keeping only systems whose [AreaState] names that state.
+    /// </summary>
+    public const int MultipleStatesId = 0;
+
     // hpdb.cfg keywords (File Specification v2.00, sheet "HPDB.config").
     public const string DateModifiedKeyword = "DateModified";
     public const string StateInfoKeyword = "StateInfo";
@@ -133,9 +141,9 @@ public sealed class HpdbCatalog
         Task.Run(() => Load(folder, cancellationToken), cancellationToken);
 
     /// <summary>
-    /// The system file for a state. ASSUMPTION (spec is silent): the six digits in s_xxxxxx.hpd are the
-    /// state's StateId, zero-padded. The spec's directory listing shows s_000000 … s_000181 "(each
-    /// state)" but never states the mapping. Unverified on a real card.
+    /// The system file for a state: the six digits in s_xxxxxx.hpd are the state's StateId,
+    /// zero-padded. The spec is silent on the mapping; confirmed on a real SDS200 card 2026-10-18
+    /// (s_000017.hpd holds the StateId=17 Illinois systems).
     /// </summary>
     public static string StateFileName(int stateId) => string.Create(CultureInfo.InvariantCulture, $"s_{stateId:000000}.hpd");
 
@@ -206,12 +214,20 @@ public sealed class HpdbCatalog
     /// filtering by ParentId/[AreaState] is applied; a system that lists more than one state in
     /// [AreaState] is found under whichever state's file Uniden put it in.
     /// </summary>
-    public IReadOnlyList<HpdbSystem> SystemsInState(int stateId, CancellationToken cancellationToken = default) =>
-        LoadState(stateId, cancellationToken)?.Systems ?? (IReadOnlyList<HpdbSystem>)Array.Empty<HpdbSystem>();
+    public IReadOnlyList<HpdbSystem> SystemsInState(int stateId, CancellationToken cancellationToken = default)
+    {
+        var own = LoadState(stateId, cancellationToken)?.Systems ?? (IReadOnlyList<HpdbSystem>)Array.Empty<HpdbSystem>();
+        if (stateId == MultipleStatesId || LoadState(MultipleStatesId, cancellationToken) is not { } multi) return own;
+        return own.Concat(multi.Systems.Where(s => s.StateIds.Contains(stateId))).ToList();
+    }
+
+    /// <summary>States a user can pick: every StateInfo except the internal "_MultipleStates" entry.</summary>
+    public IEnumerable<HpdbState> SelectableStates => States.Where(s => s.Id != MultipleStatesId && !s.Name.StartsWith('_'));
 
     /// <summary>
     /// Systems that cover a county: an [AreaCounty] record naming it, or a county-level conventional
-    /// system whose MyId is that CountyId. Only the county's own state file is searched.
+    /// system whose MyId is that CountyId. The county's own state file is searched, plus the
+    /// multiple-states file (see <see cref="MultipleStatesId"/>).
     /// With <paramref name="includeStatewide"/>, systems that list the county's state in [AreaState]
     /// (or have it as ParentId) but carry no [AreaCounty] at all are added as well — an inference the
     /// spec does not state.
@@ -234,11 +250,17 @@ public sealed class HpdbCatalog
     public IReadOnlyList<HpdbMatch> FindNear(GeoPoint center, double radiusMiles, IEnumerable<int> stateIds, CancellationToken cancellationToken = default)
     {
         var results = new List<HpdbMatch>();
-        foreach (var id in stateIds.Distinct())
+        var ids = stateIds.Distinct().ToList();
+        foreach (var id in ids)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (LoadState(id, cancellationToken) is { } file)
                 results.AddRange(file.FindNear(center, radiusMiles));
+        }
+        if (!ids.Contains(MultipleStatesId) && ids.Count > 0 && LoadState(MultipleStatesId, cancellationToken) is { } multi)
+        {
+            var file = multi;
+            results.AddRange(file.FindNear(center, radiusMiles).Where(m => m.System.StateIds.Any(ids.Contains)));
         }
         return results.OrderBy(m => m.DistanceMiles ?? double.MaxValue).ThenBy(m => m.System.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
@@ -247,11 +269,17 @@ public sealed class HpdbCatalog
     public IReadOnlyList<HpdbMatch> SearchByName(string text, IEnumerable<int> stateIds, CancellationToken cancellationToken = default)
     {
         var results = new List<HpdbMatch>();
-        foreach (var id in stateIds.Distinct())
+        var ids = stateIds.Distinct().ToList();
+        foreach (var id in ids)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (LoadState(id, cancellationToken) is { } file)
                 results.AddRange(file.SearchByName(text));
+        }
+        if (!ids.Contains(MultipleStatesId) && ids.Count > 0 && LoadState(MultipleStatesId, cancellationToken) is { } multi)
+        {
+            var file = multi;
+            results.AddRange(file.SearchByName(text).Where(m => m.System.StateIds.Any(ids.Contains)));
         }
         return results;
     }

@@ -110,8 +110,10 @@ Phase 2: Live control — serial + UDP transports, framing, ScannerClient, GSI p
   CLI, desktop Program + Live tabs — COMPLETE 2026-10-18 (69 tests total).
 Phase 3: House-standards alignment — this CLAUDE.md, root layout + .slnx, Services layer,
   CheckBox → ToggleButton, GPL v3, docs pipeline, CI — IN PROGRESS 2026-10-18.
-Phase 4: Real-hardware verification against Jim's own cards and radios — BLOCKED on access to a
-  card / Sentinel data. Items listed under "Unverified on hardware".
+Phase 4: Real-hardware verification against Jim's own cards and radios — IN PROGRESS 2026-10-18.
+  A copy of Jim's SDS200 card (firmware 1.26.01, HPDB dated 10/04/2026) is verified — see
+  "Verified on a real card" below. Still to do: live radio checks (USB/UDP, audio) and the SDS100.
+  Re-run the card checks with `SDSSTUDIO_REAL_CARD=<copy> dotnet test --filter RealCardTests`.
 Phase 5: HomePatrol database browser — pick systems/departments by state/county/location radius
   from the card's HPDB and copy them into a favorites list.
 Phase 6: Editing power tools — multi-select bulk edit, copy/paste between lists, undo/redo,
@@ -135,8 +137,23 @@ Phase 16: Installers + releases — NSIS/DMG/.deb/.rpm, dormant signing, update 
 Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, Programming Guide
   via the house pipeline.
 
+## Verified on a real card (2026-10-18, copy of Jim's SDS200 card, firmware 1.26.01)
+- All 77 `.hpd`/`.cfg`/`.avd`/`.inf` files (favorites, profile, discovery, app_data, scanner.inf,
+  hpdb.cfg and 68 HPDB state files, ~57 MB) round-trip byte-for-byte — including profile.cfg, which
+  mixes CRLF and LF line endings.
+- Favorites column layout matches the typed views for every record type present: Conventional,
+  C-Group, C-Freq, Trunk, Site, T-Freq, T-Group, TGID, DQKs_Status (frequencies in Hz; tones as
+  `TONE=C146.2`/`TONE=D155`/`ColorCode=1`; NAC on Site col 16). Not present on this card, so still
+  unverified: Rectangle, UnitIds, AvoidTgids, BandPlan_* in favorites.
+- HPDB: `s_xxxxxx.hpd` IS numbered by zero-padded StateId; the keyword is `CountyInfo`; AreaState/
+  AreaCounty values use the `StateId=17`/`CountyId=646` form; avoid file is `s_000000.avd` with
+  `Avoid StateId= TrunkId= TGroupId=` rows. NOT in the spec, found on the card and now handled:
+  StateId 0 `_MultipleStates` / `s_000000.hpd` holds every multi-state system (STARCOM21 lives
+  there, not in Illinois' file), and `[AreaCounty] CountyId=0` marks a statewide system.
+- profile.cfg: ProductName is `SDS200`; 10 LimitSearch and 32 ToneOut records; Close Call alert
+  pattern spelled `Slow Blink`.
+
 ## Unverified on hardware (must be confirmed in Phase 4 — never present as fact)
-- Column layout of real Sentinel-written `.hpd` files vs. the spec's column order.
 - KEY command press-mode letters (P/L/H/R) — undocumented in the spec; from community tools.
 - `PSI,<ms>` interval argument format — undocumented in the spec.
 - QSH frequency units (assumed 100 Hz, inferred from the spec's `AVD,AFREQ,4060000` example).
@@ -154,13 +171,11 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   CustomBroadcastScreen units (assumed Hz), how empty IfxFreqs/AvoidFreqs slots are written,
   `SDS200` ProductName string, `DiscoveryTrunk` vs `TrunkDiscovery` keyword (both read; writes
   `TrunkDiscovery`), Battery alert units, and the defaults used for new discovery sessions.
-- HPDB (Phase 5): `s_xxxxxx.hpd` numbered by zero-padded StateId (assumed); `CountyInfo` vs
-  `County` keyword (both read); LM/LM_Frequency kept raw (garbled in spec); AreaState/AreaCounty
-  value form (`StateId=7` or `7`, both read); `.avd` vs `*.avoid` naming and dept-vs-site avoid
-  rows; location rules (range 0 = point, 0/blank coords = no location, "Rectangles" falls back to
-  the circle, no antimeridian boxes); "statewide" inferred as state-listed with no AreaCounty;
-  multi-state systems searched only in the queried state's file; ZIP lookup NOT implemented
-  (ZipTable format not in the spec); real state-file column order unseen.
+- HPDB (Phase 5): LM/LM_Frequency kept raw (garbled in spec); dept-vs-site avoid rows; location
+  rules (range 0 = point, 0/blank coords = no location, "Rectangles" falls back to the circle, no
+  antimeridian boxes); a state-listed system with NO AreaCounty at all is still treated as
+  statewide (CountyId=0 is the real marker); ZIP lookup NOT implemented (ZipTable format not in the
+  spec). See "Verified on a real card" for what is now settled.
 - Editing (Phase 6): which quick-key group sites belong to (planned with the system's department
   keys); channel number tags unique per system (inferred); alert-pattern spelling "Slow Blink"/
   "Fast Blink" (spec text, no file example); service-type ids 5/10/18/19/27/28/35/36 are "non" on
