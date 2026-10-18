@@ -2,6 +2,8 @@
 using SdsStudio.Core.Csv;
 using SdsStudio.Core.Diff;
 using SdsStudio.Core.Favorites;
+using SdsStudio.Core.Geo;
+using SdsStudio.Core.Hpdb;
 using SdsStudio.Core.Import;
 using SdsStudio.Core.Settings;
 using SdsStudio.Core.Validation;
@@ -28,6 +30,10 @@ static class Cli
           sds import    <in.csv> <file.hpd>            Add CSV rows to a list (backs up first)
           sds new-list  <card> "<name>"                Create an empty favorites list
           sds profile   <card>                         Show and check the scanner's own settings (profile.cfg)
+          sds db        <card> --state IL [--county McHenry] [--statewide]
+          sds db        <card> --near 42.31,-88.45 --radius 20 [--state IL]
+          sds db        <card> --name "Starcom" [--state IL]
+                                                       Search the card's HomePatrol database (read-only)
 
         Import / export
           sds import-chirp  <in.csv> <file.hpd> [--system "Ham Radio"] [--dept "Repeaters"]
@@ -64,6 +70,7 @@ static class Cli
                 "import" => Import(Arg(args, 1), Arg(args, 2)),
                 "new-list" => NewList(Arg(args, 1), Arg(args, 2)),
                 "profile" => Profile(Arg(args, 1)),
+                "db" => Database(args),
                 "import-chirp" => ImportChirp(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? "Ham Radio", Option(args, "--dept")),
                 "import-ics205" => ImportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? "Incident"),
                 "export-ics205" => ExportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--incident") ?? ""),
@@ -310,6 +317,55 @@ static class Cli
         foreach (var i in issues.OrderByDescending(i => i.Severity)) Console.WriteLine($"   {i}");
         Console.WriteLine($"{issues.Count(i => i.Severity == Severity.Error)} error(s), {issues.Count(i => i.Severity == Severity.Warning)} warning(s).");
         return issues.Any(i => i.Severity == Severity.Error) ? 1 : 0;
+    }
+
+    static int Database(string[] args)
+    {
+        var card = SdCard.Open(Arg(args, 1));
+        if (!card.HasHpdb) { Console.WriteLine($"No database folder (BCDx36HP/HPDB) on {card.DataRoot}."); return 0; }
+        var catalog = card.OpenHpdb();
+        Console.WriteLine($"HomePatrol database dated {catalog.DateModifiedText ?? "(unknown)"} — {catalog.States.Count} states/provinces.");
+
+        HpdbState? state = null;
+        if (Option(args, "--state") is { } st && (state = catalog.FindState(st)) is null)
+            throw new ArgumentException($"No state or province named '{st}' in this database.");
+        var states = state is null ? catalog.States.Select(s => s.Id).ToList() : [state.Id];
+
+        IEnumerable<(HpdbSystem System, string Extra)> rows;
+        if (Option(args, "--near") is { } near)
+        {
+            var parts = near.Split(',');
+            if (parts.Length != 2 || !double.TryParse(parts[0], System.Globalization.CultureInfo.InvariantCulture, out var lat)
+                || !double.TryParse(parts[1], System.Globalization.CultureInfo.InvariantCulture, out var lon))
+                throw new ArgumentException("--near needs latitude,longitude in decimal degrees, e.g. 42.31,-88.45");
+            var radius = double.TryParse(Option(args, "--radius"), System.Globalization.CultureInfo.InvariantCulture, out var r) ? r : 25;
+            if (state is null) throw new ArgumentException("Add --state with --near (searching every state's file is slow).");
+            rows = catalog.FindNear(new GeoPoint(lat, lon), radius, states)
+                .Select(m => (m.System, $"{m.DistanceMiles:0.0} mi{(m.Items.Count > 0 ? $", {m.Items.Count} matching part(s)" : "")}"));
+        }
+        else if (Option(args, "--name") is { } name)
+        {
+            if (state is null) throw new ArgumentException("Add --state with --name (searching every state's file is slow).");
+            rows = catalog.SearchByName(name, states).Select(m => (m.System, ""));
+        }
+        else if (state is not null && Option(args, "--county") is { } countyName)
+        {
+            var county = catalog.CountiesIn(state.Id).FirstOrDefault(c => c.Name.Equals(countyName, StringComparison.OrdinalIgnoreCase)
+                                                                     || c.Name.Equals(countyName + " County", StringComparison.OrdinalIgnoreCase))
+                         ?? throw new ArgumentException($"No county '{countyName}' in {state.Name}.");
+            rows = catalog.SystemsInCounty(county.Id, args.Contains("--statewide")).Select(s => (s, ""));
+        }
+        else if (state is not null) rows = catalog.SystemsInState(state.Id).Select(s => (s, ""));
+        else throw new ArgumentException("Give --state, --near or --name. Run 'sds help' for examples.");
+
+        var n = 0;
+        foreach (var (sys, extra) in rows)
+        {
+            n++;
+            Console.WriteLine($"  {sys.Name,-40} {sys.SystemType,-16} {sys.Departments.Count()} dept, {sys.Sites.Count()} sites  {extra}");
+        }
+        Console.WriteLine($"{n} system(s). Add them to a favorites list from the desktop app's Database tab.");
+        return 0;
     }
 
     static int ImportChirp(string csv, string hpd, string system, string? dept)
