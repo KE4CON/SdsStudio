@@ -1,0 +1,65 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        x:Class="SdsStudio.Desktop.Views.ImportIcs205ExportWindow"
+        x:DataType="vm:Ics205ExportViewModel"
+        Title="Export ICS 205" Width="720" Height="600" MinWidth="560" MinHeight="460"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="14">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Classes="h" Text="Export an ICS 205 radio plan" FontSize="16" Margin="0,0,0,2" />
+      <TextBlock TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,10"
+                 Text="Writes the conventional channels of the open favorites list as an ICS 205 channel table. &quot;Save CSV…&quot; makes a spreadsheet file other programs can import; &quot;Save printable form…&quot; makes a web page laid out like the FEMA form, with the details below filled in — open it in your browser and print it." />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom">
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+        <Button Content="Save CSV…" Click="SaveCsv_Click" IsEnabled="{Binding HasList}" />
+        <Button Content="Save printable form…" Classes="accent" Click="SaveHtml_Click" IsEnabled="{Binding HasList}" />
+        <Button Content="Close" Click="Close_Click" />
+      </StackPanel>
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,4,0,0" />
+    </StackPanel>
+
+    <ScrollViewer>
+      <Grid ColumnDefinitions="205,*,90,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+        <TextBlock Classes="label" Text="Which channels" />
+        <StackPanel Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
+          <ComboBox ItemsSource="{Binding SystemChoices}" SelectedItem="{Binding SelectedSystem}" MinWidth="260" />
+          <TextBlock VerticalAlignment="Center" Classes="label" Text="{Binding ChannelCount, StringFormat='{}{0} channels'}" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="1" Classes="h" Grid.ColumnSpan="4" Text="Form details (printable form only)" />
+
+        <TextBlock Grid.Row="2" Classes="label" Text="1. Incident name" />
+        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding IncidentName}" Margin="0,0,0,6"
+                 PlaceholderText="for example Fox River Flood 2026" />
+
+        <TextBlock Grid.Row="3" Classes="label" Text="2. Date / time prepared" />
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding DatePrepared}" Margin="0,0,12,6" />
+        <TextBlock Grid.Row="3" Grid.Column="2" Classes="label" Text="Time" />
+        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding TimePrepared}" Margin="0,0,0,6" />
+
+        <TextBlock Grid.Row="4" Classes="label" Text="3. Operational period from" />
+        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding OperationalPeriodDateFrom}" Margin="0,0,12,6" PlaceholderText="date" />
+        <TextBlock Grid.Row="4" Grid.Column="2" Classes="label" Text="Time from" />
+        <TextBox Grid.Row="4" Grid.Column="3" Text="{Binding OperationalPeriodTimeFrom}" Margin="0,0,0,6" PlaceholderText="for example 07:00" />
+
+        <TextBlock Grid.Row="5" Classes="label" Text="    Operational period to" />
+        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding OperationalPeriodDateTo}" Margin="0,0,12,6" PlaceholderText="date" />
+        <TextBlock Grid.Row="5" Grid.Column="2" Classes="label" Text="Time to" />
+        <TextBox Grid.Row="5" Grid.Column="3" Text="{Binding OperationalPeriodTimeTo}" Margin="0,0,0,6" PlaceholderText="for example 19:00" />
+
+        <StackPanel Grid.Row="6" Grid.ColumnSpan="4">
+          <Grid ColumnDefinitions="205,*" RowDefinitions="Auto,Auto">
+            <TextBlock Classes="label" Text="6. Prepared by (name)" />
+            <TextBox Grid.Column="1" Text="{Binding PreparedByName}" Margin="0,0,0,6" PlaceholderText="for example Jim Smith, KE4CON" />
+            <TextBlock Grid.Row="1" Classes="label" Text="5. Special instructions" VerticalAlignment="Top" Margin="0,6,0,0" />
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SpecialInstructions}" AcceptsReturn="True" TextWrapping="Wrap"
+                     Height="80" Margin="0,0,0,6" />
+          </Grid>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

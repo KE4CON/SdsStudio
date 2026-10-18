@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+             x:Class="SdsStudio.Desktop.Views.ImportReportView"
+             x:DataType="vm:ImportReportViewModel">
+  <!-- The import report every import window shows before it closes: summary + every skipped row,
+       warning and note, skipped first. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.kind">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#2E6DA4" />
+    </Style>
+    <Style Selector="TextBlock.kind.skipped">
+      <Setter Property="Foreground" Value="#B3261E" />
+    </Style>
+    <Style Selector="TextBlock.kind.warning">
+      <Setter Property="Foreground" Value="#9A6700" />
+    </Style>
+  </UserControl.Styles>
+  <Border BorderThickness="1" BorderBrush="Gray" CornerRadius="4" Padding="10">
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Top">
+        <TextBlock Classes="h" Text="Import report" Margin="0,0,0,2" />
+        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,6" />
+        <TextBlock Text="Everything came across cleanly — nothing was skipped and there are no warnings."
+                   IsVisible="{Binding !HasRows}" Classes="label" TextWrapping="Wrap" />
+      </StackPanel>
+      <ListBox ItemsSource="{Binding Rows}" IsVisible="{Binding HasRows}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ImportReportRow">
+            <Grid ColumnDefinitions="72,64,*">
+              <TextBlock Classes="kind" Classes.skipped="{Binding IsSkipped}" Classes.warning="{Binding IsWarning}"
+                         Text="{Binding KindText}" />
+              <TextBlock Grid.Column="1" Text="{Binding LineText}" Opacity="0.7" FontFamily="monospace" FontSize="12"
+                         VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+  </Border>
+</UserControl>

@@ -42,4 +42,10 @@ public partial class ProgramView : UserControl
         });
         if (file?.TryGetLocalPath() is { } path) Vm.ExportCsv(path);
     }
+
+    // Import ▾ / Export ▾ menus — the windows themselves live in Views/Import*.
+    private async void ImportChirp_Click(object? sender, RoutedEventArgs e) => await ImportMenu.OpenChirpAsync(this);
+    private async void ImportIcs205_Click(object? sender, RoutedEventArgs e) => await ImportMenu.OpenIcs205Async(this);
+    private async void ImportRadioReference_Click(object? sender, RoutedEventArgs e) => await ImportMenu.OpenRadioReferenceAsync(this);
+    private async void ExportIcs205_Click(object? sender, RoutedEventArgs e) => await ImportMenu.OpenIcs205ExportAsync(this);
 }

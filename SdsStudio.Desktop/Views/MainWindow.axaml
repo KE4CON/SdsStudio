@@ -8,6 +8,19 @@
         Width="1280" Height="820" MinWidth="960" MinHeight="620"
         Title="SDS Studio — SDS100 / SDS200">
 
+  <DockPanel>
+  <!-- Update banner: shown only when the startup check (or Preferences → Check now) finds a newer release. -->
+  <Border DockPanel.Dock="Top" IsVisible="{Binding Updates.IsVisible}" Background="#FFF4D6"
+          BorderBrush="#E0C068" BorderThickness="0,0,0,1" Padding="10,4">
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <TextBlock Text="{Binding Updates.Message}" VerticalAlignment="Center" Foreground="#3A2E00" />
+      <Button Content="Download" Command="{Binding Updates.DownloadCommand}" Padding="10,2" Margin="0"
+              ToolTip.Tip="Opens the release page in your web browser. SDS Studio never downloads or installs anything by itself." />
+      <Button Content="Dismiss" Command="{Binding Updates.DismissCommand}" Padding="10,2" Margin="0"
+              ToolTip.Tip="Hide this until SDS Studio is started again." />
+    </StackPanel>
+  </Border>
+
   <!-- Each tab is its own view + view-model (Views/*View.axaml, ViewModels/*ViewModel.cs), all
        sharing one AppServices. Add a tab here and in MainViewModel; nothing else needs to change. -->
   <TabControl x:Name="Tabs" Padding="8">
@@ -36,4 +49,5 @@
       <views:PreferencesView DataContext="{Binding Preferences}" />
     </TabItem>
   </TabControl>
+  </DockPanel>
 </Window>

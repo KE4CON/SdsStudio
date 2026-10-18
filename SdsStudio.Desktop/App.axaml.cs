@@ -22,6 +22,7 @@ public partial class App : Application
             var vm = new MainViewModel(services);
             var window = new MainWindow { DataContext = vm };
             desktop.MainWindow = window;
+            _ = vm.CheckForUpdatesOnStartupAsync(); // background; shows the banner only if a newer release exists
 
             // sdsstudio [card-path] [--live <SDS200 address>]
             var args = desktop.Args ?? System.Array.Empty<string>();

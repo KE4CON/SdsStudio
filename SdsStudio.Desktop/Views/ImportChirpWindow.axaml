@@ -1,0 +1,86 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        xmlns:views="using:SdsStudio.Desktop.Views"
+        xmlns:conv="using:SdsStudio.Desktop.Converters"
+        x:Class="SdsStudio.Desktop.Views.ImportChirpWindow"
+        x:DataType="vm:ImportChirpViewModel"
+        Title="Import from CHIRP" Width="780" Height="820" MinWidth="560" MinHeight="480"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <!-- House rule: every ToggleButton gets all three selectors. -->
+    <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D7E3F0" />
+    </Style>
+    <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.explain">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Opacity" Value="0.8" />
+      <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="14">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Classes="h" Text="Import channels from a CHIRP CSV file" FontSize="16" Margin="0,0,0,2" />
+      <TextBlock Text="In CHIRP, use File → Export to save your radio's memories as a .csv file, then choose it here."
+                 Classes="explain" />
+      <TextBlock Text="{Binding TargetListText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom">
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+        <Button Content="Import" Classes="accent" Command="{Binding ImportCommand}" IsEnabled="{Binding HasList}" />
+        <Button Content="Close" Click="Close_Click" />
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,4,0,0" />
+    </StackPanel>
+
+    <Grid RowDefinitions="Auto,*">
+      <StackPanel>
+        <Grid ColumnDefinitions="140,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+          <TextBlock Classes="label" Text="CHIRP file" />
+          <TextBox Grid.Column="1" Text="{Binding FilePath}" PlaceholderText="Click Browse… to choose the .csv file" Margin="0,0,6,6" />
+          <Button Grid.Column="2" Content="Browse…" Click="Browse_Click" />
+
+          <TextBlock Grid.Row="1" Classes="label" Text="System name" />
+          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SystemName}" Margin="0,0,6,6" MaxLength="64"
+                   ToolTip.Tip="The conventional system the channels go into. It is created if it doesn't exist yet." />
+
+          <TextBlock Grid.Row="2" Classes="label" Text="Department name" />
+          <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding DepartmentName}" Margin="0,0,6,6" MaxLength="64"
+                   PlaceholderText="Defaults to the file's name"
+                   ToolTip.Tip="The department (group) inside that system. Defaults to the file's name." />
+
+          <TextBlock Grid.Row="3" Classes="label" Text="Service type" />
+          <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding ServiceTypeOptions}" SelectedItem="{Binding ServiceType}"
+                    Width="220" Margin="0,0,6,6" />
+        </Grid>
+        <TextBlock Classes="explain" Margin="140,0,0,10"
+                   Text="Every imported channel gets this service type (Ham unless you change it). The scanner uses service types to turn whole groups of channels on or off." />
+
+        <TextBlock Classes="h" Text="Options" />
+        <ToggleButton IsChecked="{Binding TreatEncodeToneAsSquelch}" Margin="0,0,0,4"
+                      Content="{Binding TreatEncodeToneAsSquelch, Converter={x:Static conv:ChirpToneAsSquelchButtonTextConverter.Instance}}" />
+        <TextBlock Classes="explain"
+                   Text="CHIRP's &quot;Tone&quot; mode only applies when you transmit, so those channels come in open (no tone squelch) — most repeaters don't send their input tone back out. Turn this on only if you know the repeaters re-send it; then the scanner stays quiet until it hears that tone. TSQL, DTCS and Cross channels always keep their receive tone." />
+        <ToggleButton IsChecked="{Binding SkipBecomesAvoid}" Margin="0,0,0,4"
+                      Content="{Binding SkipBecomesAvoid, Converter={x:Static conv:ChirpSkipAsAvoidButtonTextConverter.Instance}}" />
+        <TextBlock Classes="explain"
+                   Text="Channels marked S in CHIRP's Skip column are set to Avoid, so the scanner steps over them the same way your radio did. They are still imported — you can turn Avoid off later on the Program tab." />
+      </StackPanel>
+
+      <ContentControl Grid.Row="1" Content="{Binding Report}" Margin="0,8,0,0">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:ImportReportViewModel"><views:ImportReportView /></DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </Grid>
+  </DockPanel>
+</Window>
