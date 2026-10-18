@@ -1,4 +1,5 @@
 using SdsStudio.Core.Favorites;
+using SdsStudio.Core.Settings;
 
 namespace SdsStudio.Core;
 
@@ -23,6 +24,11 @@ public sealed class SdCard
     public string AppDataPath => Path.Combine(DataRoot, "app_data.cfg");
     public string ScannerInfoPath => Path.Combine(DataRoot, "scanner.inf");
     public string HpdbFolder => Path.Combine(DataRoot, "HPDB");
+    public string ProfilePath => Path.Combine(DataRoot, ProfileConfig.FileName);
+    /// <summary>"discvery.cfg" — the spec's spelling.</summary>
+    public string DiscoveryPath => Path.Combine(DataRoot, DiscoveryConfig.FileName);
+    public string BackupRoot => Path.Combine(Path.GetDirectoryName(DataRoot) ?? DataRoot, BackupFolderName);
+    public const string BackupFolderName = "SdsStudio_backups";
 
     public static bool TryOpen(string path, out SdCard? card)
     {
@@ -56,6 +62,46 @@ public sealed class SdCard
         if (!File.Exists(ScannerInfoPath)) return null;
         var rec = Hpd.HpdFile.Load(ScannerInfoPath).Find("Scanner");
         return rec is null ? null : (rec.Get(0), rec.Get(2));
+    }
+
+    /// <summary>
+    /// The card's model: profile.cfg ProductName first, then scanner.inf Model. Unknown for
+    /// anything other than SDS100/SDS200.
+    /// </summary>
+    public ScannerModel ReadScannerModel()
+    {
+        var model = File.Exists(ProfilePath) ? LoadProfile()?.Model ?? ScannerModel.Unknown : ScannerModel.Unknown;
+        return model != ScannerModel.Unknown ? model : ScannerModels.Parse(ReadScannerInfo()?.Model);
+    }
+
+    /// <summary>profile.cfg, or null if the card has none.</summary>
+    public ProfileConfig? LoadProfile() => File.Exists(ProfilePath) ? ProfileConfig.Load(ProfilePath) : null;
+
+    /// <summary>discvery.cfg, or null if the card has none.</summary>
+    public DiscoveryConfig? LoadDiscovery() => File.Exists(DiscoveryPath) ? DiscoveryConfig.Load(DiscoveryPath) : null;
+
+    /// <summary>
+    /// Writes profile.cfg with the same discipline as <see cref="SaveList"/>: favorites_lists and
+    /// the current profile.cfg are backed up first, and app_data.cfg is deleted afterwards. The spec
+    /// says app_data.cfg must go "when [a PC application] writes program data to scanner"; it holds
+    /// resume state that points into profile.cfg (e.g. [CustomSearch] "Bank 0-9", [ToneOut]
+    /// "Channel 1-32"), so a stale copy could resume into a range or channel that has changed.
+    /// </summary>
+    public void SaveProfile(ProfileConfig profile)
+    {
+        BackupOnce();
+        BackupSettingsFileOnce(ProfilePath);
+        profile.Save(ProfilePath);
+        InvalidateResumeState();
+    }
+
+    /// <summary>Writes discvery.cfg with the same backup-first + app_data.cfg-delete discipline.</summary>
+    public void SaveDiscovery(DiscoveryConfig discovery)
+    {
+        BackupOnce();
+        BackupSettingsFileOnce(DiscoveryPath);
+        discovery.Save(DiscoveryPath);
+        InvalidateResumeState();
     }
 
     public FavoritesIndex LoadIndex() =>
@@ -111,12 +157,27 @@ public sealed class SdCard
     private void BackupOnce()
     {
         if (LastBackupPath is not null || !Directory.Exists(FavoritesFolder)) return;
-        var dest = Path.Combine(Path.GetDirectoryName(DataRoot) ?? DataRoot, "SdsStudio_backups",
-            $"favorites_lists_{DateTime.Now:yyyyMMdd_HHmmss}");
+        var dest = Path.Combine(BackupRoot, $"favorites_lists_{DateTime.Now:yyyyMMdd_HHmmss}");
         Directory.CreateDirectory(dest);
         foreach (var f in Directory.GetFiles(FavoritesFolder))
             File.Copy(f, Path.Combine(dest, Path.GetFileName(f)), overwrite: true);
         LastBackupPath = dest;
+    }
+
+    private readonly Dictionary<string, string> _settingsBackups = new(StringComparer.Ordinal);
+
+    /// <summary>Paths of the profile.cfg / discvery.cfg backups taken by this session object, keyed by file name.</summary>
+    public IReadOnlyDictionary<string, string> SettingsBackupPaths => _settingsBackups;
+
+    /// <summary>Copies a settings file (once per session object) to SdsStudio_backups/&lt;name&gt;_&lt;stamp&gt;.cfg.</summary>
+    private void BackupSettingsFileOnce(string path)
+    {
+        var name = Path.GetFileName(path);
+        if (_settingsBackups.ContainsKey(name) || !File.Exists(path)) return;
+        Directory.CreateDirectory(BackupRoot);
+        var dest = Path.Combine(BackupRoot, $"{Path.GetFileNameWithoutExtension(name)}_{DateTime.Now:yyyyMMdd_HHmmss}{Path.GetExtension(name)}");
+        File.Copy(path, dest, overwrite: true);
+        _settingsBackups[name] = dest;
     }
 
     /// <summary>"PC application must delete this file, when it writes program data to scanner." — File Spec.</summary>
