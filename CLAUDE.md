@@ -167,6 +167,12 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   not re-sent on HA restart (relies on retained discovery messages).
 - Map (Phase 9): how the radio interprets `[Rectangle]` records / "Rectangles" location type;
   mouse drag/pan/zoom only checked via unit-tested math, not real pointer input.
+- Importers (Phase 7): RadioReference tag id → Uniden FuncTagId used 1:1 (two samples agree, not
+  proven); RR's NAC tone text form ("293 NAC" assumed); LTR TGID layout; NXDN RAN meaning; whether
+  the SDS follows Hytera XPT / Capacity Max / NXDN Type D / LTR MultiNet-Passport (imported with a
+  warning); writing "Sprinter"/"Narrow" band types; reverse DCS polarity (no file column). RR test
+  fixtures for subcat freqs and modes are hand-built. RR fixtures trimmed from dsd-neo are
+  GPL-3.0-or-later (compatible) and credited in the test files.
 - Station server (Phase 14): hold/next on talkgroups in ID Search mode (GSI doesn't say which mode;
   sends TGID with the index); the `CCHIT` target keyword; whether a serial ErrorReceived should force
   a reconnect (it currently does). Volume/squelch are read-only — the v1.02 spec has no set command.

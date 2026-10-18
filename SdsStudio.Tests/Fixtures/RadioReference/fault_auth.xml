@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- Trimmed from a live RadioReference v18 capture (dsd-neo tests/fixtures/radioreference, GPL-3.0-or-later, captured 2026-08-15). Arrays shortened; element shapes unchanged. -->
+<SOAP-ENV:Envelope xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:tns="http://api.radioreference.com/soap2" xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" SOAP-ENV:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+<SOAP-ENV:Body><SOAP-ENV:Fault><faultcode xsi:type="xsd:string">AUTH</faultcode><faultstring xsi:type="xsd:string">Invalid Username or Password.  Make sure you are logging in with your username and not your email address.</faultstring><faultactor xsi:type="xsd:string" /><detail xsi:type="xsd:string" /></SOAP-ENV:Fault></SOAP-ENV:Body></SOAP-ENV:Envelope>
