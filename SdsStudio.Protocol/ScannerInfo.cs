@@ -47,6 +47,13 @@ public sealed class ScannerInfo
         SiteFrequency = Get("SiteFrequency");
         Channel = ChannelElements.Select(Get).FirstOrDefault(e => e is not null);
         Property = Get("Property");
+        ConventionalDiscovery = Get("ConventionalDiscovery");
+        TrunkingDiscovery = Get("TrunkingDiscovery");
+        SystemStatus = Get("SystemStatus");
+        RfPowerPlot = Get("RfPowerPlot");
+        Analyze = Get("Analyze");
+        WaterfallBand = Get("WaterfallBand");
+        WaterfallSettings = Get("WaterfallSettings");
         DisplayLines = root.Element("ViewDescription")?.Elements()
             .Select(e => (string?)e.Attribute("Text") ?? "").ToList() ?? new List<string>();
     }
@@ -62,6 +69,19 @@ public sealed class ScannerInfo
     /// <summary>The current channel: ConvFrequency, TGID, SrchFrequency, ... whichever the mode has.</summary>
     public InfoElement? Channel { get; }
     public InfoElement? Property { get; }
+    /// <summary>Discovery-mode elements (each carries U_Id per the spec).</summary>
+    public InfoElement? ConventionalDiscovery { get; }
+    public InfoElement? TrunkingDiscovery { get; }
+    /// <summary>AST,SYSTEM_STATUS results (V_Screen "analyze_system_status"): Signal, Quality, Activity, SystemID, …</summary>
+    public InfoElement? SystemStatus { get; }
+    /// <summary>AST,RF_POWER_PLOT results: Frequency, Modulation, SampleRate, Att, B01-B34 (0-100).</summary>
+    public InfoElement? RfPowerPlot { get; }
+    /// <summary>Shared Analyze element (Msg1, Msg2, SystemName, SiteName, Att) for LCN Finder / Current Activity / LCN Monitor / Activity Log.</summary>
+    public InfoElement? Analyze { get; }
+    /// <summary>Waterfall band: Lower, Center, Upper, Mod, Step, Span, Limit.</summary>
+    public InfoElement? WaterfallBand { get; }
+    /// <summary>Waterfall settings: MF (marker frequency), Gain.</summary>
+    public InfoElement? WaterfallSettings { get; }
     public IReadOnlyList<string> DisplayLines { get; }
 
     public string Frequency => Channel?["Freq"] is { Length: > 0 } f ? f : SiteFrequency?["Freq"] ?? "";
@@ -75,6 +95,34 @@ public sealed class ScannerInfo
     public double? Rssi => double.TryParse(Property?["Rssi"], NumberStyles.Float, CultureInfo.InvariantCulture, out var r) ? r : null;
     /// <summary>True when audio is open (a transmission is being heard).</summary>
     public bool IsReceiving => Property?["Mute"] == "Unmute";
+
+    /// <summary>
+    /// Unit ID (radio ID) of the current transmission, from the "U_Id" attribute ("UID xxxx" or "None").
+    /// Per the spec's "PSI, GSI Attribute" sheet U_Id is carried by ConvFrequency, SrchFrequency,
+    /// ConventionalDiscovery and TrunkingDiscovery (not by the TGID element). Null when absent or "None".
+    /// </summary>
+    public int? UnitId =>
+        new[] { Channel, ConventionalDiscovery, TrunkingDiscovery }
+            .Select(e => ParseUnitId(e?["U_Id"])).FirstOrDefault(v => v is not null);
+
+    /// <summary>RF power plot bars B01..B34 (0-100) in order; empty when not in RF power plot mode.</summary>
+    public IReadOnlyList<int> RfPowerPlotLevels => RfPowerPlot is null ? Array.Empty<int>() :
+        Enumerable.Range(1, RfPowerPlotBarCount).Select(i => Int(RfPowerPlot[$"B{i:00}"]))
+            .TakeWhile(v => v is not null).Select(v => v!.Value).ToList();
+
+    /// <summary>The spec lists RfPowerPlot attributes B01 through B34.</summary>
+    public const int RfPowerPlotBarCount = 34;
+
+    /// <summary>"UID 1234" → 1234; "None", "" or anything else → null. A "UID:" prefix is tolerated too.</summary>
+    public static int? ParseUnitId(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var v = value.Trim();
+        const string prefix = "UID";
+        if (!v.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
+        v = v[prefix.Length..].TrimStart(' ', ':');
+        return int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null;
+    }
 
     public string ChannelLabel => Channel is null ? "" :
         Channel.Name.Length > 0 ? Channel.Name : Tgid.Length > 0 ? $"TGID {Tgid}" : Frequency;
