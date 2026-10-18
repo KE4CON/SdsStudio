@@ -1,7 +1,204 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+             xmlns:conv="using:SdsStudio.Desktop.Converters"
              x:Class="SdsStudio.Desktop.Views.DatabaseView"
              x:DataType="vm:DatabaseViewModel">
-  <TextBlock Text="Database browser (Phase 5) — coming soon." Margin="12" />
+
+  <UserControl.Styles>
+    <!-- Every ToggleButton on this tab carries the "pick" class and gets the full three-selector set
+         (house rule; CheckBox is not used because of AvaloniaUI/Avalonia#20726). The class keeps these
+         styles off the TreeView's own expander toggles. -->
+    <Style Selector="ToggleButton.pick:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton.pick:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D7E3F0" />
+    </Style>
+    <Style Selector="ToggleButton.pick:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="TabControl.modes TabItem">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="TreeViewItem" x:DataType="vm:DatabaseNodeViewModel">
+      <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+
+    <!-- Header: database date + busy indicator -->
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <TextBlock Classes="h" Text="HomePatrol database" />
+        <TextBlock Text="{Binding DatabaseInfo}" Classes="label" VerticalAlignment="Center" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsBusy}">
+        <ProgressBar IsIndeterminate="True" Width="160" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding BusyText}" VerticalAlignment="Center" />
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Status -->
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="0,6,0,0" TextWrapping="Wrap" />
+
+    <!-- No database on this card -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding ShowNoDatabase}" BorderBrush="Gray" BorderThickness="1"
+            CornerRadius="4" Padding="12" Margin="0,0,0,6">
+      <TextBlock TextWrapping="Wrap"
+                 Text="This card has no database folder (BCDx36HP/HPDB). Use Sentinel's database update once, or open a card that has it." />
+    </Border>
+
+    <Grid ColumnDefinitions="300,6,*,6,400" IsVisible="{Binding HasCatalog}">
+
+      <!-- Search -->
+      <DockPanel Grid.Column="0">
+        <TextBlock DockPanel.Dock="Top" Classes="h" Text="Find systems" />
+        <Button DockPanel.Dock="Bottom" Content="Search" Command="{Binding SearchCommand}" Classes="accent"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,6,0,0" />
+        <TabControl Classes="modes" SelectedIndex="{Binding SearchModeIndex}" Padding="0,6,0,0">
+
+          <TabItem Header="State / county">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="label" Text="State" />
+              <ComboBox ItemsSource="{Binding States}" SelectedItem="{Binding SelectedState}" HorizontalAlignment="Stretch" />
+              <TextBlock Classes="label" Text="County" Margin="0,6,0,0" />
+              <ComboBox ItemsSource="{Binding Counties}" SelectedItem="{Binding SelectedCounty}" HorizontalAlignment="Stretch" />
+              <ToggleButton Classes="pick" Margin="0,8,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            IsChecked="{Binding IncludeStatewide}"
+                            Content="{Binding IncludeStatewide, Converter={x:Static conv:IncludeStatewideButtonTextConverter.Instance}}"
+                            ToolTip.Tip="Also list systems that cover the whole state (for example the state police) and are not tied to one county." />
+              <TextBlock TextWrapping="Wrap" Opacity="0.7" FontSize="12" Margin="0,6,0,0"
+                         Text="Picking a county lists its systems straight away. &quot;Whole state&quot; lists every system in the state — click Search." />
+            </StackPanel>
+          </TabItem>
+
+          <TabItem Header="Location">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="label" Text="Latitude (decimal degrees, north +)" />
+              <TextBox Text="{Binding Latitude}" PlaceholderText="e.g. 42.3148" />
+              <TextBlock Classes="label" Text="Longitude (decimal degrees, east +)" />
+              <TextBox Text="{Binding Longitude}" PlaceholderText="e.g. -88.4481" />
+              <TextBlock Classes="label" Text="Radius (miles)" />
+              <TextBox Text="{Binding RadiusMiles}" Width="100" HorizontalAlignment="Left"
+                       ToolTip.Tip="Finds departments and sites whose coverage reaches within this many miles of the point." />
+              <TextBlock Classes="label" Text="Search in" Margin="0,6,0,0" />
+              <ComboBox ItemsSource="{Binding StateFilters}" SelectedItem="{Binding LocationStateFilter}" HorizontalAlignment="Stretch"
+                        ToolTip.Tip="Which state files to search. &quot;All states&quot; reads every state's file on the card, which is slow the first time on a full database." />
+              <Button Content="Use the scanner's saved location" Command="{Binding UseScannerLocationCommand}" Margin="0,6,0,0"
+                      ToolTip.Tip="Fills in the location and range saved in the scanner's profile.cfg on this card." />
+              <TextBlock Text="{Binding LocationSource}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+            </StackPanel>
+          </TabItem>
+
+          <TabItem Header="Name">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="label" Text="Name contains" />
+              <TextBox Text="{Binding SearchText}" PlaceholderText="e.g. Sheriff">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+              <TextBlock Classes="label" Text="Search in" Margin="0,6,0,0" />
+              <ComboBox ItemsSource="{Binding StateFilters}" SelectedItem="{Binding NameStateFilter}" HorizontalAlignment="Stretch"
+                        ToolTip.Tip="Which state files to search. &quot;All states&quot; reads every state's file on the card, which is slow the first time on a full database." />
+              <TextBlock TextWrapping="Wrap" Opacity="0.7" FontSize="12" Margin="0,6,0,0"
+                         Text="Matches system, department and site names (upper/lower case does not matter)." />
+            </StackPanel>
+          </TabItem>
+        </TabControl>
+      </DockPanel>
+
+      <GridSplitter Grid.Column="1" />
+
+      <!-- Results -->
+      <DockPanel Grid.Column="2">
+        <TextBlock DockPanel.Dock="Top" Classes="h" Text="Results" />
+        <TextBlock DockPanel.Dock="Top" Text="{Binding ResultsInfo}" Classes="label" TextWrapping="Wrap" />
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+          <Button Content="Pick search matches" Command="{Binding PickMatchesCommand}"
+                  ToolTip.Tip="Picks exactly what the search found: whole systems, or only the departments/sites that are near the location or match the name." />
+          <Button Content="Clear picks" Command="{Binding ClearPicksCommand}" />
+          <TextBlock Text="{Binding PickedInfo}" VerticalAlignment="Center" Margin="6,0,0,6" />
+        </WrapPanel>
+        <TreeView ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedNode}"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <TreeView.DataTemplates>
+            <TreeDataTemplate DataType="vm:DatabaseSystemViewModel" ItemsSource="{Binding Items}">
+              <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Summary}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <ToggleButton Grid.Column="1" Classes="pick" Margin="8,0,0,0" MinWidth="120" HorizontalContentAlignment="Center"
+                              IsChecked="{Binding IsPicked}"
+                              Content="{Binding IsPicked, Converter={x:Static conv:DatabaseSystemPickButtonTextConverter.Instance}}"
+                              ToolTip.Tip="Copy the whole system: every department, channel/talkgroup and site." />
+              </Grid>
+            </TreeDataTemplate>
+            <DataTemplate DataType="vm:DatabaseItemViewModel">
+              <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Summary}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <ToggleButton Grid.Column="1" Classes="pick" Margin="8,0,0,0" MinWidth="90" HorizontalContentAlignment="Center"
+                              IsChecked="{Binding IsPicked}"
+                              Content="{Binding IsPicked, Converter={x:Static conv:DatabaseItemPickButtonTextConverter.Instance}}"
+                              ToolTip.Tip="Copy only this department or site. For a trunked system with no site picked, all its sites come along (it cannot be scanned without one)." />
+              </Grid>
+            </DataTemplate>
+          </TreeView.DataTemplates>
+        </TreeView>
+      </DockPanel>
+
+      <GridSplitter Grid.Column="3" />
+
+      <!-- Details + copy -->
+      <Grid Grid.Column="4" RowDefinitions="Auto,Auto,Auto,*,Auto">
+        <TextBlock Classes="h" Text="Channels / talkgroups" />
+        <TextBlock Grid.Row="1" Text="{Binding DetailsTitle}" Classes="label" TextWrapping="Wrap" />
+        <Grid Grid.Row="2" ColumnDefinitions="100,*,110" Margin="12,4,12,2" Opacity="0.7">
+          <TextBlock Text="Freq / TGID" FontSize="12" />
+          <TextBlock Grid.Column="1" Text="Name" FontSize="12" />
+          <TextBlock Grid.Column="2" Text="Service" FontSize="12" />
+        </Grid>
+        <ListBox Grid.Row="3" ItemsSource="{Binding DetailRows}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:DatabaseChannelRow">
+              <Grid ColumnDefinitions="100,*,110" ToolTip.Tip="{Binding Department}">
+                <TextBlock Text="{Binding Identifier}" FontFamily="monospace" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Text="{Binding ServiceType}" Opacity="0.6" TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Border Grid.Row="4" BorderThickness="1" BorderBrush="Gray" CornerRadius="4" Padding="10" Margin="0,6,0,0">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="h" Text="Add to favorites list" />
+            <TextBlock Text="{Binding ListInfo}" TextWrapping="Wrap" />
+            <ToggleButton Classes="pick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          IsChecked="{Binding MergeIntoExisting}"
+                          Content="{Binding MergeIntoExisting, Converter={x:Static conv:MergeSameNameButtonTextConverter.Instance}}"
+                          ToolTip.Tip="ON: if the list already has a system with the same name and type, add the picked departments/sites to it (skipping ones it already has). OFF: always add a new system." />
+            <Button Content="Add to favorites list" Command="{Binding AddToFavoritesCommand}" Classes="accent"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            <ItemsControl ItemsSource="{Binding CopyReport}" IsVisible="{Binding CopyReport.Count}" MaxHeight="110">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding CopyNote}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Grid>
+  </DockPanel>
 </UserControl>
