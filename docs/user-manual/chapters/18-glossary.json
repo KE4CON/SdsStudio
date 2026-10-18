@@ -20,7 +20,7 @@
         ["**AGC**", "Automatic Gain Control. Evens out loud and quiet audio."],
         ["**AM**", "Amplitude Modulation. Used mainly by aircraft."],
         ["**Attenuator**", "A setting that weakens incoming signals, to help near very strong transmitters."],
-        ["**Avoid**", "Tell the scanner to skip a channel, department, system or range. *Temporary* avoid lasts until the scanner is turned off."],
+        ["**Avoid**", "Tell the scanner to skip a channel, department, system or range. __Temporary__ avoid lasts until the scanner is turned off."],
         ["**Channel**", "One frequency (conventional) or one talkgroup (trunked) the scanner can stop on."],
         ["**Close Call**", "A scanner feature that finds strong signals from transmitters very close to you."],
         ["**Control channel**", "The frequency a trunked site uses to tell radios which frequency to use for each conversation."],
@@ -42,6 +42,7 @@
         ["**MHz**", "Megahertz: millions of cycles per second. Scanner frequencies are given in MHz, such as `154.4150`."],
         ["**NAC**", "Network Access Code: a code on P25 transmissions, like a digital CTCSS."],
         ["**NXDN**", "A digital radio standard."],
+        ["**Number tag**", "A number (0–99 for systems, 0–999 for channels and talkgroups) you type on the scanner to jump straight to that item."],
         ["**P25**", "Project 25, the most common digital public-safety radio standard. Phase I and Phase II (TDMA) versions exist."],
         ["**Priority channel**", "A channel the scanner checks often, even while listening to another."],
         ["**Quick key**", "A number (0–99) on the scanner's keypad that turns a list, system or department on or off."],
@@ -116,12 +117,16 @@
       "widths": [1.8, 4.7],
       "rows": [
         ["**Activity database**", "The `activity.db` file where every hit is logged."],
+        ["**Bulk Edit**", "The Program-tab box that changes one setting on many channels and talkgroups at once."],
+        ["**Clipboard**", "Where **Cut** and **Copy** keep items until you **Paste** them. SDS Studio also puts a copy on your computer's clipboard."],
         ["**Import report**", "The summary shown after an import, listing skipped rows, warnings and notes."],
+        ["**Quick-key space**", "A set of quick keys that must not clash: the favorites lists, the systems of one list, or the departments and sites of one system."],
         ["**Rule**", "An alert setting: what to match, when, and where to send it."],
         ["**sds**", "SDS Studio's command-line tool."],
         ["**Station server**", "`sdsstudio-server`, the no-window program that runs scanners and the web remote."],
         ["**Status line**", "The sentence at the bottom of each tab describing the last thing that happened."],
         ["**Toggle button**", "A button that switches ON and OFF and says which on its face."],
+        ["**Undo history**", "The list of edits **Undo** can take back: up to 100 per favorites list, cleared when another tab changes that list."],
         ["**Validate**", "SDS Studio's check of a list against Uniden's rules before saving."],
         ["**Web remote**", "The phone and tablet page served by the station server."]
       ]

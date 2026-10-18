@@ -128,7 +128,7 @@
       "`sds import channels.csv f_000001.hpd` — new rows are added; the old file is kept as a backup.",
       "`sds validate f_000001.hpd` to check the result."
     ]},
-    {"p": "Import *adds* rows; it does not change or remove existing channels. To change existing channels in bulk, use the desktop app."},
+    {"p": "Import __adds__ rows; it does not change or remove existing channels. To change existing channels in bulk, use the desktop app's **Bulk Edit** (Chapter 4)."},
     {"h2": "See What Sentinel Changed"},
     {"p": "Copy a list file before programming with Sentinel, then compare: `sds diff before.hpd f_000001.hpd`. Each change is printed on its own line, with a count at the end."},
     {"h2": "Log Hits Without the Desktop App"},

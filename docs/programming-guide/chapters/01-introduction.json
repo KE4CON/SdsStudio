@@ -86,8 +86,8 @@
      [
       "`SdsStudio.Core`",
       "1a",
-      "SD-card file formats (`.hpd`/`.cfg`), the favorites tree, the HomePatrol database reader, validation, CSV/CHIRP/ICS-205, diff, geography math. No radio, no network, no UI.",
-      "2–7"
+      "SD-card file formats (`.hpd`/`.cfg`), the favorites tree, the HomePatrol database reader, validation, CSV/CHIRP/ICS-205, diff, geography math, and the editing tools (undo, copy/paste, bulk edit, quick keys). No radio, no network, no UI.",
+      "2–7, 14"
      ],
      [
       "`SdsStudio.Protocol`",
@@ -104,8 +104,8 @@
      [
       "`SdsStudio.Desktop`",
       "3",
-      "The Avalonia desktop app (`SdsStudio` executable). Being rebuilt; this book covers only its composition root.",
-      "13"
+      "The Avalonia desktop app (`SdsStudio` executable): the `AppServices` composition root, one view-model per tab, the import windows, and the Program tab's editing UI.",
+      "13, 14"
      ],
      [
       "`SdsStudio.Cli`",
@@ -123,7 +123,7 @@
       "`SdsStudio.Tests`",
       "—",
       "xUnit tests for every layer, with fakes for transports, scanners, audio servers and web services.",
-      "14"
+      "15"
      ]
     ]
    }
@@ -203,7 +203,7 @@
    ]
   },
   {
-   "p": "**How it works.** The continuous-integration workflow (Chapter 14) runs the same restore, build and test commands on Ubuntu, Windows and macOS for every push and pull request. The test project copies its fixture files (sample `.hpd` and `.cfg` files, a small fake HomePatrol database, RadioReference captures) next to the test assembly so tests can open them by path."
+   "p": "**How it works.** The continuous-integration workflow (Chapter 15) runs the same restore, build and test commands on Ubuntu, Windows and macOS for every push and pull request. The test project copies its fixture files (sample `.hpd` and `.cfg` files, a small fake HomePatrol database, RadioReference captures) next to the test assembly so tests can open them by path."
   },
   {
    "callout": {
@@ -234,7 +234,7 @@
    "h2": "Spec-sourced values and \"Unverified on hardware\""
   },
   {
-   "p": "Every protocol command, file keyword, column index and range comes from Uniden's published specifications, cited in comments. Where the specification is silent or garbled, the code says so in a comment **and** the item is listed under \"Unverified on hardware\" in `CLAUDE.md` until it is confirmed against a real radio. You will see warning callouts with that label throughout this book; Chapter 15 collects them all."
+   "p": "Every protocol command, file keyword, column index and range comes from Uniden's published specifications, cited in comments. Where the specification is silent or garbled, the code says so in a comment **and** the item is listed under \"Unverified on hardware\" in `CLAUDE.md` until it is confirmed against a real radio. You will see warning callouts with that label throughout this book; Chapter 16 collects them all."
   },
   {
    "h2": "No magic strings or numbers"
@@ -246,7 +246,7 @@
    "h2": "No CheckBox, and other UI rules"
   },
   {
-   "p": "Avalonia 12's `CheckBox` control has a confirmed rendering bug (found in the author's IcomRigControl project), so the desktop app uses `ToggleButton` with a full three-selector style set instead. The same section of `CLAUDE.md` has rules for tabular lists, evenly spaced items and per-row lookups. They matter only to the desktop app, which this book covers briefly in Chapter 13."
+   "p": "Avalonia 12's `CheckBox` control has a confirmed rendering bug (found in the author's IcomRigControl project), so the desktop app uses `ToggleButton` with a full three-selector style set instead. The same section of `CLAUDE.md` has rules for tabular lists, evenly spaced items and per-row lookups. They matter only to the desktop app, which Chapter 13 covers, with examples of each rule."
   },
   {
    "h2": "Never throw into someone else's loop"
@@ -258,13 +258,13 @@
    "h2": "Test timing"
   },
   {
-   "p": "Tests that relay through background tasks or real sockets use generous timeouts (5–10 seconds) or poll for a condition with a clear failure message — never a single tight fixed delay. This rule was learned the hard way: a 500 ms fake-transport timeout flaked under full-suite load. Chapter 14 shows the polling helpers."
+   "p": "Tests that relay through background tasks or real sockets use generous timeouts (5–10 seconds) or poll for a condition with a clear failure message — never a single tight fixed delay. This rule was learned the hard way: a 500 ms fake-transport timeout flaked under full-suite load. Chapter 15 shows the polling helpers."
   },
   {
    "h1": "How to Read the Rest of This Book"
   },
   {
-   "p": "Chapters 2 through 7 cover the offline side: the card's files, validation, imports, the HomePatrol database, the scanner's own settings and the map math. Chapters 8 through 12 cover the live side: the remote-command protocol, network audio, hit logging and alerts, the station server, and the rig link and update check. Chapter 13 introduces the desktop shell as the integration point the other agents are rebuilding. Chapter 14 covers tests, CI and packaging, and Chapter 15 is a reference: a glossary, keyword and command tables, and the full \"Unverified on hardware\" list."
+   "p": "Chapters 2 through 7 cover the offline side: the card's files, validation, imports, the HomePatrol database, the scanner's own settings and the map math. Chapters 8 through 12 cover the live side: the remote-command protocol, network audio, hit logging and alerts, the station server, and the rig link and update check. Chapter 13 covers the desktop shell: start-up and shutdown, the `AppServices` composition root, each tab's view-model, how tabs stay in sync, the import windows and the house UI rules. Chapter 14 covers the Phase 6 editing tools — undo, copy and paste, bulk edit, the quick-key planner, sorting and number tags — and how the Program tab uses them. Chapter 15 covers tests, CI and packaging, and Chapter 16 is a reference: a glossary, keyword and command tables, and the full \"Unverified on hardware\" list."
   },
   {
    "p": "Excerpts are copied from the source files exactly; a line containing only **…** means lines were left out at that point. Indentation common to every line of an excerpt has been removed so it fits the page."

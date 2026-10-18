@@ -12,23 +12,25 @@
     "Mouse actions worth knowing"
   ],
   "blocks": [
-    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "SDS Studio is mostly clicked, so it has only a few special keys: **Enter** runs a Database name search, the **+**, **−** and arrow keys zoom and move the Map (click the map first), and **Ctrl+C** stops `sds monitor`. The standard keys — **Tab** to move between boxes, **Space** to press the focused button — work everywhere. There are no menu-bar shortcuts such as Ctrl+S in this version."}},
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "SDS Studio is mostly clicked, so it has only a few special keys. On the Program tab, **Ctrl+Z** undoes a list edit, **Ctrl+Y** redoes it, **Ctrl+X**, **Ctrl+C** and **Ctrl+V** cut, copy and paste channels and departments, and **Delete** deletes the selection. **Enter** runs a Database name search, the **+**, **−** and arrow keys zoom and move the Map (click the map first), and **Ctrl+C** stops `sds monitor`. The standard keys — **Tab** to move between boxes, **Space** to press the focused button — work everywhere. There are no menu-bar shortcuts such as Ctrl+S in this version."}},
 
     {"h1": "Keys That Work Everywhere"},
     {"table": {
       "headers": ["Key", "What it does"],
       "widths": [1.8, 4.7],
       "rows": [
-        ["**Tab** / **Shift+Tab**", "Move to the next or previous box or button. Also *commits* the Program tab's frequency, tone and number-tag boxes, which take effect when you leave them."],
+        ["**Tab** / **Shift+Tab**", "Move to the next or previous box or button. Also __commits__ the Program tab's frequency, tone and number-tag boxes, which take effect when you leave them."],
         ["**Space** or **Enter**", "Press the focused button, or switch the focused toggle button."],
         ["**Up** / **Down** arrows", "Move through a list, or change the choice in a focused drop-down list."],
-        ["**Ctrl+C**, **Ctrl+V**, **Ctrl+X**, **Ctrl+A** (Command on a Mac)", "Copy, paste, cut and select all inside a text box."],
-        ["**Ctrl+Z** (Command+Z on a Mac)", "Undo typing inside a text box only. It does not undo edits to a list."]
+        ["**Ctrl+C**, **Ctrl+V**, **Ctrl+X**, **Ctrl+A** (Command on a Mac)", "Copy, paste, cut and select all inside a text box. On the Program tab, outside a text box, they act on list items (see below)."],
+        ["**Ctrl+Z** (Command+Z on a Mac)", "Inside a text box: undo typing. On the Program tab, outside a text box: undo the last list edit (see below)."]
       ]
     }},
 
     {"h1": "Program Tab"},
-    {"p": "The Program tab has no special keys in this version. Use **Tab** to leave the **Freq / TGID**, **Tone / NAC** and **Number tag** boxes so your change takes effect. Undo and redo for list edits are part of the editing tools described in Chapter 4."},
+    {"p": "These keys work anywhere on the Program tab **except while the cursor is in a text box** — there they edit the text instead, so typing can never undo, cut or delete list items by accident. Click the tree or the channel list first. On a Mac, use **Command** instead of **Ctrl**. The editing tools themselves are explained in Chapter 4."},
+    {"table": {"headers": ["Key", "Where", "What it does"], "widths": [1.7, 1.9, 2.9], "rows": [["**Ctrl+Z**", "Program tab", "**Undo**: takes back the last edit to the list on screen. Same as the **Undo** button."], ["**Ctrl+Y** or **Ctrl+Shift+Z**", "Program tab", "**Redo**: puts back what you undid."], ["**Ctrl+X**", "Program tab", "**Cut** the selected items (channels, or departments, sites and systems — whichever list you clicked last)."], ["**Ctrl+C**", "Program tab", "**Copy** the selected items."], ["**Ctrl+V**", "Program tab", "**Paste** into the selected department, system or list."], ["**Delete**", "The **Systems and departments** tree or the channel list, after clicking in it", "Deletes every selected item. **Undo** brings them back."], ["**Ctrl+A**", "The channel list", "Selects every channel or talkgroup shown, which opens **Bulk Edit**."], ["**Ctrl-click** / **Shift-click**", "Tree and channel list", "Select several items, or a run of items."]]}},
+    {"p": "Use **Tab** to leave the **Freq / TGID**, **Tone / NAC** and **Number tag** boxes so your change takes effect. There is no keyboard shortcut for **Save to card**; click the button."},
 
     {"h1": "Database Tab"},
     {"table": {

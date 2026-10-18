@@ -348,29 +348,36 @@
    "h2": "Fetch everything, then change the list"
   },
   {
-   "p": "`RadioReferenceImporter.ImportTrunkedSystemAsync` downloads the system details, sites, talkgroup categories and talkgroups, returning early on the first failure. Only when every download has succeeded does it call the mapper. A failed or cancelled download therefore leaves the user's list untouched:"
+   "p": "`RadioReferenceImporter.FetchTrunkedSystemAsync` downloads the system details, sites, talkgroup categories and talkgroups, returning early on the first failure, and touches no list at all: it returns an `RrPreparedImport` that holds the mapping step. Only `ApplyTo` changes a list, and only after every download has succeeded, so a failed or cancelled download leaves the user's list untouched. The split also lets the desktop window download on a background thread and apply on the UI thread (Chapter 13); `ImportTrunkedSystemAsync` simply fetches and applies in one call, for the command line:"
   },
   {
    "code": [
-    "var details = await _client.GetTrunkedSystemAsync(systemId, ct).ConfigureAwait(false);",
-    "if (!details.Success) return details.As<ImportReport>();",
-    "var mapping = RrSystemTypes.Map(details.Value!.Type, details.Value.Flavor);",
-    "",
-    "var sites = await _client.GetSitesAsync(systemId, ct).ConfigureAwait(false);",
-    "if (!sites.Success) return sites.As<ImportReport>();",
-    "",
-    "IReadOnlyList<RrTalkgroupCategory> cats = Array.Empty<RrTalkgroupCategory>();",
-    "IReadOnlyList<RrTalkgroup> tgs = Array.Empty<RrTalkgroup>();",
-    "if (mapping.Kind == RrSystemKind.Trunked)",
+    "public async Task<RrResult<RrPreparedImport>> FetchTrunkedSystemAsync(int systemId, RrImportOptions? options = null,",
+    "    CancellationToken ct = default)",
     "{",
-    "    var c = await _client.GetTalkgroupCategoriesAsync(systemId, ct).ConfigureAwait(false);",
-    "    if (!c.Success) return c.As<ImportReport>();",
-    "    var t = await _client.GetTalkgroupsAsync(systemId, ct: ct).ConfigureAwait(false);",
-    "    if (!t.Success) return t.As<ImportReport>();",
-    "    cats = c.Value!;",
-    "    tgs = t.Value!;",
-    "}",
-    "return RrResult<ImportReport>.Ok(RadioReferenceMapper.AddTrunkedSystem(list, details.Value, sites.Value!, cats, tgs, options));"
+    "    var details = await _client.GetTrunkedSystemAsync(systemId, ct).ConfigureAwait(false);",
+    "    if (!details.Success) return details.As<RrPreparedImport>();",
+    "    var mapping = RrSystemTypes.Map(details.Value!.Type, details.Value.Flavor);",
+    "",
+    "    var sites = await _client.GetSitesAsync(systemId, ct).ConfigureAwait(false);",
+    "    if (!sites.Success) return sites.As<RrPreparedImport>();",
+    "",
+    "    IReadOnlyList<RrTalkgroupCategory> cats = Array.Empty<RrTalkgroupCategory>();",
+    "    IReadOnlyList<RrTalkgroup> tgs = Array.Empty<RrTalkgroup>();",
+    "    if (mapping.Kind == RrSystemKind.Trunked)",
+    "    {",
+    "        var c = await _client.GetTalkgroupCategoriesAsync(systemId, ct).ConfigureAwait(false);",
+    "        if (!c.Success) return c.As<RrPreparedImport>();",
+    "        var t = await _client.GetTalkgroupsAsync(systemId, ct: ct).ConfigureAwait(false);",
+    "        if (!t.Success) return t.As<RrPreparedImport>();",
+    "        cats = c.Value!;",
+    "        tgs = t.Value!;",
+    "    }",
+    "    var system = details.Value;",
+    "    var siteList = sites.Value!;",
+    "    return RrResult<RrPreparedImport>.Ok(new RrPreparedImport(",
+    "        list => RadioReferenceMapper.AddTrunkedSystem(list, system, siteList, cats, tgs, options)));",
+    "}"
    ]
   },
   {

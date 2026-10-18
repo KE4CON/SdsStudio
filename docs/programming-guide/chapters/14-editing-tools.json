@@ -1,0 +1,368 @@
+{
+ "order": 14,
+ "title": "The Editing Tools",
+ "subtitle": "Phase 6: undo and redo, copy and paste, bulk edit, the quick-key planner, sorting and number tags — the SdsStudio.Core/Editing classes and how the Program tab uses them.",
+ "in_this_chapter": [
+  "EditHistory: undo by snapshot",
+  "NodeCloner and NodeClipboard: copy and paste",
+  "BulkEditor and SpecValues: one setting, many items",
+  "QuickKeyPlanner: the 0–99 grid",
+  "ChannelSorter and NumberTags",
+  "The Program tab's use of the core",
+  "Testing the editing tools"
+ ],
+ "blocks": [
+  {
+   "h1": "What This Is / What It Is For"
+  },
+  {
+   "p": "Sentinel edits one channel at a time. Phase 6 adds the tools that make big edits safe: select many items and change one setting on all of them, cut, copy and paste between lists, undo anything, plan the scanner's 0–99 quick keys without clashes, sort a department and renumber a system. The logic is in `SdsStudio.Core/Editing` — pure functions over the favorites tree of Chapter 2, with no user interface — and the Program tab's view-models (Chapter 13) only call it."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "The one-sentence version",
+    "text": "Every edit runs through `EditHistory.Do`, which stores the list's lossless text before and after so undo restores it byte for byte; the tools themselves (`NodeClipboard`, `BulkEditor`, `QuickKeyPlanner`, `ChannelSorter`, `NumberTags`) each change only the columns or nodes they must, check values against the spec first, and report a plain-language outcome."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**Undo stack** — the list of steps that can be taken back, newest last. **Snapshot** — a full copy of something at one moment. **Deep copy (clone)** — a copy that shares nothing with the original, so changing one never changes the other. **Quick key** — a number 0–99 that turns a favorites list, system or department on or off from the scanner's keypad. **Quick-key space** — a set of keys that must not clash: the lists on a card, the systems in one list, or the departments in one system. **Number tag** — a number used to jump straight to a system (0–99) or a channel (0–999). **Stable sort** — a sort that keeps items with equal keys in their original order."
+   }
+  },
+  {
+   "h1": "EditHistory: Undo by Snapshot"
+  },
+  {
+   "p": "**What it does.** `EditHistory` (in `SdsStudio.Core/Editing/EditHistory.cs`) gives one `FavoritesList` undo and redo. Each step holds a description and the list's full text before and after the change; up to 100 steps are kept (`DefaultCapacity`), oldest dropped first."
+  },
+  {
+   "p": "**Why it was built this way.** A list's text form is lossless (Chapter 2): writing an unchanged list reproduces the file byte for byte. So the simplest correct undo is to remember the text and parse it back — no per-operation \"inverse\" to write and get wrong, and every future tool is undoable for free. A list is a few kilobytes, so 100 snapshots cost little. A change that leaves the text identical is not recorded, and a change that throws is rolled back, so a failed edit never leaves half a change behind:"
+  },
+  {
+   "code": [
+    "public T Do<T>(Func<FavoritesList, T> change, Func<T, string> describe)",
+    "{",
+    "    ArgumentNullException.ThrowIfNull(describe);",
+    "    var before = List.ToString();",
+    "    var result = Run(change, before);",
+    "    Record(describe(result), before);",
+    "    return result;",
+    "}",
+    "…",
+    "/// <summary>A change that throws is rolled back, so a failed edit never leaves half a change behind.</summary>",
+    "private T Run<T>(Func<FavoritesList, T> change, string before)",
+    "{",
+    "    ArgumentNullException.ThrowIfNull(change);",
+    "    try { return change(List); }",
+    "    catch",
+    "    {",
+    "        Restore(before);",
+    "        throw;",
+    "    }",
+    "}",
+    "",
+    "private bool Record(string description, string before)",
+    "{",
+    "    var after = List.ToString();",
+    "    if (string.Equals(before, after, StringComparison.Ordinal)) return false;",
+    "    _undo.AddLast(new Step(description, before, after));",
+    "    while (_undo.Count > Capacity) _undo.RemoveFirst();",
+    "    _redo.Clear();",
+    "    Changed?.Invoke(this, new(EditHistoryAction.Done, description));",
+    "    return true;",
+    "}"
+   ]
+  },
+  {
+   "p": "**How it works.** `Undo` pops the newest step, restores its __before__ text and pushes it on the redo stack; `Redo` does the reverse; any new step clears redo. `Restore` rebuilds the list's items **in place**, keeping the same `FavoritesList` object (other tabs hold references to it) and its line-ending style:"
+  },
+  {
+   "code": [
+    "private void Restore(string text)",
+    "{",
+    "    var parsed = FavoritesList.Parse(text);",
+    "    List.Items.Clear();",
+    "    List.Items.AddRange(parsed.Items);",
+    "    // Text with no line break can't tell us the list's line-ending style; keep the current one.",
+    "    if (text.Contains('\\n')) List.NewLine = parsed.NewLine;",
+    "    if (text.Length > 0) List.EndsWithNewLine = parsed.EndsWithNewLine;",
+    "}"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Node references go stale",
+    "text": "Because undo and redo re-parse the list, every node object is replaced. Code holding a `ChannelNode` from before an undo is holding a node that is no longer in the list. The Program tab handles this by remembering its selection as index paths and finding it again after `Changed` (see below)."
+   }
+  },
+  {
+   "h1": "NodeCloner and NodeClipboard: Copy and Paste"
+  },
+  {
+   "p": "**What it does.** `NodeCloner.CloneNode` makes a deep copy of any favorites subtree — the node's record and every child, including raw lines such as `Rectangle`, `DQKs_Status` and `BandPlan_P25` — with the same node types, so the copy writes exactly the same lines. `NodeClipboard` holds such copies and pastes fresh copies of them into a list."
+  },
+  {
+   "code": [
+    "public static HpdNode CloneNode(HpdNode node)",
+    "{",
+    "    ArgumentNullException.ThrowIfNull(node);",
+    "    var record = node.Record.Clone();",
+    "    HpdNode copy = node switch",
+    "    {",
+    "        ConventionalSystem => new ConventionalSystem(record),",
+    "        TrunkSystem => new TrunkSystem(record),",
+    "        ChannelGroup => new ChannelGroup(record),",
+    "        TalkgroupGroup => new TalkgroupGroup(record),",
+    "        Site => new Site(record),",
+    "        ConventionalChannel => new ConventionalChannel(record),",
+    "        Talkgroup => new Talkgroup(record),",
+    "        SiteFrequency => new SiteFrequency(record),",
+    "        _ => throw new NotSupportedException($\"Cannot clone node type {node.GetType().Name}.\"),",
+    "    };",
+    "    foreach (var child in node.Children)",
+    "    {",
+    "        copy.Children.Add(child switch",
+    "        {",
+    "            HpdNode n => CloneNode(n),",
+    "            HpdRecord r => r.Clone(),",
+    "            _ => throw new NotSupportedException($\"Unexpected child {child.GetType().Name}.\"),",
+    "        });",
+    "    }",
+    "    return copy;",
+    "}"
+   ]
+  },
+  {
+   "p": "**Why it was built this way.** The lossless rule applies to pasted items too: a pasted channel keeps every column of the original, including ones SDS Studio does not understand. Copying clones at once, so the source may be edited, deleted, or in another list by the time of the paste; pasting clones again, so one copy can be pasted many times. Pasting follows the favorites hierarchy of the File Specification and is all-or-nothing — if any item does not fit, nothing is pasted:"
+  },
+  {
+   "code": [
+    "private static string? Reject(HpdNode item, object target) => item switch",
+    "{",
+    "    SystemNode when target is not FavoritesList =>",
+    "        \"Systems can only be pasted at the top level of a favorites list.\",",
+    "    ChannelGroup when target is not ConventionalSystem =>",
+    "        \"A conventional department (C-Group) can only be pasted into a conventional system.\",",
+    "    TalkgroupGroup when target is not TrunkSystem =>",
+    "        \"A trunked department (T-Group) can only be pasted into a trunked system.\",",
+    "    Site when target is not TrunkSystem =>",
+    "        \"Sites can only be pasted into a trunked system.\",",
+    "    ConventionalChannel when target is not ChannelGroup =>",
+    "        \"Channels can only be pasted into a conventional department (C-Group).\",",
+    "    Talkgroup when target is not TalkgroupGroup =>",
+    "        \"Talkgroups can only be pasted into a trunked department (T-Group).\",",
+    "    SiteFrequency when target is not Site =>",
+    "        \"Site frequencies can only be pasted into a site.\",",
+    "    SystemNode or ChannelGroup or TalkgroupGroup or Site or ConventionalChannel or Talkgroup or SiteFrequency => null,",
+    "    _ => $\"Cannot paste a {item.GetType().Name}.\",",
+    "};"
+   ]
+  },
+  {
+   "p": "**How it works.** `Copy` skips a node already inside another selected node (it travels with its parent) and orders the rest by level — loose channels first, then departments and sites, then systems. That order matters for the text form: `ToText` writes the copies as ordinary `.hpd` lines under a `TargetModel`/`FormatVersion` header, and in `.hpd` text a channel line belongs to the department line above it. `FromText` reads such text back from the operating-system clipboard, so copy and paste work between two SDS Studio windows; it runs the normal `Validator` over the fragment and refuses text with errors, so nothing unchecked reaches a list. `Paste` puts sites after a trunked system's last site (Uniden files list sites before T-Groups) and reports, as warnings, any talkgroup whose TGID is not valid for its new system's type."
+  },
+  {
+   "h1": "BulkEditor and SpecValues: One Setting, Many Items"
+  },
+  {
+   "p": "**What it does.** `BulkEditor.Apply` sets one of thirteen `BulkField`s — Service Type, Delay, Avoid, Priority, Volume Offset, Alert Tone, Alert Volume, Alert Light Color, Alert Light Pattern, Attenuator, Audio Type, TDMA Slot and Modulation — on many channels and talkgroups, and returns a per-item result: `Changed`, `Unchanged`, `NotApplicable` (for example Attenuator on a talkgroup) or `Rejected`."
+  },
+  {
+   "p": "**Why it was built this way.** A bulk edit is the easiest way to write one bad value into a hundred lines, so the value is checked once, up front, against the spec's allowed set in `SpecValues`, and a refused value changes nothing. Each list in `SpecValues` is copied from the File Specification v2.00 with its source cited, in the exact spelling written to the file:"
+  },
+  {
+   "code": [
+    "/// <summary>Delay: \"30,10,5,4,3,2,1,0,-5,-10\".</summary>",
+    "public static readonly IReadOnlyList<string> Delays = new[] { \"30\", \"10\", \"5\", \"4\", \"3\", \"2\", \"1\", \"0\", \"-5\", \"-10\" };",
+    "",
+    "/// <summary>Volume Offset: \"-3/-2/-1/0/1/2/3\".</summary>",
+    "public static readonly IReadOnlyList<string> VolumeOffsets = new[] { \"-3\", \"-2\", \"-1\", \"0\", \"1\", \"2\", \"3\" };"
+   ]
+  },
+  {
+   "p": "**How it works.** `TryNormalize` matches the input case-insensitively and returns the set's own spelling (so `nfm` is written `NFM`); Service Type accepts a number or a name. `Apply` then uses a getter/setter pair per field and item kind (`Accessor`) to write only that one column, leaving lines that already hold the value untouched:"
+  },
+  {
+   "code": [
+    "public static BulkEditResult Apply(IEnumerable<ChannelNode> items, BulkField field, string? value)",
+    "{",
+    "    var list = items.Distinct().ToList();",
+    "    var label = Label(field);",
+    "    if (!TryNormalize(field, value, out var fileValue, out var error))",
+    "    {",
+    "        var rejected = list.Select(n => new BulkItemResult(n, BulkItemStatus.Rejected, null, null, error)).ToList();",
+    "        return new BulkEditResult(label, (value ?? \"\").Trim(), false, error, rejected);",
+    "    }"
+   ]
+  },
+  {
+   "p": "`SetAvoid` does the same for the Avoid column of systems, departments and sites as well as channels; site frequencies are skipped because their Avoid column is reserved in the spec."
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Unverified on hardware",
+    "text": "Service types 5, 10, 18, 19, 27, 28, 35 and 36 are marked \"non\" on the spec's Service Type sheet, so bulk edit refuses them, while `Validator` accepts the spec's parameter range 1–37/208–218 — deliberately, since the validator mirrors the parameter line. The Alert Light Pattern spellings `Slow Blink`/`Fast Blink` come from the spec text with no file example, and channel/talkgroup Alert Tone uses Off/1–9 while the Trunk record's lists 0 as well."
+   }
+  },
+  {
+   "h1": "QuickKeyPlanner: The 0–99 Grid"
+  },
+  {
+   "p": "**What it does.** `QuickKeyPlanner` builds a `QuickKeyPlan` for one of three spaces — `ForFavoritesLists` (keys in `f_list.cfg`), `ForSystems` (systems in one list) and `ForDepartments` (departments and sites in one system). The plan has exactly 100 slots, each with its users and the scanner's on/off status for that key, plus the conflicts, the items with no key, the items with an invalid value, and `NextFreeKey`."
+  },
+  {
+   "p": "**Why it was built this way.** The three spaces are the File Specification's, and they match the remote-command spec's FQK, SQK and DQK commands, so a plan shows exactly what the scanner will do. A clash is shown, not forbidden: `Assign` writes the key even if it is taken, because a user moving items around must pass through a clash on the way to fixing it."
+  },
+  {
+   "code": [
+    "internal QuickKeyPlan(QuickKeyScope scope, string scopeName, IReadOnlyList<QuickKeyUser> users, Func<int, bool?> enabled)",
+    "{",
+    "    Scope = scope;",
+    "    ScopeName = scopeName;",
+    "    var byKey = new List<QuickKeyUser>[SpecValues.QuickKeyCount];",
+    "    var unassigned = new List<QuickKeyUser>();",
+    "    var invalid = new List<QuickKeyUser>();",
+    "    foreach (var u in users)",
+    "    {",
+    "        if (!SpecValues.TryParseKey(u.RawValue, SpecValues.QuickKeyMax, out var key)) invalid.Add(u);",
+    "        else if (key is null) unassigned.Add(u);",
+    "        else (byKey[key.Value] ??= new()).Add(u);",
+    "    }",
+    "    Slots = Enumerable.Range(0, SpecValues.QuickKeyCount)",
+    "        .Select(k => new QuickKeySlot(k, (IReadOnlyList<QuickKeyUser>?)byKey[k] ?? Array.Empty<QuickKeyUser>(), enabled(k)))",
+    "        .ToList();",
+    "    Conflicts = Slots.Where(s => s.IsConflict).Select(s => new QuickKeyConflict(s.Key, s.Users)).ToList();",
+    "    Unassigned = unassigned;",
+    "    Invalid = invalid;"
+   ]
+  },
+  {
+   "p": "**How it works.** The on/off status is read from the column the spec names for each space: `S-Qkey_00…99` in the list's `[F-List]` entry for systems, the system's `DQKs_Status` line for departments, and `profile.cfg`'s `QuickKeys` line for lists. `Assign` and `AssignNextFree` change only the quick-key column of one item and return an `EditOutcome` sentence for the status line."
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Unverified on hardware",
+    "text": "`[Site]` has a Quick Key column, but the spec does not say which space it belongs to. Sites are planned with their system's departments (the only per-system key space the spec defines) until a real radio confirms it. The desktop planner also does not yet pass `profile.cfg` to `ForFavoritesLists`, so list keys never show as switched off."
+   }
+  },
+  {
+   "h1": "ChannelSorter and NumberTags"
+  },
+  {
+   "p": "**What it does.** `ChannelSorter.Sort` reorders the channels or talkgroups inside one department by name, frequency (conventional only) or TGID (trunked only), ascending or descending. `NumberTags.RenumberChannels` numbers every channel and talkgroup of a system `start, start+step, …` in file order, and `FindDuplicateSystemTags` / `FindDuplicateChannelTags` report numbers used twice."
+  },
+  {
+   "p": "**Why it was built this way.** Sorting only moves whole nodes into the slots channels already occupied, so no line is rewritten and other lines in the department (such as `Rectangle`) keep their places. The sort is stable, and TGIDs sort numbers first, then `i…` I-Call IDs, then other formats (EDACS AFS, LTR) as text. Renumbering refuses a run that would pass 999 rather than writing a value the scanner rejects:"
+  },
+  {
+   "code": [
+    "public static EditOutcome RenumberChannels(SystemNode system, int start = 1, int step = 1)",
+    "{",
+    "    if (start < 0 || start > SpecValues.ChannelNumberTagMax)",
+    "        return EditOutcome.Fail($\"The first number tag must be 0-{SpecValues.ChannelNumberTagMax}.\");",
+    "    if (step < 1) return EditOutcome.Fail(\"The step must be 1 or more.\");",
+    "    var channels = Channels(system).ToList();",
+    "    if (channels.Count == 0) return EditOutcome.Fail($\"'{system.Name}' has no channels or talkgroups to number.\");",
+    "    var last = start + (long)step * (channels.Count - 1);",
+    "    if (last > SpecValues.ChannelNumberTagMax)",
+    "        return EditOutcome.Fail($\"Numbering {channels.Count} items from {start} in steps of {step} would reach {last}; the highest number tag is {SpecValues.ChannelNumberTagMax}.\");"
+   ]
+  },
+  {
+   "p": "**How it works.** The ranges are from the spec (systems Off/0–99, channels Off/0–999). The uniqueness scopes — system tags unique within a list, channel tags unique within their system — follow the scanner's list → system → channel addressing but are not stated in the file spec, and are listed as unverified."
+  },
+  {
+   "h1": "The Program Tab's Use of the Core"
+  },
+  {
+   "p": "**What it does.** `ProgramViewModel` (split into `ProgramViewModel.cs` and `ProgramViewModel.Editing.cs`) keeps a private `ListSession` for every favorites list opened since the card was opened: the in-memory list, its `EditHistory`, the text last saved, and the selection to restore. Switching lists switches sessions, so unsaved edits and undo history survive, and `Save` writes every dirty session (plus `f_list.cfg` when favorites-list quick keys changed) after validating all of them."
+  },
+  {
+   "p": "**Why it was built this way.** Copy-and-paste between lists is only useful if switching lists does not throw away the first list's edits. Dirty is computed by comparing each list's text with its saved text, so undoing back to the card's state really is \"nothing to save\". Every change — the old add/delete buttons, the channel editor's fields, CSV import and all the new tools — goes through one runner, so each is one undoable step and the other tabs always hear about it:"
+  },
+  {
+   "code": [
+    "private bool Edit(string description, Action<FavoritesList> change)",
+    "{",
+    "    if (_session is null) return false;",
+    "    bool done;",
+    "    try { done = _session.History.Do(description, change); }",
+    "    catch (Exception ex)",
+    "    {",
+    "        Status = $\"{description} failed and was rolled back: {ex.Message}\";",
+    "        return false;",
+    "    }",
+    "    if (done) ListChangedHere();",
+    "    return done;",
+    "}"
+   ]
+  },
+  {
+   "p": "**How it works.** Because `EditHistory` replaces every node on undo, `Undo` first records the selection as index paths (`NodePath.Of`), and the history's `Changed` handler re-reads the tree and resolves those paths again (shown in Chapter 13). `BulkEditViewModel` receives the runner as a delegate, so it never touches the list itself, and `QuickKeysViewModel` reaches the list through the small `IQuickKeyHost` interface; favorites-list quick keys live in `f_list.cfg`, outside any list's history, so they are the one edit Undo does not cover. Keyboard shortcuts are a bubbling `KeyDown` handler rather than `KeyBinding`s, because a text box passes Ctrl+Z on when it has nothing of its own to undo — which would undo list items while the user types:"
+  },
+  {
+   "code": [
+    "private void OnKeyDown(object? sender, KeyEventArgs e)",
+    "{",
+    "    if (e.Handled || _vm is null || e.Source is not Visual source) return;",
+    "    if (source.FindAncestorOfType<TextBox>(includeSelf: true) is not null) return;",
+    "    var inList = source.FindAncestorOfType<TreeView>(includeSelf: true) == SystemTree",
+    "                 || source.FindAncestorOfType<ListBox>(includeSelf: true) == ChannelList;",
+    "    var command = Application.Current?.PlatformSettings?.HotkeyConfiguration.CommandModifiers ?? KeyModifiers.Control;",
+    "    if (_vm.FindShortcut(e.Key, e.KeyModifiers, command, inList) is not { } shortcut) return;",
+    "    if (shortcut.Command.CanExecute(null)) shortcut.Command.Execute(null);",
+    "    e.Handled = true;",
+    "}"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Watch for",
+    "text": "The XML comment on `ProgramShortcut` still says \"the view turns each into a KeyBinding\"; the view actually looks shortcuts up with `FindShortcut` in the handler above. Opening a card again, or closing the app, discards every session's unsaved edits without a prompt — `AppServices.IsDirty` is maintained but nothing asks before throwing work away."
+   }
+  },
+  {
+   "h1": "Testing the Editing Tools"
+  },
+  {
+   "p": "Five Core test files — `EditingHistoryTests`, `EditingCloneClipboardTests`, `EditingBulkEditTests`, `EditingQuickKeyTests` and `EditingNumberTagSortTests` — check each class on a sample list, and `ProgramEditingViewModelTests` drives the real `ProgramViewModel` against the fixture card: bulk edits across several items, refused values, undo/redo with the tree re-read, cut in one list and paste into another followed by a save, pasting from system-clipboard text, quick-key conflicts, sorting, renumbering and the shortcut table. The history tests pin the central promise — that a run of edits undone all the way returns the original text exactly:"
+  },
+  {
+   "code": [
+    "[Fact]",
+    "public void Undo_and_redo_across_bulk_edits_and_pastes_are_lossless()",
+    "{",
+    "    var list = Sample();",
+    "    var h = new EditHistory(list);",
+    "",
+    "    var bulk = h.Do(l => BulkEditor.Apply(Items(l), BulkField.Delay, \"5\"), r => r.Description);"
+   ]
+  },
+  {
+   "h1": "Why It Matters / Design Takeaways"
+  },
+  {
+   "bullets": [
+    "Undo by lossless snapshot is small, obviously correct, and covers every future edit for free.",
+    "Each tool writes only the columns or nodes it must, so the backup-of-record promise of Chapter 2 holds for bulk changes too.",
+    "Values are checked against the spec before anything changes; a refused bulk edit or paste changes nothing at all.",
+    "Clashes are shown, not forbidden, because fixing them means passing through them.",
+    "The view-models hold sessions, selection and wording; every rule about the file lives in Core and is tested there."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Maintainer's rule",
+    "text": "Every new editing operation goes through the Program tab's `Edit(...)` runner (and so through `EditHistory.Do`), writes only the columns it means to change, checks its values against `SpecValues` or the spec first, and returns an `EditOutcome` or result the status line can show as-is."
+   }
+  }
+ ]
+}

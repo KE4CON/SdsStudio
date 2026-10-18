@@ -1,5 +1,5 @@
 {
- "order": 15,
+ "order": 16,
  "title": "Reference",
  "subtitle": "Glossary, file keywords, remote commands, ports and paths, and the complete \"Unverified on hardware\" list.",
  "in_this_chapter": [
@@ -69,16 +69,20 @@
       "Silence of the right length inserted for lost audio packets so recordings stay in real time."
      ],
      [
-      "CTCSS / DCS",
-      "Sub-audible tone and digital code squelch systems for analog FM."
-     ],
-     [
       "CSV / RFC 4180",
       "Comma-separated values, and the document defining their quoting rules."
      ],
      [
+      "CTCSS / DCS",
+      "Sub-audible tone and digital code squelch systems for analog FM."
+     ],
+     [
       "Department",
       "Uniden's word for a group of channels or talkgroups inside a system (`C-Group`/`T-Group`)."
+     ],
+     [
+      "`EditHistory`",
+      "Undo/redo for one favorites list by whole-list text snapshots, up to 100 steps (14)."
      ],
      [
       "Favorites list",
@@ -133,12 +137,20 @@
       "A push-notification service driven by HTTP POST."
      ],
      [
+      "Number tag",
+      "A number for jumping straight to a system (Off/0–99) or a channel/talkgroup (Off/0–999) (14)."
+     ],
+     [
       "Pre-roll / post-roll",
       "Audio kept from just before and just after a hit in its recording."
      ],
      [
       "Profile",
       "The scanner's settings file, `profile.cfg`."
+     ],
+     [
+      "Quick-key space",
+      "One set of 0–99 quick keys that must not clash: favorites lists, systems in a list, or departments and sites in a system (14)."
      ],
      [
       "RTSP / RTP / SDP",
@@ -256,7 +268,7 @@
      [
       "`BandPlan_*`, `FleetMap`, `AvoidTgids`, `DQKs_Status`",
       "favorites list, HPDB",
-      "Raw, kept in position (2)"
+      "Raw, kept in position (2); `DQKs_Status` is also read and written by `QuickKeyPlanner` (14)"
      ],
      [
       "`AreaState`, `AreaCounty`",
@@ -725,6 +737,43 @@
      [
       "Real state-file column order; ZIP lookup not implemented (ZipTable format unknown)",
       "Adjust node columns; implement ZIP search once the format is known."
+     ]
+    ]
+   }
+  },
+  {
+   "h2": "Editing tools"
+  },
+  {
+   "table": {
+    "headers": [
+     "Item",
+     "If it turns out different"
+    ],
+    "widths": [
+     3.0,
+     3.5
+    ],
+    "rows": [
+     [
+      "Which quick-key space `[Site]` belongs to (planned with the system's departments)",
+      "Change `QuickKeyPlanner.ForDepartments` and add a site space; the planner's scope list follows."
+     ],
+     [
+      "Channel/talkgroup number tags unique per system (inferred from the scanner's addressing)",
+      "Change the scope in `NumberTags.FindDuplicateChannelTags` and `RenumberChannels`."
+     ],
+     [
+      "Alert Light Pattern spelling `Slow Blink`/`Fast Blink` (spec text, no file example)",
+      "Change `SpecValues.AlertPatterns`."
+     ],
+     [
+      "Service types 5, 10, 18, 19, 27, 28, 35, 36 (\"non\" on the sheet) refused by bulk edit while `Validator` accepts 1–37/208–218",
+      "Align `BulkEditor.TryNormalize` and `ServiceTypes.IsValidId` with whichever the radio accepts."
+     ],
+     [
+      "C-Freq/TGID Alert Tone Off/1–9 vs. the Trunk record's Off/0–9",
+      "Change `SpecValues.AlertTones`."
      ]
     ]
    }

@@ -200,7 +200,7 @@ Lists of problems (from **Validate** on the Program tab or the checks on the Sca
 ## How Tabs Share Your Work
 
 - **One card, one open list.** The card and favorites list you open on **Program** are the same ones the **Database**, **Map**, **Activity** (unit names) and the import windows work on.
-- **Edits made elsewhere still need saving on Program.** When the **Database** tab adds systems, the **Map** tab moves a site, or an import adds channels, the list becomes *unsaved*. Go back to **Program** and click **Save to card** to write it to the card.
+- **Edits made elsewhere still need saving on Program.** When the **Database** tab adds systems, the **Map** tab moves a site, or an import adds channels, the list becomes *unsaved*. Go back to **Program** and click **Save to card** to write it to the card. Such an edit also clears the Program tab's **Undo** history for that list (Chapter 4).
 - **Scanner Settings saves itself.** Its own **Save to card** button writes the scanner's settings files; it does not save your favorites lists, and Program's button does not save settings.
 - **Live, Activity and Alerts share one connection.** Connecting on **Live** is what feeds **Activity** and **Alerts**.
 
@@ -246,7 +246,7 @@ Your preferences, the activity history and your alert rules live in your own use
 
 *Open the scanner's SD card safely, find your way around favorites lists, systems, departments and channels, edit them, check them, save them, and move them in and out as spreadsheets.*
 
-> **In a nutshell** — On the **Program** tab click **Open SD card…** and pick the scanner's card or its `BCDx36HP` folder. Pick a list on the left, a department in the middle, and a channel on the right; edit it in the box at the bottom right. Click **Validate** to check for mistakes, then **Save to card**. The first save backs up your old lists into `SdsStudio_backups` on the card. **Save before you switch to another list** — switching throws away unsaved changes.
+> **In a nutshell** — On the **Program** tab click **Open SD card…** and pick the scanner's card or its `BCDx36HP` folder. Pick a list on the left, a department in the middle, and a channel on the right; edit it in the box at the bottom right. Click **Validate** to check for mistakes, then **Save to card**. The first save backs up your old lists into `SdsStudio_backups` on the card. You can switch between lists freely — unsaved changes are kept, and **Save to card** saves every list you changed. Chapter 4 covers the editing tools: multi-select, Bulk Edit, cut, copy and paste, undo and the quick-key planner.
 
 
 ## Before You Start: the Backup Habit
@@ -275,17 +275,17 @@ SDS Studio remembers the card. Next time you start it with the same card connect
 
 ## The Three Columns
 
-![The Program tab: Favorites lists on the left, Systems and departments in the middle, Channels / talkgroups on the right with the channel editor underneath.](../internal/screenshots/update-banner.png)
+![The Program tab: Favorites lists on the left, Systems and departments in the middle, and on the right the Channels and Quick Keys tabs, with the channel list and the channel editor underneath. The second row of buttons is the editing toolbar (Chapter 4).](../internal/screenshots/program-editing.png)
 
-*Figure: The Program tab: Favorites lists on the left, Systems and departments in the middle, Channels / talkgroups on the right with the channel editor underneath.*
+*Figure: The Program tab: Favorites lists on the left, Systems and departments in the middle, and on the right the Channels and Quick Keys tabs, with the channel list and the channel editor underneath. The second row of buttons is the editing toolbar (Chapter 4).*
 
 | Column | What it shows | Buttons under it |
 | --- | --- | --- |
 | **Favorites lists** | Every list on the card, by name, with its file name (such as `f_000001.hpd`) in small gray text. | A **Name for new item** box and **New list**. |
-| **Systems and departments** | The chosen list's systems as a tree. Under each system are its departments, and for trunked systems its sites. Each line shows a count, such as **Fire (2)**. A **⊘** at the end means it is set to Avoid. | **+ Conventional**, **+ Trunked**, a system-type list, **+ Department**, **+ Site**, **Delete**. |
-| **Channels / talkgroups** | The channels (or talkgroups) of the department you clicked: frequency or TGID, name, service type, and **⊘** if avoided. | A **Frequency (MHz) or TGID** box, **+ Add**, **Delete**, and the channel editor. |
+| **Systems and departments** | The chosen list's systems as a tree. Under each system are its departments, and for trunked systems its sites. Each line shows a count, such as **Fire (2)**. A **⊘** at the end means it is set to Avoid. **Ctrl-click** or **Shift-click** selects several (Chapter 4). | **+ Conventional**, **+ Trunked**, a system-type list, **+ Department**, **+ Site**, **Delete**. |
+| **Channels / talkgroups** | On the **Channels** tab: the channels (or talkgroups) of the department you clicked — or of every department you selected — with frequency or TGID, name, service type, and **⊘** if avoided. The **Quick Keys** tab beside it is the quick-key planner (Chapter 4). | A **Frequency (MHz) or TGID** box, **+ Add**, **Delete**, and the channel editor. |
 
-Drag the thin gaps between the columns to make one wider. The toolbar along the top holds **Open SD card…**, **Validate**, **Save to card**, **Import CSV…**, **Export CSV…**, **Import ▾** and **Export ▾**.
+Drag the thin gaps between the columns to make one wider. The toolbar along the top holds **Open SD card…**, **Validate**, **Save to card**, **Import CSV…**, **Export CSV…**, **Import ▾** and **Export ▾**. The row under it — **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Sort ▾**, **Number tags ▾**, **Avoid**, **Unavoid** — is the editing toolbar, explained in Chapter 4.
 
 
 ## Favorites Lists
@@ -295,7 +295,7 @@ A **favorites list** is a named collection of systems you want to scan — for e
 1. To open a list, click its name in the **Favorites lists** column. Its systems appear in the middle and the status line counts them, for example **My Local: 2 systems, 3 channels, 2 talkgroups.**
 2. To make a new list, type a name in the **Name for new item** box under the column (for example `Fox River Trip`) and click **New list**. If you leave the box empty it is called **New List 2** (or the next number).
 
-> **Save before switching lists.** — Clicking another list reloads it from the card. Any unsaved changes to the list you were on are thrown away without a warning. Click **Save to card** first.
+> **Switching lists keeps your changes.** — Click from list to list as often as you like: each list you opened keeps its unsaved changes, its Undo history and what you had selected until you click **Save to card**, which saves them all. The status line reminds you with **(Unsaved changes from earlier in this session are kept.)** Only **Open SD card…** again, or closing SDS Studio, throws unsaved changes away — without asking.
 
 > **New list writes straight away.** — **New list** creates the empty list file and adds it to the card's list index (`f_list.cfg`) immediately — you do not need to click **Save to card** for the new list to exist. Do this only on a card (or copy) you have backed up.
 
@@ -312,7 +312,7 @@ The **Name for new item** box under the Favorites lists column names whatever yo
 | **+ Trunked** | A trunked system of the type shown in the drop-down list beside it (default name **New Trunked System**). | A list |
 | **+ Department** | A department in the selected system (default name **New Department**). | Any line of a system |
 | **+ Site** | A site in the selected trunked system (default name **New Site**). If the **Frequency (MHz) or TGID** box holds a frequency, it becomes the site's first frequency. | A trunked system |
-| **Delete** | Removes the selected system, department or site and everything under it. There is no confirmation. | The item to remove |
+| **Delete** | Removes every selected system, department and site, with everything under them. There is no confirmation, but **Undo** brings them back. | The items to remove (Ctrl-click for several) |
 
 The drop-down list beside **+ Trunked** chooses the trunked system type. Pick the one that matches the real system (RadioReference or the Database tab will tell you).
 
@@ -336,12 +336,12 @@ The drop-down list beside **+ Trunked** chooses the trunked system type. Pick th
 2. To add one, type in the **Frequency (MHz) or TGID** box under the channel list: a frequency in megahertz for a conventional department (for example `154.4150`), or a talkgroup number for a trunked department (for example `1201`). To add a frequency to a site, click the site in the middle and type the site frequency.
 3. If you want a name, type it in **Name for new item** first. Otherwise a conventional channel is named after its frequency and a talkgroup is named **TG** plus its number.
 4. Click **+ Add**. The new channel appears at the bottom of the list and is selected so you can edit it.
-5. To remove a channel, select it and click the **Delete** button beside **+ Add**. There is no confirmation.
+5. To remove channels, select one (or several, with **Ctrl-click**) and click the **Delete** button beside **+ Add**. There is no confirmation, but the status line says, for example, **Deleted 2 channels. Press Undo (Ctrl+Z) to bring them back.**
 
 
 ## The Channel Editor
 
-The box under the channel list edits the selected channel or talkgroup. Changes go into the list straight away (the list becomes unsaved); nothing reaches the card until **Save to card**.
+The box under the channel list edits the selected channel or talkgroup. Changes go into the list straight away (the list becomes unsaved), and each one is a separate **Undo** step; nothing reaches the card until **Save to card**. With two or more channels selected, the **Bulk Edit** box takes its place (Chapter 4).
 
 | Field | What it means | What to type or pick |
 | --- | --- | --- |
@@ -353,12 +353,12 @@ The box under the channel list edits the selected channel or talkgroup. Changes 
 | **Delay** | Seconds the scanner waits after a transmission ends before moving on. | **30, 10, 5, 4, 3, 2, 1, 0**, or **-5** and **-10**, which listen that many seconds and then move on even if the talking continues. |
 | **Avoid: ON/OFF** | ON makes the scanner skip this channel. | Click to switch. |
 | **Priority: ON/OFF** | ON makes it a priority channel the scanner checks often. | Click to switch. |
-| **Number tag** | A number (0–99) you can type on the scanner to jump straight to this channel. | A number, or leave empty. Takes effect when you leave the box. |
+| **Number tag** | A number (0–999) you can type on the scanner to jump straight to this channel. | A number, or **Off** (or empty) for none. Takes effect when you leave the box. **Number tags ▾** can number a whole system at once (Chapter 4). |
 
 
 ## Validate: Checking Before You Save
 
-Click **Validate** in the toolbar. A list of problems appears above the status line, worst first, and the status line sums it up, for example **1 error(s), 2 warning(s).** or **No problems found.**
+Click **Validate** in the toolbar. A list of problems appears above the status line, worst first, and the status line sums it up, for example **1 error(s), 2 warning(s).** or **No problems found.** **Validate** checks only the list on screen; **Save to card** checks every list you changed.
 
 | Kind | Examples | Blocks saving? |
 | --- | --- | --- |
@@ -369,9 +369,9 @@ Click **Validate** in the toolbar. A list of problems appears above the status l
 
 ## Save to Card
 
-1. Make your changes. **Save to card** turns blue when there is something to save.
-2. Click **Save to card**. SDS Studio runs **Validate** first. If there are errors, nothing is written and the status line says **Not saved — fix the errors listed below first.**
-3. Otherwise it backs up the old lists (first save only), writes the list, and deletes `app_data.cfg`. The status line says, for example, **Saved f_000001.hpd. Backup of the previous lists:** followed by the backup folder.
+1. Make your changes, in as many lists as you like. **Save to card** turns blue when there is something to save.
+2. Click **Save to card**. SDS Studio checks every list you changed first. If any has errors, nothing is written and the status line says **Not saved — fix the errors listed below first.** Problems in a list other than the one on screen start with its name in brackets, such as **[Weekend Trip]**.
+3. Otherwise it backs up the old lists (first save only), writes every changed list (and `f_list.cfg` if you changed favorites-list quick keys), and deletes `app_data.cfg`. The status line says, for example, **Saved f_000001.hpd, f_000002.hpd. Backup of the previous lists:** followed by the backup folder.
 4. Eject the card safely (Windows: **Eject**; Mac: drag to the Trash or click the eject arrow) before unplugging. The scanner rebuilds its index the next time it starts.
 
 ```
@@ -420,8 +420,8 @@ After an import the status line says **Imported 12 row(s).** and lists up to thr
 - **The card is not in the folder window.** — The scanner is in Serial mode, or the card is not inserted. Reconnect and choose **Mass Storage** on the scanner.
 - **… is listed in f_list.cfg but missing.** — The card's index names a list file that is not there. Do not save. Compare with your backup copy and restore if needed.
 - **Save to card stays faded.** — Nothing has changed yet, or no card is open.
-- **Not saved — fix the errors listed below first.** — Click each **Error** line's item, fix it, and save again. Warnings can stay.
-- **My changes disappeared.** — You switched to another list (or reopened the card) before saving. Make them again and save before switching.
+- **Not saved — fix the errors listed below first.** — Fix each **Error** line and save again. Warnings can stay. A line starting with a list name in brackets, such as **[Weekend Trip]**, is in that list: click the list to fix it.
+- **My changes disappeared.** — You clicked **Open SD card…** again, or closed SDS Studio, before saving; both throw changes away without asking. (Switching lists does not.) Make them again and save. If you only just made the mistake, try **Undo** first.
 - **I typed a frequency and it went back to the old value.** — SDS Studio could not read it. Type digits and one dot, such as `460.0250`.
 - **Select a system first. / Select a trunked system first. / Select a department (or site) first.** — Click the right kind of line in the middle column before the button.
 - **Enter a frequency in MHz, e.g. 154.4150 / Enter a TGID.** — The **Frequency (MHz) or TGID** box is empty or unreadable.
@@ -431,11 +431,160 @@ After an import the status line says **Imported 12 row(s).** and lists up to thr
 
 # 4. Program Tab Editing Tools
 
-*Multi-select bulk edit, cut, copy and paste, undo and redo, the quick-key planner, sorting, and number tags.*
+*Select many items at once, change them together with Bulk Edit, cut, copy and paste within and between lists, undo and redo, plan quick keys, sort, number, and avoid.*
 
-> **In a nutshell** — The Program tab is gaining power tools for bigger edits: select many channels at once and change them together, cut, copy and paste between lists, undo and redo, plan quick keys on a 0–99 grid that shows conflicts, sort, and assign number tags. This chapter will explain each one, step by step, once those controls are in the released app.
+> **In a nutshell** — **Ctrl-click** or **Shift-click** to select several items. With two or more channels selected, **Bulk Edit** changes one setting on all of them. **Cut**, **Copy** and **Paste** work within and between lists. **Undo** (**Ctrl+Z**) takes back any edit. The **Quick Keys** tab shows keys 0–99 with clashes in red. **Save to card** saves every list you changed.
 
-TODO-EDITING-CHAPTER — This chapter is a placeholder. The editing tools (multi-select bulk edit, cut/copy/paste, undo/redo, quick-key planner, sort, number tags) are being built in parallel and are not yet in this build. The full chapter, with every control named exactly, a field table for each tool, and a closing Troubleshooting section, will replace this paragraph when that work lands.
+
+## Selecting Several Items at Once
+
+![The editing toolbar (second row of buttons), a department and a system selected together in the tree, and their channels and talkgroups listed together on the right.](../internal/screenshots/program-editing.png)
+
+*Figure: The editing toolbar (second row of buttons), a department and a system selected together in the tree, and their channels and talkgroups listed together on the right.*
+
+Hold **Ctrl** (**Command** on a Mac) and click to add items one at a time, or hold **Shift** and click to take a whole run. This works in the **Systems and departments** tree and the **Channels / talkgroups** list; in the channel list **Ctrl+A** selects every row. **Cut**, **Copy**, **Delete**, **Avoid** and **Unavoid** act on whichever of the two you clicked in **last**.
+
+| You select | What you see |
+| --- | --- |
+| Several departments, or a whole system, in the tree | All of their channels and talkgroups in one list. Each row also shows its department's name in gray. |
+| One channel | The channel editor (Chapter 3). |
+| Two or more channels | The **Bulk Edit** box replaces the channel editor. |
+
+
+## The Editing Toolbar
+
+| Control | What it does |
+| --- | --- |
+| **Undo** / **Redo** | Take back the last edit, or put it back. Hover to see which, for example **Undo: Delete 2 channels (Ctrl+Z)**. |
+| **Cut** / **Copy** / **Paste** | Remove or copy the selected items, then put them where you select next. |
+| **Sort ▾** | Sorts channels or talkgroups by name, frequency or TGID. |
+| **Number tags ▾** | Renumbers channels and talkgroups, and lists duplicate numbers. |
+| **Avoid** / **Unavoid** | Turn Avoid on or off for every selected item. The status line counts them, for example **Avoid: 3 changed, 1 already avoided.** |
+| **Selected: …** | What the buttons act on, for example **Selected: 3 channels, 2 talkgroups**, or **Nothing selected**. |
+| **Clipboard: …** | What **Paste** will put in, for example **Clipboard: 2 channels**. |
+
+
+## Bulk Edit: Change Many Channels at Once
+
+1. Select two or more channels or talkgroups. The **Bulk Edit** box opens and says what it will change, for example **Changes 3 channels, 2 talkgroups.**
+2. Pick a **Setting** (it starts on **Delay**). The gray line underneath lists the allowed values.
+3. Type a value in **New value**, or click the box and pick one. Capitals do not matter: `nfm` becomes **NFM**.
+4. Click **Apply to selection**. A bold summary and one line per item appear: **Changed**, **Already set**, or **Skipped** (that item has no such setting).
+
+![Bulk Edit after setting Modulation to NFM: one channel changed, two already had NFM, and the two talkgroups were skipped.](../internal/screenshots/bulk-edit.png)
+
+*Figure: Bulk Edit after setting Modulation to NFM: one channel changed, two already had NFM, and the two talkgroups were skipped.*
+
+| Setting | Allowed values | Applies to |
+| --- | --- | --- |
+| **Service Type** | A name or number from the **Service** list, such as `Law Dispatch` or `2` | Both |
+| **Delay** | 30, 10, 5, 4, 3, 2, 1, 0, -5, -10 (seconds) | Both |
+| **Avoid** | Off, On | Both |
+| **Priority** | Off, On | Both |
+| **Volume Offset** | -3 to 3 (`+2` is accepted) | Both |
+| **Alert Tone** | Off, 1 to 9 | Both |
+| **Alert Volume** | Auto, 1 to 15 | Both |
+| **Alert Light Color** | Off, Blue, Red, Magenta, Green, Cyan, Yellow, White | Both |
+| **Alert Light Pattern** | On, Slow Blink, Fast Blink | Both |
+| **Attenuator** | Off, On | Channels only |
+| **Audio Type** | ALL, ANALOG, DIGITAL | Talkgroups only |
+| **TDMA Slot** | 1, 2, Any | Talkgroups only |
+| **Modulation** | AUTO, AM, NFM, FM | Channels only |
+
+A value that is not allowed changes nothing: a red box explains why, for example **'7' is not allowed for Delay; use one of: 30, 10, 5, …**. Each **Apply to selection** is one step, so **Undo** puts every old value back at once.
+
+
+## Cut, Copy and Paste
+
+1. Select channels in the channel list, or departments, sites or systems in the tree. A department or system comes with everything inside it.
+2. Click **Copy** (**Ctrl+C**) or **Cut** (**Ctrl+X**). The status line says, for example, **Copied 2 channels. Select where it should go (in this or another favorites list) and press Paste (Ctrl+V).**
+3. To paste into another list, click it under **Favorites lists**. Unsaved edits in the first list are kept.
+4. Select the destination (see the table) and click **Paste** (**Ctrl+V**). The status line says, for example, **Pasted 2 channels into 'Ham'.**
+
+| Pasting | Select first | Where it goes |
+| --- | --- | --- |
+| Channels | A channel (click in the channel list last), or a conventional department | Right after that channel, or at the end of the department |
+| Talkgroups | A talkgroup, or a trunked department | The same way |
+| Departments or sites | The system, or anything in it | Into that system (a conventional department needs a conventional system; trunked departments and sites need a trunked system) |
+| Systems | A system, or nothing | Right after that system, or at the end of the list |
+
+> **All or nothing, as often as you like.** — If any item does not fit, nothing is pasted and the status line says why. Every paste makes fresh copies, so you can paste again and again. A copy also goes on your computer's clipboard, so a second SDS Studio window can paste it. A talkgroup number that does not suit the new system is listed as a warning.
+
+
+## Undo and Redo
+
+- Every change to a list is one step: adding, deleting, each editor field, Bulk Edit, cut, paste, sort, renumber, Avoid, quick keys and **Import CSV…**.
+- Each list keeps its own history of up to 100 steps, even while you work on another list, and saving does not erase it.
+- The status line confirms, for example **Undone: Delete 2 channels.**, and your selection comes back.
+- Undo back to what is on the card and that list counts as unchanged again.
+
+> **Edits on other tabs clear the history.** — When the **Map** or **Database** tab, **Activity** unit names, or an import window changes the open list, its Undo history is erased — undoing older steps would also throw that change away. The status line says so, for example **The Map tab changed this list, so Undo/Redo history was cleared …**. Favorites-list quick keys are never covered by Undo.
+
+
+## The Quick-Key Planner
+
+A **quick key** is a number from 0 to 99 that switches a list, system or department on or off from the scanner's keypad. Two items with the same key in the same space clash: one key then switches both. Click the **Quick Keys** tab beside **Channels**, then choose a **Quick-key space**:
+
+| Quick-key space | Shows |
+| --- | --- |
+| **Favorites lists (f_list.cfg)** | Every favorites list on the card. |
+| **Systems in this favorites list** | The systems of the open list (the starting choice). |
+| **Departments and sites in the selected system** | The departments and sites of the system selected in the tree. (Uniden does not say whose keys a site shares; planning sites here is not yet confirmed on a real radio.) |
+
+![The Quick Keys tab: two systems share key 1, so its cell is red, the red box names them, and the picked system can be moved.](../internal/screenshots/quick-key-planner.png)
+
+*Figure: The Quick Keys tab: two systems share key 1, so its cell is red, the red box names them, and the picked system can be moved.*
+
+Blue cells are in use, red cells clash (**2 items!**), an orange border marks the clicked cell, and faded cells are keys the scanner has switched off. The summary reads, for example, **1 of 100 keys used · 0 item(s) with no key · 1 conflict(s) · next free key: 0**.
+
+1. Click a red cell. The text under the grid says, for example, **Quick key 1 is used by 2 items — a conflict. Move all but one to another key.**
+2. Under **Used by the selected key**, click the item to move. It is now *picked*.
+3. Click **Next free key**, or click an empty cell and then **Move 'Sample P25' to key 7** (the words follow your choices).
+4. The red disappears. Click **Save to card** to keep it.
+
+| Button | What it does |
+| --- | --- |
+| **Move '…' to key …** | Gives the picked item the clicked key. If that key is taken, the move still happens and the status line warns of the clash. |
+| **Next free key** | Gives the picked item the lowest unused key. |
+| **Turn key off** | Sets the picked item's key to Off. |
+| **Turn their keys off** | Turns off the keys of every system, department and site selected in the tree. |
+| **Give each a free key** | Gives each item selected in the tree a free key, leaving alone any that already have their own. |
+
+
+## Sort and Number Tags
+
+**Sort ▾** sorts the channels of every selected department (a selected system sorts all its departments): **By name (A to Z)**, **By name (Z to A)**, **By frequency (low to high)**, **By frequency (high to low)**, **By TGID (low to high)**, **By TGID (high to low)**. Frequency works on conventional departments only, TGID on trunked ones only; other departments are skipped and the status line says so.
+
+**Number tags ▾** opens a box. A number tag (0–999) lets you jump to a channel by typing its number on the scanner. Select a system or one of its departments, set **First number** and **Step** (both start at 1), and click **Renumber**: the **whole system** is numbered in order, department by department. **Duplicate number tags** lists numbers used twice, or says **None found in this favorites list.**
+
+
+## Keyboard Shortcuts
+
+| Keys (Command instead of Ctrl on a Mac) | What it does |
+| --- | --- |
+| **Ctrl+Z** | Undo |
+| **Ctrl+Y** or **Ctrl+Shift+Z** | Redo |
+| **Ctrl+X**, **Ctrl+C**, **Ctrl+V** | Cut, Copy, Paste |
+| **Delete** | Deletes the selected items. Works only after clicking in the tree or the channel list. |
+| **Ctrl+A** | Selects every row of the channel list. |
+| Any of these while typing in a box | Edits the text in the box instead, never the list. |
+
+
+## Saving Every Changed List
+
+**Save to card** saves **every** favorites list you changed since opening the card, plus `f_list.cfg` if favorites-list quick keys changed. Errors in any of them stop the whole save; lines from other lists start with the list's name in brackets, such as **[Weekend Trip]**. The status line then names each file: **Saved f_000001.hpd, f_000002.hpd.** Clicking **Open SD card…** again, or closing SDS Studio, throws away unsaved edits in every list **without asking** — save first.
+
+
+## Troubleshooting
+
+- **The editing buttons are faded.** — Open a card and click a list; **Cut** and **Copy** also need a selection. **Bulk Edit** needs two or more channels selected.
+- **Can't paste here. Channels can only be pasted into a conventional department (C-Group).** (or similar) — Select a destination from the paste table, or click a department first.
+- **The clipboard doesn't hold favorites items that can be pasted.** — Your computer's clipboard holds other text. Copy the items again in SDS Studio.
+- **Ctrl+Z undid my typing, not my edit.** — The cursor was in a text box. Click the channel list, then press **Ctrl+Z**.
+- **Undo is faded after using the Map or Database tab.** — Its history was cleared on purpose (see the warning above).
+- **Numbering … would reach …; the highest number tag is 999.** — Use a smaller **First number** or **Step**.
+- **Skipped 1: Only trunked departments can be sorted by TGID.** — Sort conventional departments by name or frequency.
+- **My edits disappeared.** — The card was reopened, or SDS Studio closed, before saving. Make them again and save.
 
 
 # 5. The Database Tab (HomePatrol Database)
@@ -2083,7 +2232,7 @@ The first shows every list and its size; the second checks them all (look for **
 4. `sds import channels.csv f_000001.hpd` — new rows are added; the old file is kept as a backup.
 5. `sds validate f_000001.hpd` to check the result.
 
-Import *adds* rows; it does not change or remove existing channels. To change existing channels in bulk, use the desktop app.
+Import *adds* rows; it does not change or remove existing channels. To change existing channels in bulk, use the desktop app's **Bulk Edit** (Chapter 4).
 
 
 ### See What Sentinel Changed
@@ -2289,11 +2438,27 @@ Each scanner in the settings file has an `id`, a `name`, and either `serial` (fo
 | The card does not show in the folder window | The scanner is in Serial mode, the card is out, or the cable only charges. Choose **Mass Storage** on the scanner. |
 | **… is listed in f_list.cfg but missing.** | Do not save. Compare with your backup and restore. |
 | **Save to card** is faded | Nothing has changed, or no card is open. |
-| **Not saved — fix the errors listed below first.** | Fix each **Error**; warnings may stay. |
-| My edits vanished | You switched lists or reopened the card before saving. Save before switching. |
+| **Not saved — fix the errors listed below first.** | Fix each **Error**; warnings may stay. A line starting with **[list name]** is in another list you changed — click that list to fix it. |
+| My edits vanished | You clicked **Open SD card…** again or closed SDS Studio before saving — both discard unsaved edits without asking. Switching lists does not. If it just happened inside a list, try **Undo**. |
 | A frequency I typed reverted | It could not be read. Type digits and one dot, such as `154.4150`, then press **Tab**. |
 | The scanner still shows old programming | Eject the card before unplugging, then restart the scanner. |
 | The scanner rebuilt something on start-up | Normal: SDS Studio deletes `app_data.cfg` after saving, as Uniden requires. |
+
+
+## Editing Tools on the Program Tab
+
+| Symptom | Fix |
+| --- | --- |
+| **Undo**, **Cut**, **Paste** and the rest of the editing row are faded | Open a card and click a favorites list. **Cut** and **Copy** also need something selected; **Undo** needs an edit to undo. |
+| **Bulk Edit** does not appear | Select two or more channels or talkgroups with **Ctrl-click** or **Shift-click** (or **Ctrl+A** in the channel list). |
+| Bulk Edit says **… is not allowed for …; use one of: …** | Nothing was changed. Pick a value from the list in the **New value** box. |
+| Bulk Edit lists items as **Skipped** | Normal: that kind of item has no such setting (for example **Modulation** on a talkgroup). |
+| **Can't paste here.** followed by a reason | Select a destination that can hold what you copied: a department for channels, a system for departments and sites, a system or nothing for systems (Chapter 4). |
+| **The clipboard doesn't hold favorites items that can be pasted.** | Your computer's clipboard holds other text. Copy the items again in SDS Studio. |
+| **Ctrl+Z** undid typing instead of my edit | The cursor was in a text box. Click the tree or channel list first. |
+| Undo stopped working after I used the Map, Database or an import | That cleared the list's Undo history on purpose; the status line says so. Fix mistakes by hand, or reopen the card to start over from what is saved. |
+| The Quick Keys grid shows a red cell | Two items share that key. Click it, pick one item under **Used by the selected key**, and click **Next free key**. |
+| **Numbering … would reach …; the highest number tag is 999.** | Use a smaller **First number** or **Step**. |
 
 
 ## Database, Map and Imports
@@ -2452,6 +2617,7 @@ Uniden's documents leave some details out or garble them. SDS Studio makes a car
 | **MHz** | Megahertz: millions of cycles per second. Scanner frequencies are given in MHz, such as `154.4150`. |
 | **NAC** | Network Access Code: a code on P25 transmissions, like a digital CTCSS. |
 | **NXDN** | A digital radio standard. |
+| **Number tag** | A number (0–99 for systems, 0–999 for channels and talkgroups) you type on the scanner to jump straight to that item. |
 | **P25** | Project 25, the most common digital public-safety radio standard. Phase I and Phase II (TDMA) versions exist. |
 | **Priority channel** | A channel the scanner checks often, even while listening to another. |
 | **Quick key** | A number (0–99) on the scanner's keypad that turns a list, system or department on or off. |
@@ -2520,12 +2686,16 @@ Uniden's documents leave some details out or garble them. SDS Studio makes a car
 | Term | Meaning |
 | --- | --- |
 | **Activity database** | The `activity.db` file where every hit is logged. |
+| **Bulk Edit** | The Program-tab box that changes one setting on many channels and talkgroups at once. |
+| **Clipboard** | Where **Cut** and **Copy** keep items until you **Paste** them. SDS Studio also puts a copy on your computer's clipboard. |
 | **Import report** | The summary shown after an import, listing skipped rows, warnings and notes. |
+| **Quick-key space** | A set of quick keys that must not clash: the favorites lists, the systems of one list, or the departments and sites of one system. |
 | **Rule** | An alert setting: what to match, when, and where to send it. |
 | **sds** | SDS Studio's command-line tool. |
 | **Station server** | `sdsstudio-server`, the no-window program that runs scanners and the web remote. |
 | **Status line** | The sentence at the bottom of each tab describing the last thing that happened. |
 | **Toggle button** | A button that switches ON and OFF and says which on its face. |
+| **Undo history** | The list of edits **Undo** can take back: up to 100 per favorites list, cleared when another tab changes that list. |
 | **Validate** | SDS Studio's check of a list against Uniden's rules before saving. |
 | **Web remote** | The phone and tablet page served by the station server. |
 
@@ -2534,7 +2704,7 @@ Uniden's documents leave some details out or garble them. SDS Studio makes a car
 
 *Every key that does something special in SDS Studio, plus the standard keys that work everywhere.*
 
-> **In a nutshell** — SDS Studio is mostly clicked, so it has only a few special keys: **Enter** runs a Database name search, the **+**, **−** and arrow keys zoom and move the Map (click the map first), and **Ctrl+C** stops `sds monitor`. The standard keys — **Tab** to move between boxes, **Space** to press the focused button — work everywhere. There are no menu-bar shortcuts such as Ctrl+S in this version.
+> **In a nutshell** — SDS Studio is mostly clicked, so it has only a few special keys. On the Program tab, **Ctrl+Z** undoes a list edit, **Ctrl+Y** redoes it, **Ctrl+X**, **Ctrl+C** and **Ctrl+V** cut, copy and paste channels and departments, and **Delete** deletes the selection. **Enter** runs a Database name search, the **+**, **−** and arrow keys zoom and move the Map (click the map first), and **Ctrl+C** stops `sds monitor`. The standard keys — **Tab** to move between boxes, **Space** to press the focused button — work everywhere. There are no menu-bar shortcuts such as Ctrl+S in this version.
 
 
 ## Keys That Work Everywhere
@@ -2544,13 +2714,26 @@ Uniden's documents leave some details out or garble them. SDS Studio makes a car
 | **Tab** / **Shift+Tab** | Move to the next or previous box or button. Also *commits* the Program tab's frequency, tone and number-tag boxes, which take effect when you leave them. |
 | **Space** or **Enter** | Press the focused button, or switch the focused toggle button. |
 | **Up** / **Down** arrows | Move through a list, or change the choice in a focused drop-down list. |
-| **Ctrl+C**, **Ctrl+V**, **Ctrl+X**, **Ctrl+A** (Command on a Mac) | Copy, paste, cut and select all inside a text box. |
-| **Ctrl+Z** (Command+Z on a Mac) | Undo typing inside a text box only. It does not undo edits to a list. |
+| **Ctrl+C**, **Ctrl+V**, **Ctrl+X**, **Ctrl+A** (Command on a Mac) | Copy, paste, cut and select all inside a text box. On the Program tab, outside a text box, they act on list items (see below). |
+| **Ctrl+Z** (Command+Z on a Mac) | Inside a text box: undo typing. On the Program tab, outside a text box: undo the last list edit (see below). |
 
 
 ## Program Tab
 
-The Program tab has no special keys in this version. Use **Tab** to leave the **Freq / TGID**, **Tone / NAC** and **Number tag** boxes so your change takes effect. Undo and redo for list edits are part of the editing tools described in Chapter 4.
+These keys work anywhere on the Program tab **except while the cursor is in a text box** — there they edit the text instead, so typing can never undo, cut or delete list items by accident. Click the tree or the channel list first. On a Mac, use **Command** instead of **Ctrl**. The editing tools themselves are explained in Chapter 4.
+
+| Key | Where | What it does |
+| --- | --- | --- |
+| **Ctrl+Z** | Program tab | **Undo**: takes back the last edit to the list on screen. Same as the **Undo** button. |
+| **Ctrl+Y** or **Ctrl+Shift+Z** | Program tab | **Redo**: puts back what you undid. |
+| **Ctrl+X** | Program tab | **Cut** the selected items (channels, or departments, sites and systems — whichever list you clicked last). |
+| **Ctrl+C** | Program tab | **Copy** the selected items. |
+| **Ctrl+V** | Program tab | **Paste** into the selected department, system or list. |
+| **Delete** | The **Systems and departments** tree or the channel list, after clicking in it | Deletes every selected item. **Undo** brings them back. |
+| **Ctrl+A** | The channel list | Selects every channel or talkgroup shown, which opens **Bulk Edit**. |
+| **Ctrl-click** / **Shift-click** | Tree and channel list | Select several items, or a run of items. |
+
+Use **Tab** to leave the **Freq / TGID**, **Tone / NAC** and **Number tag** boxes so your change takes effect. There is no keyboard shortcut for **Save to card**; click the button.
 
 
 ## Database Tab
@@ -2598,7 +2781,7 @@ Click once on the map so it has the keyboard focus, then:
 
 *Every tab, inner tab, toolbar button, menu and window in SDS Studio, and where in this manual each is explained.*
 
-> **In a nutshell** — SDS Studio has no menu bar. Everything is reached from the eight tabs across the top, their inner tabs, the toolbar of each tab, and two drop-down menus on the Program tab: **Import ▾** and **Export ▾**. Use this chapter to find any control by name.
+> **In a nutshell** — SDS Studio has no menu bar. Everything is reached from the eight tabs across the top, their inner tabs, the toolbar of each tab, and four drop-down buttons on the Program tab: **Import ▾**, **Export ▾**, **Sort ▾** and **Number tags ▾**. Use this chapter to find any control by name.
 
 
 ## The Main Window
@@ -2617,10 +2800,16 @@ Click once on the map so it has the keyboard focus, then:
 | Toolbar | **Open SD card…**, **Validate**, **Save to card**, **Import CSV…**, **Export CSV…**, **Import ▾**, **Export ▾**, card path | 3, 6 |
 | **Import ▾** menu | **From CHIRP (CSV file)…**, **From an ICS 205 radio plan (CSV file)…**, **From RadioReference…** | 6 |
 | **Export ▾** menu | **ICS 205 radio plan (CSV or printable form)…** | 6 |
+| Editing toolbar (second row) | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Sort ▾**, **Number tags ▾**, **Avoid**, **Unavoid**, **Selected: …**, **Clipboard: …** | 4 |
+| **Sort ▾** menu | **By name (A to Z)**, **By name (Z to A)**, **By frequency (low to high)**, **By frequency (high to low)**, **By TGID (low to high)**, **By TGID (high to low)** | 4 |
+| **Number tags ▾** box | **Renumber channels and talkgroups**: **First number**, **Step**, **Renumber**; **Duplicate number tags** | 4 |
 | **Favorites lists** | List of lists, **Name for new item**, **New list** | 3 |
 | **Systems and departments** | Tree, **+ Conventional**, **+ Trunked**, system-type list, **+ Department**, **+ Site**, **Delete** | 3 |
-| **Channels / talkgroups** | Channel list, **Frequency (MHz) or TGID**, **+ Add**, **Delete** | 3 |
-| Channel editor | **Name**, **Freq / TGID**, **Mode**, **Tone / NAC**, **Service**, **Delay**, **Avoid: ON/OFF**, **Priority: ON/OFF**, **Number tag** | 3 |
+| Right-hand inner tabs | **Channels**, **Quick Keys** | 3, 4 |
+| **Channels** → **Channels / talkgroups** | Channel list (multi-select), **Frequency (MHz) or TGID**, **+ Add**, **Delete** | 3, 4 |
+| Channel editor (one channel selected) | **Name**, **Freq / TGID**, **Mode**, **Tone / NAC**, **Service**, **Delay**, **Avoid: ON/OFF**, **Priority: ON/OFF**, **Number tag** | 3 |
+| **Bulk Edit** (two or more selected) | **Setting**, **New value**, **Apply to selection**, allowed values, result list | 4 |
+| **Quick Keys** | **Quick-key space** (**Favorites lists (f_list.cfg)**, **Systems in this favorites list**, **Departments and sites in the selected system**), 0–99 grid, **Move '…' to key …**, **Next free key**, **Turn key off**, **Used by the selected key**, **Everything in this space**; **Items selected in the tree:** **Turn their keys off**, **Give each a free key** | 4 |
 | Bottom | Problem list, status line | 3 |
 
 

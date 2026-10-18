@@ -294,7 +294,7 @@
    "p": "**What it does.** `MapControl` (in `SdsStudio.Desktop/Controls/MapControl.cs`) is a custom-drawn Avalonia control: tiles under a latitude/longitude grid, features on top, a scale bar and the attribution line. Drag pans, the wheel zooms, a click picks a location, and dragging the selected circle's edge changes its radius, raising `MapClicked` and `RadiusDragged` events for the view-model."
   },
   {
-   "p": "**Why it was built this way.** All the math lives in `MapViewport`, so the control is mostly drawing and input plumbing. The grid and overlays always draw, so the map stays useful with no network at all. The desktop app is being rebuilt by other contributors, so this book does not describe the map view-model; the control itself is a stable component."
+   "p": "**Why it was built this way.** All the math lives in `MapViewport`, so the control is mostly drawing and input plumbing. The grid and overlays always draw, so the map stays useful with no network at all. `MapViewModel` takes only the tile source; Chapter 13 shows how `MainViewModel` loads the Program tab's open list into it and turns its edits into `NotifyListEdited`."
   },
   {
    "p": "**How it works.** `Render` draws in a fixed order; the attribution is always last, so nothing can cover it:"

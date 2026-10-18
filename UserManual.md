@@ -4,7 +4,7 @@
 
 > **This is the plain-Markdown summary of the user manual.** The full, illustrated manual — every
 > screen, every field, worked examples, and a Troubleshooting section for every feature — is
-> **`docs/published/SdsStudio_User_Manual.docx`**, built from `docs/user-manual/chapters/*.json`
+> **`docs/published/SdsStudio_User_Manual.docx`** (with a printable `.pdf` beside it), built from `docs/user-manual/chapters/*.json`
 > (run `python docs/user-manual/build.py`). Its Markdown mirror is
 > `docs/user-manual/SdsStudio_User_Manual.md`. Installing is covered in the separate
 > **Installation Guide** (`docs/published/SdsStudio_Installation_Guide.docx`).
@@ -118,8 +118,10 @@ card (or its BCDx36HP folder)**, and confirm. The status line names the model an
 - **+ Site** uses a frequency typed in the Frequency/TGID box as the site's first frequency.
 - Trunked types: **P25Standard, P25OneFrequency, P25X2_TDMA, Motorola, Edacs, Ltr, MotoTrbo,
   DmrOneFrequency, Nxdn, NxdnOneFrequency**.
-- **Delete** (both) has no confirmation.
-- **Switching to another list discards unsaved changes without warning — save first.**
+- **Delete** (both) deletes every selected item, with no confirmation — **Undo** brings them back.
+- **Switching lists keeps unsaved changes** (and each list's undo history and selection); **Save to
+  card** saves every changed list. Reopening the card or closing the app discards them without asking.
+- The second toolbar row (**Undo** … **Unavoid**) and the **Quick Keys** inner tab are Chapter 4.
 - **New list** writes the new empty list and `f_list.cfg` to the card immediately.
 
 **Channel editor**
@@ -133,7 +135,7 @@ card (or its BCDx36HP folder)**, and confirm. The status line names the model an
 | **Service** | Service type (Law Dispatch, Fire Dispatch, Ham, …) |
 | **Delay** | 30, 10, 5, 4, 3, 2, 1, 0, -5, -10 seconds |
 | **Avoid: ON/OFF**, **Priority: ON/OFF** | Skip it / check it often |
-| **Number tag** | 0–99, or empty |
+| **Number tag** | 0–999, or Off/empty |
 
 **Validate** lists problems worst-first above the status line. **Errors** (block saving): bad
 frequency, mode, tone/NAC, TGID for the system type, trunked system without sites, site without
@@ -141,9 +143,10 @@ frequencies, name too long or unprintable, bad delay/quick key/number tag, bad l
 **Warnings**: out of SDS100/SDS200 coverage, duplicate channel or TGID, empty name, conventional
 system with no departments. **Info**: list has no systems.
 
-**Save to card** validates, then (first time) backs up to
-`SdsStudio_backups/favorites_lists_YYYYMMDD_HHMMSS`, writes the list, deletes `app_data.cfg`, and
-reports the backup folder. Eject the card before unplugging. To restore: rename `favorites_lists`
+**Validate** checks the list on screen. **Save to card** validates every changed list, then (first
+time) backs up to `SdsStudio_backups/favorites_lists_YYYYMMDD_HHMMSS`, writes every changed list
+(and `f_list.cfg` if favorites-list quick keys changed), deletes `app_data.cfg`, and reports the
+backup folder. Eject the card before unplugging. To restore: rename `favorites_lists`
 to `favorites_lists_broken`, copy the backup folder into `BCDx36HP`, rename it `favorites_lists`.
 
 **CSV spreadsheets.** Columns: **Type, System, SystemType, Department, Name, Frequency, TGID,
@@ -155,12 +158,73 @@ CSV. Template: `samples/channels_template.csv`.
 
 ## 4. Program tab editing tools
 
-<!-- TODO-EDITING-CHAPTER: fill in when the Phase 6 editing UI lands (multi-select bulk edit,
-cut/copy/paste, undo/redo, quick-key planner, sort, number tags). Full chapter: docs/user-manual/chapters/04-program-editing-tools.json -->
+**Selecting several.** **Ctrl-click** (Command on a Mac) or **Shift-click** in the **Systems and
+departments** tree or the **Channels / talkgroups** list; **Ctrl+A** selects every channel. Several
+departments (or a whole system) show all their channels in one list, each row naming its
+department. One channel selected shows the channel editor; two or more show **Bulk Edit**. Cut,
+Copy, Delete, Avoid and Unavoid act on whichever pane you clicked in last.
 
-Multi-select bulk edit, cut/copy/paste between lists, undo/redo, the 0–99 quick-key planner with
-conflict display, sorting and number tags are being added to the Program tab. This section will
-describe them once they are in the released app.
+**Editing toolbar** (second row, needs an open list): **Undo**, **Redo**, **Cut**, **Copy**,
+**Paste**, **Sort ▾**, **Number tags ▾**, **Avoid**, **Unavoid**, then **Selected: …** (or
+**Nothing selected**) and **Clipboard: …** (or **Clipboard: empty**).
+
+**Bulk Edit** — **Setting**, **New value** (type or pick; case ignored), **Apply to selection**.
+The gray line lists the allowed values; a refused value changes nothing and is shown in a red box.
+Results: **Changed**, **Already set**, **Skipped** (no such setting). One apply = one undo step.
+
+| Setting | Allowed values | Applies to |
+| --- | --- | --- |
+| **Service Type** | A service-type name or number (e.g. `Law Dispatch`, `2`) | Both |
+| **Delay** | 30, 10, 5, 4, 3, 2, 1, 0, -5, -10 | Both |
+| **Avoid**, **Priority** | Off, On | Both |
+| **Volume Offset** | -3 … 3 (`+2` accepted) | Both |
+| **Alert Tone** | Off, 1–9 | Both |
+| **Alert Volume** | Auto, 1–15 | Both |
+| **Alert Light Color** | Off, Blue, Red, Magenta, Green, Cyan, Yellow, White | Both |
+| **Alert Light Pattern** | On, Slow Blink, Fast Blink | Both |
+| **Attenuator** | Off, On | Channels only |
+| **Audio Type** | ALL, ANALOG, DIGITAL | Talkgroups only |
+| **TDMA Slot** | 1, 2, Any | Talkgroups only |
+| **Modulation** | AUTO, AM, NFM, FM | Channels only |
+
+**Cut / Copy / Paste** (Ctrl+X / Ctrl+C / Ctrl+V). Copying a department or system takes everything
+in it. Paste goes: channels/talkgroups → after the selected channel, or into the selected
+(conventional/trunked) department; departments and sites → the selected system (matching type);
+systems → after the selected system, or the end of the list. To paste into another list, click it
+under **Favorites lists** — unsaved edits are kept. Pastes are all-or-nothing (**Can't paste here.**
+plus the reason), make fresh copies each time, and also travel through the system clipboard (so a
+second SDS Studio window can paste them). Talkgroup IDs that don't suit the new system are warnings.
+
+**Undo / Redo** (Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z). Every list change is one step (add, delete, each
+editor field, Bulk Edit, cut, paste, sort, renumber, avoid, quick keys, Import CSV…). Up to 100
+steps per list; each list keeps its own history while you switch lists; saving keeps it. Status:
+**Undone: …** / **Redone: …**. **Edits made by the Map, Database or Activity tab or an import
+window clear that list's history** (the status line says so). Favorites-list quick keys
+(`f_list.cfg`) are not covered by Undo.
+
+**Quick Keys tab** (beside **Channels**). **Quick-key space**: **Favorites lists (f_list.cfg)**,
+**Systems in this favorites list** (default), **Departments and sites in the selected system**.
+A 10×10 grid of keys 0–99: blue = in use, red = conflict (**2 items!**), orange border = selected,
+faded = switched off on the scanner; summary such as **1 of 100 keys used · 0 item(s) with no key ·
+1 conflict(s) · next free key: 0**; red conflict box. Click a key, pick an item in **Used by the
+selected key** or **Everything in this space**, then **Move '…' to key …**, **Next free key** or
+**Turn key off**. **Items selected in the tree:** **Turn their keys off**, **Give each a free key**
+(skips items that already have their own key). *Not yet confirmed:* sites are planned in their
+system's department space.
+
+**Sort ▾**: **By name (A to Z / Z to A)**, **By frequency (low to high / high to low)**
+(conventional only), **By TGID (low to high / high to low)** (trunked only); acts on the selected
+departments, or every department of a selected system. **Number tags ▾**: **First number**,
+**Step** (default 1, 1), **Renumber** — numbers every channel and talkgroup of the whole selected
+system, 0–999, in file order; **Duplicate number tags** lists clashes or **None found in this
+favorites list.** **Avoid** / **Unavoid** work on any selected items.
+
+**Keys** work only when the cursor is not in a text box; **Delete** only after clicking in the tree
+or the channel list.
+
+**Save to card** writes every changed list (plus `f_list.cfg` when favorites-list quick keys
+changed); errors in any of them block the save, and lines from other lists start with
+**[list name]**. **Open SD card…** again, or closing the app, discards unsaved edits without asking.
 
 ---
 
@@ -491,10 +555,12 @@ The full manual has five reference chapters:
   `SdsStudio_backups` or your own copy.
 - **Glossary** (Chapter 18) — every term and abbreviation (AGC, CTCSS, DCS, HPDB, LCN, MQTT, NAC,
   P25, SAME, TGID, UDP, …).
-- **Keyboard Shortcuts** (Chapter 19) — **Enter** in the Database **Name contains** box searches;
+- **Keyboard Shortcuts** (Chapter 19) — on the Program tab (outside text boxes) **Ctrl+Z** undo,
+  **Ctrl+Y**/**Ctrl+Shift+Z** redo, **Ctrl+X/C/V** cut/copy/paste, **Delete** deletes the
+  selection, **Ctrl+A** selects all channels; **Enter** in the Database **Name contains** box searches;
   on the focused map, **+ / −** zoom and arrow keys pan; **Ctrl+C** stops `sds monitor` or a
-  hand-run server; **Tab** commits the Program tab's frequency/tone/number-tag boxes. No menu-bar
-  shortcuts in this version.
+  hand-run server; **Tab** commits the Program tab's frequency/tone/number-tag boxes. No shortcut for
+  **Save to card**.
 - **Menu and Navigation Reference** (Chapter 20) — every tab, inner tab, toolbar button, menu and
   window, with chapter numbers.
 - **Licenses and Credits** (Chapter 21) — SDS Studio is GPL v3, © 2026 James Rospopo, KE4CON. Built

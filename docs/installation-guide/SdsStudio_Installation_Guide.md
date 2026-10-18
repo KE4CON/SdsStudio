@@ -1106,10 +1106,9 @@ The command-line tool can list the ports too, and then ask the scanner who it is
 1. Open SDS Studio and click the **Live** tab at the top of the window.
 2. Click the round **USB serial** button at the top-left.
 3. Look at the box next to it: it shows a port name. If it is not the scanner's port, click the box and pick the right one. If the scanner's port is missing, click the **↻** (refresh) button to look again.
-4. Optional: to also save every hit to a spreadsheet file, type a file path in the **Hit log CSV (optional)** box — for example `C:\Users\Jim\Documents\hits.csv` on Windows or `/home/pi/hits.csv` on a Pi, using your own user name.
-5. Click **Connect**.
-6. The status line at the bottom says **Connecting to …** and then **Connected via …**. The dark panel on the left fills in with the scanner's model and firmware, and then the system, department, and channel it is on. Hits appear in **Recent hits** on the right.
-7. When you are done, click **Disconnect**.
+4. Click **Connect**.
+5. The status line at the bottom says **Connecting on …** (with your port, for example **Connecting on COM5…**) and then **Connected to the SDS100 (…)** with your own model. The round badge beside **Disconnect** turns green and says **Connected**. The dark panel on the left fills in with the scanner's model and firmware, and then the system, department, and channel it is on. Hits appear in **Recent hits** on the right, and every hit is also saved to the **Activity** tab's history.
+6. When you are done, click **Disconnect**.
 
 > _[Figure: The Live tab, connected over USB serial: the connection bar with 'USB serial' selected and the port box showing the scanner's port, the dark scanner-display panel on the left, the Control buttons below it, and the Recent hits list on the right]_
 
@@ -1124,8 +1123,8 @@ The SDS200 has an **Ethernet** jack (a network socket, like the one on a home ro
 2. Turn the SDS200 on.
 3. Find the SDS200's IP address (next section).
 4. In SDS Studio, click the **Live** tab, then the round **Network (SDS200)** button.
-5. Click in the address box next to it. It starts out showing `192.168.1.50` as an example — **replace it with your scanner's real address**, for example `192.168.1.60`.
-6. Click **Connect**. The status line shows **Connecting to …**, then **Connected via …**, and the scanner panel fills in.
+5. Click in the address box next to it. When empty it shows a faint **e.g. 192.168.1.50** — that is only a hint. Type **your scanner's real address**, for example `192.168.1.60`.
+6. Click **Connect**. The status line shows **Connecting to the SDS200 at 192.168.1.60…** (with your address), then **Connected to the SDS200 (…)**; the badge turns green and the scanner panel fills in.
 
 > **Jargon, in plain words.** — An **IP address** is the number your network uses to find a device, written as four numbers with dots, such as `192.168.1.60`. SDS Studio sends commands to the SDS200's network-control **port 50536** using **UDP**, a simple kind of network message. Uniden's *SDS200 Virtual Serial on Network* specification documents this port.
 
@@ -1148,7 +1147,7 @@ There are two ways. Use whichever is easier for you.
 
 ## Listening to SDS200 Audio Over the Network
 
-Besides control, the SDS200 can send its received audio over the network, and SDS Studio's network-audio feature plays it on your computer (in releases that include the audio controls; the User Manual covers using them). This section covers only what to install so audio can work. The SDS200 serves audio using **RTSP** (Real Time Streaming Protocol) on network **port 554**, as shown in Uniden's own RTSP audio trace for the SDS200. A few things to know:
+Besides control, the SDS200 can send its received audio over the network, and SDS Studio plays it on your computer from the **Audio** panel at the bottom of the **Live** tab: type the **SDS200 address**, click **Listen: OFF** so it says **Listen: ON**, and use **Mute** and **Volume**; **Record each transmission** saves each one as a sound file (User Manual, Chapter 10). This section covers only what to install so audio can work. The SDS200 serves audio using **RTSP** (Real Time Streaming Protocol) on network **port 554**, as shown in Uniden's own RTSP audio trace for the SDS200. A few things to know:
 
 - **Mac:** install **SoX** first (`brew install sox`; see Chapter 3).
 - **Linux / Raspberry Pi:** the `aplay` program must be present (`sudo apt install alsa-utils`; see Chapter 4).
@@ -1164,7 +1163,7 @@ Besides control, the SDS200 can send its received audio over the network, and SD
 - **The scanner never asks 'Select USB mode'.** — Try another USB cable (some cheap cables only charge) and another USB socket on the computer. Make sure the scanner is turned on.
 - **The card does not appear on the computer.** — You chose Serial Port. Unplug, replug, and press **E / yes**. On Windows, also look in **File Explorer → This PC**.
 - **I see the drive but no `BCDx36HP` folder.** — You may be looking at a different drive, or the card may have been formatted. Do not save anything to it; check your backup copy.
-- **The Live tab's port box is empty, or says "Pick a serial port (set the scanner's USB mode to Serial) or use the network."** — The scanner is in Mass Storage mode or unplugged. Replug, press **. / no**, then click **↻**.
+- **The Live tab's port box is empty (it says No ports found), or the status line says "Pick a serial port (set the scanner's USB mode to Serial), or choose Network for an SDS200."** — The scanner is in Mass Storage mode or unplugged. Replug, press **. / no**, then click **↻**.
 - **"Could not connect: …" with 'access denied' or 'permission denied' (Linux / Pi).** — You are not yet in the dialout group, or have not logged out and back in since being added. See 'Serial Port' above.
 - **"Could not connect: …" with 'access denied' or 'in use' (Windows or Mac).** — Another program has the port open. Close Sentinel, ProScan, or other scanner programs and try again.
 - **Windows shows the scanner with a yellow warning triangle in Device Manager.** — Windows did not set up the serial port. Try another USB socket and cable; if it persists, check Uniden's support page for your scanner for a USB driver.
@@ -1191,7 +1190,7 @@ With the scanner connected, go to **Chapter 7** to open your card in SDS Studio 
 
 A window titled **SDS Studio — SDS100 / SDS200** opens on the **Program** tab. The bottom of the window says **Open your scanner's SD card (or a copy of it) to begin.**
 
-> _[Figure: The SDS Studio window on first launch: the row of tabs (Program, Database, Map, Scanner Settings, Live, Activity, Alerts, Preferences) with Program selected, the toolbar with 'Open SD card…', 'Validate', 'Save to card', 'Import CSV…' and 'Export CSV…', three empty columns, and the status line 'Open your scanner's SD card (or a copy of it) to begin.']_
+> _[Figure: The SDS Studio window on first launch: the row of tabs (Program, Database, Map, Scanner Settings, Live, Activity, Alerts, Preferences) with Program selected, the toolbar with 'Open SD card…', 'Validate', 'Save to card', 'Import CSV…', 'Export CSV…', 'Import ▾' and 'Export ▾', the faded editing row ('Undo', 'Redo', 'Cut', 'Copy', 'Paste' and more) under it, three empty columns, and the status line 'Open your scanner's SD card (or a copy of it) to begin.']_
 
 
 ## Opening Your SD Card
@@ -1214,11 +1213,13 @@ The bottom of the window now names your scanner and counts your lists — for ex
 | --- | --- |
 | **Favorites lists** (left) | Every favorites list on the card, by name, with its file name underneath in small gray text. The first list is selected for you. |
 | **Systems and departments** (middle) | The selected list's systems, with their departments (and sites, for trunked systems) underneath. |
-| **Channels / talkgroups** (right) | The channels or talkgroups of whatever you click in the middle. Click one to see and edit its details in the box below. |
+| **Channels / talkgroups** (right) | On the **Channels** tab: the channels or talkgroups of whatever you click in the middle. Click one to see and edit its details in the box below. The **Quick Keys** tab beside it plans the scanner's quick keys. |
 
 The path of the card's `BCDx36HP` folder is shown at the top, beside the buttons. SDS Studio also **remembers this card**: next time you start it with the same card connected, it opens it by itself.
 
-> _[Figure: The Program tab with a card open: the Favorites lists column with several lists, the Systems and departments tree expanded, the Channels / talkgroups list with one channel selected, and the channel editor (Name, Freq / TGID, Mode, Tone / NAC, Service, Delay, Avoid, Priority, Number tag) below it]_
+![The Program tab with a card open: Favorites lists on the left, the Systems and departments tree in the middle, and the Channels / talkgroups list with the channel editor (Name, Freq / TGID, Mode, Tone / NAC, Service, Delay, Avoid, Priority, Number tag) on the right. The second row of buttons holds the editing tools.](../internal/screenshots/program-editing.png)
+
+*Figure: The Program tab with a card open: Favorites lists on the left, the Systems and departments tree in the middle, and the Channels / talkgroups list with the channel editor (Name, Freq / TGID, Mode, Tone / NAC, Service, Delay, Avoid, Priority, Number tag) on the right. The second row of buttons holds the editing tools.*
 
 
 ## Checking and Saving: Validate and Save to Card
@@ -1227,7 +1228,7 @@ Programming itself is covered in the **User Manual**. For the install, you only 
 
 - **Validate** checks your lists for mistakes the scanner would trip over. The result appears at the bottom: **No problems found.**, or a count such as **2 error(s), 1 warning(s).** with a list of each problem above it.
 - **Save to card** is grayed out until you change something. When you click it, SDS Studio checks your lists first. If there are **errors**, it refuses to save and says **Not saved — fix the errors listed below first.** **Warnings** never stop a save.
-- When a save succeeds, the bottom of the window says **Saved** followed by the list's file name, and then **Backup of the previous lists:** followed by exactly where the backup went.
+- When a save succeeds, the bottom of the window says **Saved** followed by the file name of every list you changed, and then **Backup of the previous lists:** followed by exactly where the backup went. (You can edit several lists and save them all at once; switching lists keeps your unsaved changes.)
 
 After saving, **eject the card** (Chapter 6), unplug the cable, and let the scanner use the new lists. As Uniden's file specification requires, SDS Studio removes the scanner's `app_data.cfg` file whenever it saves program data, so the scanner reads your changes fresh.
 
@@ -1255,16 +1256,16 @@ One line each, so you know where things are. The **User Manual** explains every 
 
 | Tab | What it is for |
 | --- | --- |
-| **Program** | Open the SD card, edit favorites lists, systems, departments, channels and talkgroups, validate, save, and import or export CSV spreadsheets. |
+| **Program** | Open the SD card; edit favorites lists, systems, departments, channels and talkgroups (several at once with Bulk Edit, with cut, copy, paste and undo); plan quick keys; validate and save; and import or export CSV spreadsheets, CHIRP files, ICS 205 radio plans and RadioReference listings. |
 | **Database** | Browse the scanner's built-in radio database on the card and copy systems from it into a favorites list. |
-| **Map** | See sites and departments on a map with their coverage circles, and set locations visually. It downloads map pictures from OpenStreetMap, so it needs the internet. |
-| **Scanner Settings** | Edit the scanner's own settings stored on the card, such as custom searches, Close Call, and fire tone-outs. |
-| **Live** | Connect over USB serial or (SDS200) the network; see what the scanner hears, hold or avoid, press keys, and watch recent hits. |
-| **Activity** | History of everything the scanner has heard, with reports such as busiest channels and busiest times of day. |
+| **Map** | See sites and departments on a map with their coverage circles, and set locations visually. Map pictures come from OpenStreetMap over the internet; without it you see a plain grid, and everything else still works. |
+| **Scanner Settings** | Edit the scanner's own settings stored on the card, such as custom searches, Close Call, fire tone-outs, weather alerts, display and backlight. It has its own **Save to card** button. |
+| **Live** | Connect over USB serial or (SDS200) the network; see what the scanner hears, hold or avoid, press keys, and watch recent hits. Its panels add SDS200 **Audio** (listen, mute, volume, and recording each transmission), a ham **Rig link**, a **Waterfall**, and **Site analysis**. |
+| **Activity** | History of everything the scanner has heard while connected, with recordings, reports such as busiest channels and busiest times of day, and names for radio unit IDs. |
 | **Alerts** | Send a notification (to your phone, or to Home Assistant) when chosen channels or talkgroups become active. |
-| **Preferences** | SDS Studio's own options. |
+| **Preferences** | SDS Studio's own options: where the activity history and recordings are kept, transcription, map pictures, update checks, and your RadioReference sign-in. |
 
-> **"Coming soon" on a tab.** — SDS Studio is being built in stages. In early releases, a tab whose feature is not finished yet shows a short line such as **Scanner settings (Phase 8) — coming soon.** That is expected, not an installation problem.
+> **A tab that says what it needs.** — All eight tabs work in this release. A tab with nothing to show yet tells you what it is waiting for — for example, **Database** and **Scanner Settings** need a card opened on **Program** first, **Live** needs **Connect**, and **Activity** fills up only after the scanner has been connected for a while. That is expected, not an installation problem.
 
 
 ## Starting Straight Into a Card or the Live Tab
@@ -1290,7 +1291,7 @@ SDS Studio keeps your preferences and its activity history in your own user fold
 | Mac | `~/Library/Application Support/SdsStudio` | `~/Library/Application Support/SdsStudio/Recordings` |
 | Linux / Raspberry Pi | `~/.config/SdsStudio` | `~/.local/share/SdsStudio/Recordings` |
 
-Inside the settings folder: `settings.json` (your preferences), `activity.db` (the history of every hit — the activity record), `alert-rules.json` (your alert rules), and `tiles` (downloaded map pictures, safe to delete). The `~` means your home folder. On a Mac, the `Library` folder is hidden; in Finder choose **Go → Go to Folder…** and type `~/Library/Application Support/SdsStudio`.
+Inside the settings folder: `settings.json` (your preferences), `secrets.json` (passwords and tokens you chose to remember — keep it private), `activity.db` (the history of every hit — the activity record), `alert-rules.json` (your alert rules), and `tiles` (downloaded map pictures, safe to delete). The `~` means your home folder. On a Mac, the `Library` folder is hidden; in Finder choose **Go → Go to Folder…** and type `~/Library/Application Support/SdsStudio`.
 
 
 ## Troubleshooting
