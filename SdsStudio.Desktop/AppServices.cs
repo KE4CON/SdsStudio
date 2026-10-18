@@ -4,6 +4,7 @@ using SdsStudio.Core.Favorites;
 using SdsStudio.Services.Live;
 using SdsStudio.Services.Maps;
 using SdsStudio.Services.Settings;
+using SdsStudio.Services.Station;
 
 namespace SdsStudio.Desktop;
 
@@ -16,11 +17,16 @@ namespace SdsStudio.Desktop;
 /// </summary>
 public sealed partial class AppServices : ObservableObject, IAsyncDisposable
 {
-    public AppServices(SettingsStore? store = null)
+    private readonly StationHostOptions? _hostOptions;
+
+    /// <param name="hostOptions">Polling/reconnect tuning for the live session; tests pass a fake
+    /// TransportFactory here. Null (the app) uses the station defaults.</param>
+    public AppServices(SettingsStore? store = null, StationHostOptions? hostOptions = null)
     {
         Settings = store ?? new SettingsStore();
+        _hostOptions = hostOptions;
         var settings = Settings.Load();
-        Live = new LiveSession(settings, Settings.LoadSecrets());
+        Live = new LiveSession(settings, Settings.LoadSecrets(), hostOptions: _hostOptions);
         Tiles = new TileStore(settings.Map, TileStore.DefaultCacheDirectory);
     }
 
@@ -56,7 +62,7 @@ public sealed partial class AppServices : ObservableObject, IAsyncDisposable
     public async Task ReloadLiveSessionAsync()
     {
         var old = Live;
-        Live = new LiveSession(Settings.Load(), Settings.LoadSecrets());
+        Live = new LiveSession(Settings.Load(), Settings.LoadSecrets(), hostOptions: _hostOptions);
         OnPropertyChanged(nameof(Live));
         await old.DisposeAsync();
         await Live.LoadAlertRulesAsync();
