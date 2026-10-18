@@ -7,20 +7,23 @@ namespace SdsStudio.Protocol;
 public sealed record ScannerResponse(string Command, IReadOnlyList<string> Fields, string? Xml, string Raw)
 {
     /// <summary>"ERR" (unknown command) or "NG" (command refused in the current mode).</summary>
-    public bool IsError => Command == "ERR" || (Fields.Count > 0 && (Fields[0] == "NG" || Fields[0] == "ERR"));
-    public bool IsOk => Fields.Count > 0 && Fields[0] == "OK";
+    public bool IsError => Command == ScannerCommands.Error ||
+        (Fields.Count > 0 && (Fields[0] == ScannerCommands.NotGood || Fields[0] == ScannerCommands.Error));
+    public bool IsOk => Fields.Count > 0 && Fields[0] == ScannerCommands.Ok;
     public string Field(int i) => i < Fields.Count ? Fields[i] : string.Empty;
 
     public static ScannerResponse ParseLine(string line)
     {
-        var parts = line.Split(',');
+        var parts = line.Split(ScannerCommands.FieldSeparator);
         return new ScannerResponse(parts[0], parts.Skip(1).ToList(), null, line);
     }
 }
 
 /// <summary>
 /// Turns the raw byte stream from the scanner into complete responses.
-/// Plain responses end with CR. XML responses (GSI, PSI, GLT, MSI, AST) start with
+/// Plain responses end with CR — including the long comma-separated GST / GWF / PWF lines (whose
+/// trailing comma before CR yields an empty last field) and AST,ACTIVITY_LOG / AST,BAND_SCOPE lines.
+/// XML responses (GSI, PSI, GLT, MSI, AST) start with
 /// "XXX,&lt;XML&gt;," and continue across many CR-terminated lines until the root element closes,
 /// so they may arrive split across several serial reads or UDP datagrams.
 /// </summary>
@@ -65,7 +68,7 @@ public sealed partial class ResponseFramer
             var end = closeAt + close.Length;
             var xml = s[xmlStart..end].Trim('\r', '\n', ' ');
             var cmd = header.Groups[1].Value;
-            response = new ScannerResponse(cmd, new[] { "<XML>" }, xml, s[..end]);
+            response = new ScannerResponse(cmd, new[] { ScannerCommands.XmlMarker }, xml, s[..end]);
             _buffer.Remove(0, end);
             return true;
         }
