@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SdsStudio.Core.Favorites;
 using SdsStudio.Core.Import;
 using SdsStudio.Services.RadioReference;
 
@@ -64,12 +66,18 @@ public partial class ImportRadioReferenceViewModel : ViewModelBase
 
     private readonly AppServices _app;
     private readonly HttpClient _http;
+    private readonly Func<Action, Task> _runOnUiThread;
     private CancellationTokenSource? _cts;
 
     /// <param name="handler">Tests pass a fake handler; the app uses one shared HTTPS client.</param>
-    public ImportRadioReferenceViewModel(AppServices app, HttpMessageHandler? handler = null)
+    /// <param name="runOnUiThread">
+    /// Runs the step that changes the favorites list (<see cref="AppServices.CurrentList"/>, bound to the
+    /// Program tab) on the UI thread. Defaults to <see cref="Dispatcher.UIThread"/>; tests inject their own.
+    /// </param>
+    public ImportRadioReferenceViewModel(AppServices app, HttpMessageHandler? handler = null, Func<Action, Task>? runOnUiThread = null)
     {
         _app = app;
+        _runOnUiThread = runOnUiThread ?? RunOnUiThread;
         _http = handler is null ? SharedHttp : new HttpClient(handler, disposeHandler: false);
         var s = app.Settings.Load().RadioReference;
         var secrets = app.Settings.LoadSecrets();
@@ -125,6 +133,25 @@ public partial class ImportRadioReferenceViewModel : ViewModelBase
         RrErrorKind.Http or RrErrorKind.Parse => $"RadioReference sent an unexpected reply (it may be down for maintenance). {detail}",
         _ => detail,
     };
+
+    /// <summary>Inline when already on the UI thread (or when no Avalonia app is running, e.g. tests); otherwise dispatched and awaited.</summary>
+    private static Task RunOnUiThread(Action action)
+    {
+        if (Avalonia.Application.Current is null || Dispatcher.UIThread.CheckAccess())
+        {
+            action();
+            return Task.CompletedTask;
+        }
+        return Dispatcher.UIThread.InvokeAsync(action).GetTask();
+    }
+
+    /// <summary>Applies a downloaded import to <paramref name="list"/> on the UI thread.</summary>
+    private async Task<ImportReport> ApplyOnUiThreadAsync(RrPreparedImport prepared, FavoritesList list)
+    {
+        ImportReport? report = null;
+        await _runOnUiThread(() => report = prepared.ApplyTo(list));
+        return report ?? throw new InvalidOperationException("The UI-thread runner did not run the import.");
+    }
 
     private RadioReferenceClient NewClient() =>
         new(_http, new RadioReferenceCredentials(Username.Trim(), Password, AppKey.Trim()));
@@ -232,19 +259,20 @@ public partial class ImportRadioReferenceViewModel : ViewModelBase
             foreach (var pick in systems)
             {
                 BusyText = $"Downloading {pick.Title}…";
-                // The importer fetches everything first and only then changes the list, so a failure
-                // part-way leaves this system out entirely (earlier systems stay imported).
-                var r = await importer.ImportTrunkedSystemAsync(list, pick.System.SystemId, options, ct);
+                // Download everything first (off the UI thread — the importer uses ConfigureAwait(false)),
+                // then change the list on the UI thread: a failure part-way leaves this system out
+                // entirely (earlier systems stay imported).
+                var r = await importer.FetchTrunkedSystemAsync(pick.System.SystemId, options, ct);
                 if (!r.Success) { Fail(r.Error, r.Message); return; }
-                parts.Add((pick.Title, r.Value!));
+                parts.Add((pick.Title, await ApplyOnUiThreadAsync(r.Value!, list)));
             }
             if (subs.Count > 0)
             {
                 var sysName = string.IsNullOrWhiteSpace(ConventionalSystemName) ? "RadioReference" : ConventionalSystemName.Trim();
                 BusyText = $"Downloading {subs.Count} conventional categories…";
-                var r = await importer.ImportSubcategoriesAsync(list, sysName, subs, options, ct);
+                var r = await importer.FetchSubcategoriesAsync(sysName, subs, options, ct);
                 if (!r.Success) { Fail(r.Error, r.Message); return; }
-                parts.Add((sysName, r.Value!));
+                parts.Add((sysName, await ApplyOnUiThreadAsync(r.Value!, list)));
             }
             Status = "Done. Review the new systems on the Program tab, then Save to card.";
         }

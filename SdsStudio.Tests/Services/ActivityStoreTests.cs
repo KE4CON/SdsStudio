@@ -48,6 +48,55 @@ public class ActivityStoreTests
         Assert.Equal(ActivityStore.SchemaVersion, again.GetSchemaVersion());
     }
 
+    // Regression: the recorder can save (and transcribe) before the station's background sink pump
+    // inserts the hit row; the attach used to find no row and silently drop the link.
+    [Fact]
+    public async Task Recording_and_transcript_attached_before_the_insert_are_applied_on_insert()
+    {
+        using var db = new TempDb();
+        var hit = H.Make(H.Monday.AddHours(9), 4);
+
+        Assert.Null(await db.Store.AttachRecordingAsync(hit, "/rec/early.wav"));                 // deferred
+        Assert.False(await db.Store.AttachTranscriptByRecordingAsync("/rec/early.wav", "Unit 7 en route")); // deferred
+        Assert.Equal(2, db.Store.PendingAttachmentCount);
+
+        db.Store.OnHitEnded(hit);                                                               // the pump catches up
+
+        var stored = (await db.Store.RecentAsync()).Items.Single();
+        Assert.Equal("/rec/early.wav", stored.Hit.RecordingPath);
+        Assert.Equal("Unit 7 en route", stored.Hit.Transcript);
+        Assert.Equal(0, db.Store.PendingAttachmentCount);
+    }
+
+    [Fact]
+    public async Task Transcript_deferred_until_its_recording_is_attached_to_an_existing_row()
+    {
+        using var db = new TempDb();
+        var hit = H.Make(H.Monday.AddHours(10), 3);
+        var id = db.Store.Insert(hit);
+
+        Assert.False(await db.Store.AttachTranscriptByRecordingAsync("/rec/b.wav", "Copy"));   // no row owns it yet
+        Assert.Equal(id, await db.Store.AttachRecordingAsync(hit, "/rec/b.wav"));               // attached now
+
+        var stored = await db.Store.GetAsync(id);
+        Assert.Equal("/rec/b.wav", stored!.Hit.RecordingPath);
+        Assert.Equal("Copy", stored.Hit.Transcript);
+        Assert.Equal(0, db.Store.PendingAttachmentCount);
+        Assert.True(await db.Store.AttachTranscriptByRecordingAsync("/rec/b.wav", "Copy that")); // normal order still works
+        Assert.Equal("Copy that", (await db.Store.GetAsync(id))!.Hit.Transcript);
+    }
+
+    [Fact]
+    public async Task Pending_attachments_do_not_leak_onto_other_hits()
+    {
+        using var db = new TempDb();
+        var hit = H.Make(H.Monday.AddHours(11), 3);
+        await db.Store.AttachRecordingAsync(hit, "/rec/c.wav");
+        db.Store.OnHitEnded(H.Make(H.Monday.AddHours(11), 3, channel: "Other"));               // different channel
+        Assert.Null((await db.Store.RecentAsync()).Items.Single().Hit.RecordingPath);
+        Assert.Equal(1, db.Store.PendingAttachmentCount);
+    }
+
     [Fact]
     public void Native_sqlite_is_patched_for_CVE_2025_6965()
     {

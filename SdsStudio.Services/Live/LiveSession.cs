@@ -158,7 +158,8 @@ public sealed class LiveSession : IAsyncDisposable
                 _transcription = new TranscriptionQueue(transcriber);
                 _transcription.TranscriptReady += r =>
                 {
-                    _ = Activity.AttachTranscriptByRecordingAsync(r.RecordingPath, r.Text);
+                    // Deferred by the store if the recording isn't linked to its row yet — never lost.
+                    Observe(Activity.AttachTranscriptByRecordingAsync(r.RecordingPath, r.Text), "Transcript link");
                     TranscriptReady?.Invoke(r);
                 };
                 _transcription.TranscriptionFailed += (path, msg) => Report($"Transcription failed for {Path.GetFileName(path)}: {msg}");
@@ -166,13 +167,19 @@ public sealed class LiveSession : IAsyncDisposable
             _recorder = new HitRecorder(scanner.HitLogger, _audio, audio.ToRecorderOptions(), _transcription);
             _recorder.RecordingSaved += r =>
             {
-                _ = Activity.AttachRecordingAsync(r.Hit, r.Path);
+                // The hit row may not be inserted yet (the host's sink pump runs in the background and the
+                // recorder can finish at once with no post-roll); the store then applies it on insert.
+                Observe(Activity.AttachRecordingAsync(r.Hit, r.Path), "Recording link");
                 RecordingSaved?.Invoke(r);
             };
             _recorder.Error += msg => Report($"Recording: {msg}");
         }
         _audio.Start();
     }
+
+    private void Observe(Task task, string what) =>
+        _ = task.ContinueWith(t => Report($"{what}: {t.Exception!.GetBaseException().Message}"),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
 
     public async Task StopAudioAsync()
     {

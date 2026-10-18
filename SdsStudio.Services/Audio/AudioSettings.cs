@@ -42,10 +42,34 @@ public sealed record AudioSettings
 
     /// <summary>
     /// &lt;LocalApplicationData&gt;/SdsStudio/Recordings — deliberately not Documents, which may be
-    /// OneDrive/iCloud-redirected (CLAUDE.md).
+    /// OneDrive/iCloud-redirected (CLAUDE.md). Always an absolute path: if the OS can't resolve the
+    /// local app-data folder (GetFolderPath returns "" — e.g. no HOME on a service account), the
+    /// roaming app-data folder, then the user profile, then the temp folder are used instead.
     /// </summary>
     public static string DefaultRecordingsFolder =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppFolderName, RecordingsFolderName);
+        ResolveDefaultRecordingsFolder(f => Environment.GetFolderPath(f, Environment.SpecialFolderOption.Create));
+
+    private static readonly Environment.SpecialFolder[] RecordingsBaseCandidates =
+    {
+        Environment.SpecialFolder.LocalApplicationData,
+        Environment.SpecialFolder.ApplicationData,
+        Environment.SpecialFolder.UserProfile,
+    };
+
+    /// <summary>The first fully-qualified base folder from <paramref name="getFolder"/> (tests inject it), + SdsStudio/Recordings.</summary>
+    internal static string ResolveDefaultRecordingsFolder(Func<Environment.SpecialFolder, string?> getFolder)
+    {
+        foreach (var folder in RecordingsBaseCandidates)
+        {
+            string? path;
+            try { path = getFolder(folder); }
+            catch (Exception ex) when (ex is PlatformNotSupportedException or IOException or UnauthorizedAccessException) { continue; }
+            if (!string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path))
+                return Path.Combine(path, AppFolderName, RecordingsFolderName);
+        }
+        // Path.GetTempPath() is always absolute; a poor home for recordings, but never relative.
+        return Path.Combine(Path.GetFullPath(Path.GetTempPath()), AppFolderName, RecordingsFolderName);
+    }
 
     public string EffectiveRecordingsFolder =>
         string.IsNullOrWhiteSpace(RecordingsFolder) ? DefaultRecordingsFolder : RecordingsFolder;

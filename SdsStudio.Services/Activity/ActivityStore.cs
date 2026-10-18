@@ -199,7 +199,7 @@ public sealed class ActivityStore : IHitSink, IDisposable
     {
         using var c = Open();
         using var cmd = c.CreateCommand();
-        BuildInsert(cmd, hit);
+        BuildInsert(cmd, WithPendingAttachments(hit));
         return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
@@ -207,7 +207,7 @@ public sealed class ActivityStore : IHitSink, IDisposable
     {
         await using var c = await OpenAsync(ct).ConfigureAwait(false);
         await using var cmd = c.CreateCommand();
-        BuildInsert(cmd, hit);
+        BuildInsert(cmd, WithPendingAttachments(hit));
         return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
     }
 
@@ -257,38 +257,117 @@ public sealed class ActivityStore : IHitSink, IDisposable
     public Task SetRecordingPathAsync(long id, string? path, CancellationToken ct = default) =>
         ExecAsync("UPDATE hits SET recording_path = $v WHERE id = $id", ct, ("$v", path), ("$id", id));
 
+    // ---- deferred attachments ----------------------------------------------------------------
+    // A recording (or its transcript) can be ready BEFORE its hit row exists: the station host
+    // inserts hits from a background pump, while HitRecorder saves on HitEnded directly — with no
+    // post-roll, or a capped recording, the file is closed at once. Attachments that find no row are
+    // remembered here and applied when the row is inserted, so they are never silently lost.
+    // No lock is held across database calls: the pending entry is recorded BEFORE the UPDATE is
+    // tried, so whichever of "insert" and "attach" runs second links the two.
+
+    /// <summary>Pending attachments older than this are dropped (their hit row never arrived).</summary>
+    public static TimeSpan PendingAttachmentLifetime { get; } = TimeSpan.FromHours(1);
+    /// <summary>At most this many pending attachments of each kind are kept.</summary>
+    public const int MaxPendingAttachments = 512;
+
+    private readonly object _pendingLock = new();
+    private readonly Dictionary<(string ScannerId, string Start, string Channel), (string Path, DateTime AddedUtc)> _pendingRecordings = new();
+    private readonly Dictionary<string, (string Text, DateTime AddedUtc)> _pendingTranscripts = new(StringComparer.Ordinal);
+
+    /// <summary>Recordings/transcripts waiting for their hit row (for status and tests).</summary>
+    public int PendingAttachmentCount { get { lock (_pendingLock) return _pendingRecordings.Count + _pendingTranscripts.Count; } }
+
+    private static (string, string, string) RecordingKey(Hit hit) => (hit.ScannerId, Fmt(hit.Start), hit.Channel);
+
+    private static void Prune<TKey, TValue>(Dictionary<TKey, TValue> map, Func<TValue, DateTime> added) where TKey : notnull
+    {
+        var cutoff = DateTime.UtcNow - PendingAttachmentLifetime;
+        foreach (var key in map.Where(kv => added(kv.Value) < cutoff).Select(kv => kv.Key).ToList()) map.Remove(key);
+        while (map.Count >= MaxPendingAttachments)
+            map.Remove(map.MinBy(kv => added(kv.Value)).Key);
+    }
+
+    /// <summary>Folds any pending recording (and that recording's pending transcript) into a hit being inserted.</summary>
+    private Hit WithPendingAttachments(Hit hit)
+    {
+        lock (_pendingLock)
+        {
+            if (_pendingRecordings.Count == 0 || !_pendingRecordings.Remove(RecordingKey(hit), out var rec)) return hit;
+            var transcript = _pendingTranscripts.Remove(rec.Path, out var tx) ? tx.Text : hit.Transcript;
+            return hit with { RecordingPath = rec.Path, Transcript = transcript };
+        }
+    }
+
     /// <summary>
     /// Attaches a recording to the stored row for <paramref name="hit"/> (matched on scanner id, start
-    /// time and channel — the newest match wins). The recorder only knows the Hit, not the row id,
-    /// because it saves its WAV after the hit was already inserted. Returns the row id, or null if no
-    /// row matched (e.g. the store was swapped while recording).
+    /// time and channel — the newest match wins). The recorder only knows the Hit, not the row id.
+    /// If the row is not stored yet (the recorder can finish before the store's insert runs), the
+    /// attachment is remembered and applied when the row is inserted. Returns the row id when attached
+    /// now, or null when deferred.
     /// </summary>
     public async Task<long?> AttachRecordingAsync(Hit hit, string path, CancellationToken ct = default)
     {
-        await using var conn = await OpenAsync(ct);
+        var key = RecordingKey(hit);
+        lock (_pendingLock)
+        {
+            Prune(_pendingRecordings, v => v.AddedUtc);
+            _pendingRecordings[key] = (path, DateTime.UtcNow);
+        }
+
+        await using var conn = await OpenAsync(ct).ConfigureAwait(false);
         await using var cmd = conn.CreateCommand();
         cmd.CommandText =
             "SELECT id FROM hits WHERE scanner_id = $sid AND start_time = $start AND channel = $ch ORDER BY id DESC LIMIT 1";
         cmd.Parameters.AddWithValue("$sid", hit.ScannerId);
-        cmd.Parameters.AddWithValue("$start", Fmt(hit.Start));
+        cmd.Parameters.AddWithValue("$start", key.Item2);
         cmd.Parameters.AddWithValue("$ch", hit.Channel);
-        if (await cmd.ExecuteScalarAsync(ct) is not long id) return null;
-        await SetRecordingPathAsync(id, path, ct);
+        if (await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is not long id) return null; // deferred to insert
+        await SetRecordingPathAsync(id, path, ct).ConfigureAwait(false);
+
+        string? pendingTranscript = null;
+        lock (_pendingLock)
+        {
+            // The row exists, so an insert can no longer consume this entry; drop it (if still ours).
+            if (_pendingRecordings.TryGetValue(key, out var cur) && cur.Path == path) _pendingRecordings.Remove(key);
+            if (_pendingTranscripts.Remove(path, out var tx)) pendingTranscript = tx.Text;
+        }
+        if (pendingTranscript is not null) await SetTranscriptAsync(id, pendingTranscript, ct).ConfigureAwait(false);
         return id;
     }
 
-    /// <summary>Attaches a transcript to whichever stored hit owns <paramref name="recordingPath"/>.</summary>
-    public Task AttachTranscriptByRecordingAsync(string recordingPath, string text, CancellationToken ct = default) =>
-        ExecAsync("UPDATE hits SET transcript = $v WHERE recording_path = $p", ct, ("$v", text), ("$p", recordingPath));
+    /// <summary>
+    /// Attaches a transcript to whichever stored hit owns <paramref name="recordingPath"/>. If no row
+    /// owns that recording yet (its attach is still deferred), the transcript is remembered and applied
+    /// together with the recording. Returns true when attached now, false when deferred.
+    /// </summary>
+    public async Task<bool> AttachTranscriptByRecordingAsync(string recordingPath, string text, CancellationToken ct = default)
+    {
+        lock (_pendingLock)
+        {
+            Prune(_pendingTranscripts, v => v.AddedUtc);
+            _pendingTranscripts[recordingPath] = (text, DateTime.UtcNow);
+        }
+        await using var c = await OpenAsync(ct).ConfigureAwait(false);
+        await using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE hits SET transcript = $v WHERE recording_path = $p";
+        cmd.Parameters.AddWithValue("$v", text);
+        cmd.Parameters.AddWithValue("$p", recordingPath);
+        if (await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 0) return false;
+        lock (_pendingLock)
+            if (_pendingTranscripts.TryGetValue(recordingPath, out var cur) && cur.Text == text) _pendingTranscripts.Remove(recordingPath);
+        return true;
+    }
 
     /// <summary>Attaches a transcript to a stored hit (Phase 12).</summary>
     public Task SetTranscriptAsync(long id, string? text, CancellationToken ct = default) =>
         ExecAsync("UPDATE hits SET transcript = $v WHERE id = $id", ct, ("$v", text), ("$id", id));
 
     /// <summary>
-    /// IHitSink: called by HitLogger on the polling thread. Synchronous on purpose — this is the record,
-    /// and a local insert takes well under a millisecond in WAL mode. Failures are recorded in
-    /// <see cref="LastError"/> and rethrown so HitLogger can surface them (it catches sink exceptions).
+    /// IHitSink: called from the <see cref="Station.StationHost"/> background hit pump (or by a
+    /// <see cref="HitLogger"/> directly, when the store is added to its Sinks) — never on the scanner
+    /// polling loop when hosted by StationHost. Synchronous on purpose — this is the record, and a local
+    /// insert takes well under a millisecond in WAL mode. Failures are recorded in <see cref="LastError"/>
+    /// and rethrown so the caller can surface them (both the pump and HitLogger catch sink exceptions).
     /// </summary>
     public void OnHitEnded(Hit hit)
     {

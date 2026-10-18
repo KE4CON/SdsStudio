@@ -259,7 +259,7 @@
    ]
   },
   {
-   "p": "Expiry follows the server's headers exactly, falling back to seven days only when there are none:"
+   "p": "Expiry reads the server's headers (max-age first, then Expires, seven days when there are none), and then never lets a tile go stale in less than seven days — the 7-day floor `CLAUDE.md` records:"
   },
   {
    "code": [
@@ -271,17 +271,17 @@
     "    if (cc?.MaxAge is { } maxAge) expires = now + maxAge;",
     "    else if (resp.Content.Headers.Expires is { } exp) expires = exp;",
     "    else expires = now + _options.FallbackFreshness;",
-    "    // When the server sends caching headers they are honoured exactly, as the policy requires;",
-    "    // only their absence falls back to the 7-day minimum.",
-    "    return expires;",
+    "    // Headers are read (max-age first, then Expires), then never allowed below the 7-day floor.",
+    "    var floor = now + _options.MinimumFreshness;",
+    "    return expires < floor ? floor : expires;",
     "}"
    ]
   },
   {
    "callout": {
     "kind": "note",
-    "label": "Doc versus code",
-    "text": "`CLAUDE.md` describes the cache as \"cache headers honored with a 7-day floor\". The code (and its comment) honors the server's headers exactly and uses seven days only when no caching header is sent — which matches the OSM policy's wording. If you change this, update `CLAUDE.md` so the two agree."
+    "label": "Why a floor",
+    "text": "The OSM policy itself asks clients to honor the caching headers, and to keep tiles at least seven days only when they cannot read them. The floor goes one step further on purpose: a longer local lifetime never adds load on the volunteer-run servers, and an expired tile is still revalidated with its ETag. The floor is `TileServerOptions.MinimumFreshness`."
    }
   },
   {

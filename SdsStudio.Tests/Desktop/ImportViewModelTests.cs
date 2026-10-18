@@ -311,6 +311,37 @@ public class ImportRadioReferenceViewModelTests
         Assert.True(t.App.IsDirty);
     }
 
+    // Regression: the importer changed AppServices.CurrentList after ConfigureAwait(false) awaits,
+    // i.e. on a thread-pool thread, while the Program tab is bound to it. Now the downloads run first
+    // and each list change runs through the UI-thread runner.
+    [Fact]
+    public async Task Import_changes_the_list_only_inside_the_ui_thread_runner()
+    {
+        await using var t = TempApp.Create();
+        var list = t.OpenEmptyList();
+        var seenBefore = new List<int>();
+        int Count() => list.TrunkSystems.Count() + list.ConventionalSystems.Count();
+        Task Runner(Action apply)
+        {
+            seenBefore.Add(Count());
+            apply();
+            return Task.CompletedTask;
+        }
+        var vm = new ImportRadioReferenceViewModel(t.App, FakeRrHandler.FromFixtures(AllFixtures), Runner)
+        {
+            Username = "ke4con", Password = "s3cret-Pa55", AppKey = "app-key-1234", ZipCode = "52401",
+        };
+        await vm.LookUpAsync();
+        vm.Systems.Single(s => s.System.SystemId == 6673).IsSelected = true;
+        vm.Categories[0].Items[0].IsSelected = true;
+
+        await vm.ImportAsync();
+
+        Assert.False(vm.StatusIsError, vm.Status);
+        Assert.Equal(new[] { 0, 1 }, seenBefore);  // nothing was added before each runner call
+        Assert.Equal(2, Count());
+    }
+
     [Fact]
     public async Task Import_refuses_without_list_and_without_selection()
     {

@@ -31,7 +31,9 @@ public partial class App : Application
             var card = args.Where((a, i) => !a.StartsWith("--") && (live < 0 || i != live + 1) && (tab < 0 || i != tab + 1)).FirstOrDefault();
             card ??= services.Settings.Load().LastCardPath is { Length: > 0 } last && Directory.Exists(last) ? last : null;
             if (card is not null) vm.Program.LoadCard(card);
-            desktop.ShutdownRequested += async (_, _) => await services.DisposeAsync();
+            // Cancel the first shutdown request, finish disposing (bounded), then shut down for real.
+            var shutdown = new ShutdownCoordinator(services.DisposeAsync, () => desktop.Shutdown());
+            desktop.ShutdownRequested += shutdown.OnShutdownRequested;
             // DEV-ONLY (screenshots): --tab <header> opens that tab, e.g. --tab Activity.
             if (tab >= 0 && tab + 1 < args.Length)
                 window.Tabs.SelectedItem = window.Tabs.Items.OfType<Avalonia.Controls.TabItem>()

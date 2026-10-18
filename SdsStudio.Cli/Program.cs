@@ -419,9 +419,17 @@ static class Cli
         return 0;
     }
 
+    /// <summary>
+    /// This build's version for the update check. Uses the informational version (via
+    /// <see cref="UpdateChecker.GetCurrentVersion"/>) — AssemblyName.Version drops the pre-release tag,
+    /// so a "1.2.0-beta.1" build would otherwise compare as 1.2.0 and miss newer pre-releases.
+    /// </summary>
+    internal static string CurrentVersion(System.Reflection.Assembly? assembly = null) =>
+        UpdateChecker.GetCurrentVersion(assembly ?? typeof(Cli).Assembly);
+
     static async Task<int> CheckUpdate()
     {
-        var current = typeof(Cli).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        var current = CurrentVersion();
         using var http = new HttpClient();
         var info = await new UpdateChecker(http).CheckAsync(current);
         Console.WriteLine(info is null ? $"SDS Studio {current} — no newer release found (or GitHub couldn't be reached)."

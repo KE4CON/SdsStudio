@@ -89,6 +89,34 @@ public class ResponseFramerTests
         Assert.Equal(0, f.BufferedLength);
     }
 
+    // Regression: an XML reply whose root never closed (or a line with no CR) grew the buffer forever.
+    [Fact]
+    public void Never_closing_xml_reply_is_capped_reset_and_reported()
+    {
+        var f = new ResponseFramer(maxBufferedChars: 4096);
+        var dropped = new List<int>();
+        f.Overflowed += dropped.Add;
+
+        Assert.Empty(f.Feed("GSI,<XML>,\r<?xml version=\"1.0\"?>\r<ScannerInfo Mode=\"Scan\">\r"));
+        for (int i = 0; i < 100 && dropped.Count == 0; i++)
+            Assert.Empty(f.Feed(new string('x', 100) + "\r"));   // the closing tag never comes
+
+        var size = Assert.Single(dropped);
+        Assert.True(size > 4096, $"dropped {size}");
+        Assert.Equal(1, f.OverflowCount);
+        Assert.Equal(0, f.BufferedLength);
+        Assert.True(Assert.Single(f.Feed("MDL,SDS200\r")).Field(0) == "SDS200"); // framing recovers
+    }
+
+    [Fact]
+    public void A_large_chunk_of_complete_replies_is_not_dropped()
+    {
+        var f = new ResponseFramer(maxBufferedChars: 64);
+        var r = f.Feed("MDL,SDS200\r" + "GSI,<XML>,\r<A>" + new string('y', 200) + "</A>\r");
+        Assert.Equal(new[] { "MDL", "GSI" }, r.Select(x => x.Command)); // a big chunk of complete replies is fine
+        Assert.Equal(0, f.OverflowCount);
+    }
+
     [Theory]
     [InlineData("ERR\r", true)]
     [InlineData("JPM,NG\r", true)]

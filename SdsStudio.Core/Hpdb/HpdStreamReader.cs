@@ -1,4 +1,3 @@
-using System.Text;
 using SdsStudio.Core.Hpd;
 
 namespace SdsStudio.Core.Hpdb;
@@ -28,51 +27,7 @@ public static class HpdStreamReader
     public static Task<HpdFile> LoadAsync(string path, CancellationToken cancellationToken = default) =>
         Task.Run(() => Load(path, cancellationToken), cancellationToken);
 
-    public static HpdFile Read(TextReader reader, CancellationToken cancellationToken = default)
-    {
-        var file = new HpdFile { EndsWithNewLine = false };
-        var buffer = new char[BufferSize];
-        var line = new StringBuilder(256);
-        bool? crlf = null;   // decided at the first '\n'
-        bool lastWasTerminator = false;
-        int read;
-        while ((read = reader.Read(buffer, 0, buffer.Length)) > 0)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            for (int i = 0; i < read; i++)
-            {
-                var ch = buffer[i];
-                if (ch != '\n') { line.Append(ch); lastWasTerminator = false; continue; }
-
-                crlf ??= line.Length > 0 && line[^1] == '\r';
-                if (crlf == true)
-                {
-                    if (line.Length > 0 && line[^1] == '\r')
-                    {
-                        line.Length--;
-                        file.Records.Add(HpdRecord.Parse(line.ToString()));
-                        line.Clear();
-                        lastWasTerminator = true;
-                    }
-                    else
-                    {
-                        line.Append(ch); // bare LF inside a CRLF file: content, not a terminator
-                        lastWasTerminator = false;
-                    }
-                }
-                else
-                {
-                    file.Records.Add(HpdRecord.Parse(line.ToString()));
-                    line.Clear();
-                    lastWasTerminator = true;
-                }
-            }
-        }
-
-        file.NewLine = crlf == false ? "\n" : "\r\n";
-        // Text after the last terminator is a final line with no newline after it.
-        file.EndsWithNewLine = lastWasTerminator;
-        if (line.Length > 0) file.Records.Add(HpdRecord.Parse(line.ToString()));
-        return file;
-    }
+    /// <summary>Delegates to <see cref="HpdFile.Read"/> — one line-splitting algorithm for both paths.</summary>
+    public static HpdFile Read(TextReader reader, CancellationToken cancellationToken = default) =>
+        HpdFile.Read(reader, cancellationToken);
 }

@@ -241,7 +241,7 @@ public class HitRecorderTests
         logger.Observe(Info(), T0);
         source.Push(800, 1);
         logger.Observe(Info("Mute"), T0.AddSeconds(1));
-        await Poll.UntilAsync(() => saved.Count == 1, "post-roll timer to close the file");
+        await Wait.UntilAsync(() => saved.Count == 1, "post-roll timer to close the file");
     }
 
     [Theory]
@@ -327,7 +327,7 @@ public class TranscriptionTests
         var results = new ConcurrentQueue<TranscriptResult>();
         queue.TranscriptReady += results.Enqueue;
         Assert.True(queue.Enqueue(wav));
-        await Poll.UntilAsync(() => results.Count == 1, "transcript");
+        await Wait.UntilAsync(() => results.Count == 1, "transcript");
         var r = results.Single();
         Assert.Equal(Path.Combine(dir.Path, "a.txt"), r.TranscriptPath);
         Assert.Equal("engine one respond 160@8000", r.Text);
@@ -342,7 +342,7 @@ public class TranscriptionTests
         queue.TranscriptionFailed += (_, msg) => failures.Enqueue(msg);
         queue.Enqueue("/nonexistent/one.wav");
         queue.Enqueue("/nonexistent/two.wav");
-        await Poll.UntilAsync(() => failures.Count == 2, "two failure reports");
+        await Wait.UntilAsync(() => failures.Count == 2, "two failure reports");
     }
 
     [Fact]
@@ -379,6 +379,24 @@ public class TranscriptionTests
         Assert.Equal(RtpTransportMode.Udp, o.Transport);
         Assert.EndsWith(Path.Combine("SdsStudio", "Recordings"), s.EffectiveRecordingsFolder);
         Assert.Equal(2048L * 1024 * 1024, s.ToRecorderOptions().MaxTotalBytes);
+        Assert.True(Path.IsPathFullyQualified(AudioSettings.DefaultRecordingsFolder), AudioSettings.DefaultRecordingsFolder);
+    }
+
+    // Regression: when GetFolderPath(LocalApplicationData) came back empty the default was the
+    // relative path "SdsStudio/Recordings" — recordings landed wherever the process happened to run.
+    [Fact]
+    public void Default_recordings_folder_is_never_relative()
+    {
+        var tail = Path.Combine("SdsStudio", "Recordings");
+        var appData = Path.Combine(Path.GetTempPath(), "roaming");
+
+        var none = AudioSettings.ResolveDefaultRecordingsFolder(_ => "");
+        Assert.True(Path.IsPathFullyQualified(none), none);
+        Assert.EndsWith(tail, none);
+
+        var fallback = AudioSettings.ResolveDefaultRecordingsFolder(f =>
+            f == Environment.SpecialFolder.ApplicationData ? appData : f == Environment.SpecialFolder.LocalApplicationData ? "relative" : "");
+        Assert.Equal(Path.Combine(appData, tail), fallback);
     }
 }
 
@@ -406,7 +424,7 @@ public class ScannerAudioPlayerTests
         player.StatusChanged += s => states.Enqueue(s.State);
 
         player.Start();
-        await Poll.UntilAsync(() => output.Frames.Count >= 5, "frames at the speaker");
+        await Wait.UntilAsync(() => output.Frames.Count >= 5, "frames at the speaker");
         Assert.Equal(8000, output.SampleRate);
         Assert.Equal(AudioPlayerState.Playing, player.Status.State);
         short decoded = G711.MuLawToLinear(G711.LinearToMuLaw(1000));
@@ -414,7 +432,7 @@ public class ScannerAudioPlayerTests
         Assert.Equal((short)(decoded * 2), output.Frames.First()[0]); // speaker gets volume
 
         player.IsMuted = true;
-        await Poll.UntilAsync(() => raw.Count >= 60, "all frames received");
+        await Wait.UntilAsync(() => raw.Count >= 60, "all frames received");
         Assert.True(output.Frames.Count < 60, "muted frames must not reach the speaker");
 
         await player.StopAsync();
@@ -432,7 +450,7 @@ public class ScannerAudioPlayerTests
         var states = new ConcurrentQueue<AudioPlayerStatus>();
         player.StatusChanged += states.Enqueue;
         player.Start();
-        await Poll.UntilAsync(() => server.Count("PLAY") >= 3, "three PLAY sessions (two reconnects)");
+        await Wait.UntilAsync(() => server.Count("PLAY") >= 3, "three PLAY sessions (two reconnects)");
         Assert.Contains(states, s => s.State == AudioPlayerState.Reconnecting && s.LastError is not null);
         await player.StopAsync();
         Assert.Equal(AudioPlayerState.Stopped, player.Status.State);
@@ -450,7 +468,7 @@ public class ScannerAudioPlayerTests
         };
         await using var player = new ScannerAudioPlayer(options, () => new FakeOutput());
         player.Start();
-        await Poll.UntilAsync(() => player.Status is { State: AudioPlayerState.Reconnecting, LastError: not null }, "a reconnect status with an error");
+        await Wait.UntilAsync(() => player.Status is { State: AudioPlayerState.Reconnecting, LastError: not null }, "a reconnect status with an error");
         await player.StopAsync();
         Assert.Equal(AudioPlayerState.Stopped, player.Status.State);
     }
@@ -464,7 +482,7 @@ public class ScannerAudioPlayerTests
         int pcm = 0;
         player.PcmAvailable += (_, _) => Interlocked.Increment(ref pcm);
         player.Start();
-        await Poll.UntilAsync(() => Volatile.Read(ref pcm) >= 5, "PCM still delivered without a speaker");
+        await Wait.UntilAsync(() => Volatile.Read(ref pcm) >= 5, "PCM still delivered without a speaker");
         Assert.Equal(AudioPlayerState.Playing, player.Status.State);
         Assert.Contains("brew install sox", player.Status.OutputError);
     }
@@ -491,7 +509,7 @@ public class ScannerAudioPlayerTests
         var t0 = DateTime.Now;
         logger.Observe(ScannerInfo.Parse(Samples.Gsi()), t0);
         player.Start();
-        await Poll.UntilAsync(() => Volatile.Read(ref frames) >= 10, "audio flowing into the recorder");
+        await Wait.UntilAsync(() => Volatile.Read(ref frames) >= 10, "audio flowing into the recorder");
         logger.Observe(ScannerInfo.Parse(Samples.Gsi("Mute")), t0.AddSeconds(2));
         var rec = Assert.Single(saved);
         Assert.True(WavReader.Read(rec.Path).Samples.Length >= 10 * 320);

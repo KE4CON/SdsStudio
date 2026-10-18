@@ -201,17 +201,3 @@ internal sealed class FakeScannerAudioServer : IAsyncDisposable
         _cts.Dispose();
     }
 }
-
-internal static class Poll
-{
-    /// <summary>Waits up to <paramref name="timeout"/> (default 10 s) for a condition, failing with a clear message.</summary>
-    public static async Task UntilAsync(Func<bool> condition, string what, TimeSpan? timeout = null)
-    {
-        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(10));
-        while (!condition())
-        {
-            if (DateTime.UtcNow > deadline) Assert.Fail($"Timed out waiting for: {what}");
-            await Task.Delay(20);
-        }
-    }
-}

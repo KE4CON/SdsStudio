@@ -65,20 +65,6 @@ internal sealed class ThrowingSink : IHitSink
     public void OnHitEnded(Hit hit) { Interlocked.Increment(ref Calls); throw new IOException("disk full"); }
 }
 
-internal static class Wait
-{
-    /// <summary>Polls until <paramref name="condition"/> holds (generous timeout, per CLAUDE.md).</summary>
-    public static async Task UntilAsync(Func<bool> condition, string what, int seconds = 10)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(seconds);
-        while (!condition())
-        {
-            if (DateTime.UtcNow > deadline) Assert.Fail($"Timed out after {seconds}s waiting for: {what}");
-            await Task.Delay(20);
-        }
-    }
-}
-
 public class StationHostTests
 {
     internal static StationHostOptions FastOptions(Dictionary<string, FakeScanner> fakes) => new()

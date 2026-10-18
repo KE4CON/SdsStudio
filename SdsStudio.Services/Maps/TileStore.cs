@@ -28,6 +28,15 @@ public sealed record TileServerOptions
     /// </summary>
     public TimeSpan FallbackFreshness { get; init; } = TimeSpan.FromDays(7);
 
+    /// <summary>
+    /// Floor on how long a downloaded tile is kept fresh, even when the server's Cache-Control/Expires
+    /// say less (project decision, CLAUDE.md "Map (Phase 9)": "cache headers honored with a 7-day
+    /// floor"). The OSM policy's own minimum is 7 days for clients that cannot read the headers; a
+    /// longer local lifetime only ever reduces load on the volunteer-run servers, and the tile is
+    /// revalidated with its ETag once the floor lapses.
+    /// </summary>
+    public TimeSpan MinimumFreshness { get; init; } = TimeSpan.FromDays(7);
+
     /// <summary>Maximum simultaneous downloads — kept small to be polite to a volunteer-run server.</summary>
     public int MaxConcurrentDownloads { get; init; } = 2;
 
@@ -233,9 +242,9 @@ public sealed class TileStore : ITileSource, IDisposable
         if (cc?.MaxAge is { } maxAge) expires = now + maxAge;
         else if (resp.Content.Headers.Expires is { } exp) expires = exp;
         else expires = now + _options.FallbackFreshness;
-        // When the server sends caching headers they are honoured exactly, as the policy requires;
-        // only their absence falls back to the 7-day minimum.
-        return expires;
+        // Headers are read (max-age first, then Expires), then never allowed below the 7-day floor.
+        var floor = now + _options.MinimumFreshness;
+        return expires < floor ? floor : expires;
     }
 
     private async Task WriteTileAsync(string dataPath, string metaPath, byte[] bytes, TileMeta meta, CancellationToken ct)

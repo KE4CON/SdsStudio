@@ -112,6 +112,82 @@ public class AlertEngineTests
         Assert.Equal(new[] { "end" }, engine.Evaluate(H.Make(H.Monday, 6), AlertTrigger.HitEnd).Select(e => e.Rule.Id));
     }
 
+    /// <summary>Runs posted callbacks inline — the worst case for code that "yields" via the context.</summary>
+    private sealed class InlineSynchronizationContext : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state) => d(state);
+    }
+
+    /// <summary>A sink whose SendAsync blocks synchronously until released (a badly written network client).</summary>
+    private sealed class BlockingSink : IAlertSink
+    {
+        public ManualResetEventSlim Release { get; } = new();
+        public ManualResetEventSlim Entered { get; } = new();
+        public string Name => "slow";
+        public string? LastError => null;
+        public DateTime? LastErrorAt => null;
+        public Task<bool> SendAsync(AlertEvent alert, CancellationToken ct = default)
+        {
+            Entered.Set();
+            Release.Wait(TimeSpan.FromSeconds(30));
+            return Task.FromResult(true);
+        }
+    }
+
+    // Regression: AlertEngine runs synchronously on the polling loop (it is a HitLogger sink). It
+    // left the thread with Task.Yield, which posts back to the caller's SynchronizationContext — so a
+    // send could still run, and block, on the polling loop.
+    [Fact]
+    public async Task Slow_sink_never_blocks_the_calling_thread_even_with_a_synchronization_context()
+    {
+        var slow = new BlockingSink();
+        var engine = new AlertEngine(new IAlertSink[] { slow }) { Rules = new[] { new AlertRule { Id = "all", CooldownSeconds = 0 } } };
+        try
+        {
+            var call = Task.Run(() =>
+            {
+                var previous = SynchronizationContext.Current;
+                SynchronizationContext.SetSynchronizationContext(new InlineSynchronizationContext());
+                try { engine.OnHitStarted(H.Make(H.Monday, 0)); }
+                finally { SynchronizationContext.SetSynchronizationContext(previous); }
+            });
+            var finished = await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(10)));
+            Assert.True(ReferenceEquals(finished, call), "OnHitStarted waited for a slow alert sink");
+            Assert.True(slow.Entered.Wait(TimeSpan.FromSeconds(10)), "the send was never started");
+        }
+        finally { slow.Release.Set(); }
+        await engine.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    private sealed class BadNameSink : IAlertSink
+    {
+        public string Name => throw new InvalidOperationException("no name");
+        public string? LastError => null;
+        public DateTime? LastErrorAt => null;
+        public Task<bool> SendAsync(AlertEvent alert, CancellationToken ct = default) => Task.FromResult(true);
+    }
+
+    // Regression: the sink loop (rule-sink filter, sink.Name) ran outside any try, so a misbehaving
+    // sink could throw straight back into the polling loop.
+    [Fact]
+    public async Task Misbehaving_sink_metadata_never_throws_to_the_caller()
+    {
+        var good = new FakeSink("ntfy");
+        var engine = new AlertEngine(new IAlertSink[] { new BadNameSink(), good })
+        {
+            Rules = new[] { new AlertRule { Id = "phone", Sinks = new[] { "ntfy" }, Trigger = AlertTrigger.HitEnd, CooldownSeconds = 0 } },
+        };
+        var failures = new List<string>();
+        engine.DeliveryFailed += (s, m) => { lock (failures) failures.Add(m); };
+
+        var ex = Record.Exception(() => engine.OnHitEnded(H.Make(H.Monday, 5)));
+        await engine.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Null(ex);
+        Assert.Single(good.Sent);                    // the other sink still got it
+        Assert.Contains(failures, m => m.Contains("no name"));
+    }
+
     [Fact]
     public async Task Dispatches_to_named_sinks_and_survives_failures()
     {

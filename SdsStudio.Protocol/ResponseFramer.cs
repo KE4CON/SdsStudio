@@ -29,7 +29,31 @@ public sealed record ScannerResponse(string Command, IReadOnlyList<string> Field
 /// </summary>
 public sealed partial class ResponseFramer
 {
+    /// <summary>
+    /// Default cap on buffered, not-yet-complete data (characters). The Remote Command Specification
+    /// gives no maximum reply size; real GSI/PSI replies are a few kilobytes, so 1 Mi characters only
+    /// trips when a reply never ends (e.g. an XML root that never closes, or a lost CR).
+    /// </summary>
+    public const int DefaultMaxBufferedChars = 1024 * 1024;
+
     private readonly StringBuilder _buffer = new();
+
+    public ResponseFramer(int maxBufferedChars = DefaultMaxBufferedChars)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxBufferedChars, 1);
+        MaxBufferedChars = maxBufferedChars;
+    }
+
+    public int MaxBufferedChars { get; }
+
+    /// <summary>How many times the buffer overflowed and was discarded.</summary>
+    public int OverflowCount { get; private set; }
+
+    /// <summary>
+    /// Raised (on the feeding thread) when incomplete data grew past <see cref="MaxBufferedChars"/> and
+    /// was discarded; the argument is the number of characters dropped. Framing restarts with the next chunk.
+    /// </summary>
+    public event Action<int>? Overflowed;
 
     [GeneratedRegex(@"^([A-Z]{3}),<XML>,")]
     private static partial Regex XmlHeader();
@@ -44,6 +68,14 @@ public sealed partial class ResponseFramer
         _buffer.Append(chunk);
         var output = new List<ScannerResponse>();
         while (TryTakeOne(out var response)) output.Add(response!);
+        if (_buffer.Length > MaxBufferedChars)
+        {
+            // Complete responses were taken above, so what is left is one reply that never ended.
+            var dropped = _buffer.Length;
+            _buffer.Clear();
+            OverflowCount++;
+            Overflowed?.Invoke(dropped);
+        }
         return output;
     }
 

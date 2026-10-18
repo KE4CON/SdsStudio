@@ -158,13 +158,40 @@ public sealed class SettingsStore
         }
     }
 
+    private const UnixFileMode OwnerReadWrite = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+
+    /// <summary>Test seam: called with the temp file's path after it is written, before it replaces the real file.</summary>
+    internal Action<string>? TempFileWritten { get; set; }
+
     private void Write<T>(string path, T value, bool ownerOnly)
     {
         Directory.CreateDirectory(Folder);
         var tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json));
+        var json = JsonSerializer.Serialize(value, Json);
         if (ownerOnly && !OperatingSystem.IsWindows())
-            File.SetUnixFileMode(tmp, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        {
+            // Create the file owner-only from the start: writing it with default permissions and
+            // tightening afterwards leaves a window where other users can read the secrets.
+            // UnixCreateMode applies only when the file is CREATED, so a stale temp file (left by a
+            // crash, possibly with wider permissions) is removed first and CreateNew is used.
+            File.Delete(tmp);
+            var options = new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+                UnixCreateMode = OwnerReadWrite,
+            };
+            using (var stream = new FileStream(tmp, options))
+            using (var writer = new StreamWriter(stream))
+                writer.Write(json);
+            File.SetUnixFileMode(tmp, OwnerReadWrite); // no-op normally; the umask can only narrow it
+        }
+        else
+        {
+            File.WriteAllText(tmp, json);
+        }
+        TempFileWritten?.Invoke(tmp);
         File.Move(tmp, path, overwrite: true);
     }
 }

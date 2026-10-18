@@ -167,6 +167,26 @@ public class RadioReferenceTests
         Assert.Single(c.Agencies);
     }
 
+    // The UI applies downloads on the UI thread; fetching must not touch any list.
+    [Fact]
+    public async Task Fetch_then_apply_matches_import_and_fetch_changes_nothing()
+    {
+        var (client, _) = Client(FakeRrHandler.FromFixtures(P25));
+        var prepared = await new RadioReferenceImporter(client).FetchTrunkedSystemAsync(6673);
+        Assert.True(prepared.Success, prepared.Message);
+
+        var list = FavoritesList.CreateNew();
+        var before = list.ToString();
+        var report = prepared.Value!.ApplyTo(list);
+        Assert.NotEqual(before, list.ToString());
+
+        var (client2, _) = Client(FakeRrHandler.FromFixtures(P25));
+        var viaImport = FavoritesList.CreateNew();
+        var r = await new RadioReferenceImporter(client2).ImportTrunkedSystemAsync(viaImport, 6673);
+        Assert.Equal(viaImport.ToString(), list.ToString());
+        Assert.Equal(r.Value!.Added, report.Added);
+    }
+
     [Fact]
     public async Task Imports_a_p25_phase2_system()
     {
