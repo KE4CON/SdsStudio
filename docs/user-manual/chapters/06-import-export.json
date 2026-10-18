@@ -1,0 +1,138 @@
+{
+  "order": 6,
+  "title": "Import and Export: CHIRP, ICS 205 and RadioReference",
+  "subtitle": "Bring channels in from a ham radio's CHIRP file, an emergency-management radio plan, or the RadioReference database — and write an ICS 205 plan back out.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "Where the Import ▾ and Export ▾ menus are",
+    "The import report",
+    "From CHIRP (CSV file)…",
+    "From an ICS 205 radio plan (CSV file)…",
+    "From RadioReference…",
+    "Export: ICS 205 radio plan (CSV or printable form)…",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Open a card and a favorites list on the **Program** tab. Click **Import ▾** and choose **From CHIRP (CSV file)…**, **From an ICS 205 radio plan (CSV file)…** or **From RadioReference…**. Fill in the window, click **Import**, read the **Import report**, and click **Close**. Back on Program, check the new channels and click **Save to card**. To make a printable ICS 205 form, click **Export ▾** → **ICS 205 radio plan (CSV or printable form)…**."}},
+
+    {"h1": "Where the Menus Are"},
+    {"p": "Both menus are on the **Program** tab's toolbar and are faded until a card is open. Every import adds to the favorites list that is open on the Program tab; each window names it at the top, for example **Into favorites list: My Local**. Nothing is written to the card until you click **Save to card** on Program."},
+    {"table": {
+      "headers": ["Menu", "Choice", "Opens the window"],
+      "widths": [1.2, 3.3, 2.0],
+      "rows": [
+        ["**Import ▾**", "**From CHIRP (CSV file)…**", "**Import from CHIRP**"],
+        ["**Import ▾**", "**From an ICS 205 radio plan (CSV file)…**", "**Import ICS 205**"],
+        ["**Import ▾**", "**From RadioReference…**", "**Import from RadioReference**"],
+        ["**Export ▾**", "**ICS 205 radio plan (CSV or printable form)…**", "**Export ICS 205**"]
+      ]
+    }},
+    {"p": "The plain **Import CSV…** and **Export CSV…** buttons are SDS Studio's own spreadsheet format, covered in Chapter 3."},
+
+    {"h1": "The Import Report"},
+    {"p": "After every import, an **Import report** box sums up what happened, for example **3 channels/talkgroups added, 2 rows skipped, 0 warnings, 1 note — from chirp_sample.csv.** Below it, every row that needs your attention is listed, skipped rows first."},
+    {"table": {
+      "headers": ["Label", "What it means"],
+      "widths": [1.2, 5.3],
+      "rows": [
+        ["**Skipped**", "That row was not imported, and the message says why — for example a frequency outside the scanner's range, or a frequency that could not be read."],
+        ["**Warning**", "The row came in, but check it — something was guessed or adjusted."],
+        ["**Note**", "Useful information, such as a CHIRP channel left open because its tone only applies when transmitting."]
+      ]
+    }},
+    {"p": "The small gray **line 5** beside a message is the row number in the file. If nothing needed attention, the box says **Everything came across cleanly — nothing was skipped and there are no warnings.**"},
+
+    {"h1": "From CHIRP"},
+    {"p": "**CHIRP** is a free program for programming ham radios. It can save a radio's memory channels as a CSV file, which SDS Studio can read."},
+    {"image": {"path": "../internal/screenshots/import-chirp.png", "caption": "The Import from CHIRP window after an import, with its options and the Import report.", "width": 6.2, "redact": [[418, 103, 934, 129], [25, 100, 268, 125]]}},
+    {"steps": [
+      "In CHIRP, open your radio's file and use **File → Export** to save it as a `.csv` file.",
+      "In SDS Studio, click **Import ▾** → **From CHIRP (CSV file)…**.",
+      "Click **Browse…** and choose the file. Fill in or change the fields in the table below.",
+      "Set the two options, then click **Import**. When the report looks right, click **Close**."
+    ]},
+    {"table": {
+      "headers": ["Field or option", "What it means"],
+      "widths": [2.4, 4.1],
+      "rows": [
+        ["**CHIRP file**", "The `.csv` file you exported from CHIRP."],
+        ["**System name**", "The conventional system the channels go into. Starts as **CHIRP Import**. Created if it does not exist."],
+        ["**Department name**", "The department inside that system. Leave it empty to use the file's name."],
+        ["**Service type**", "Given to every imported channel. Starts as **Ham**."],
+        ["**Use transmit tone to receive: ON/OFF**", "CHIRP's **Tone** mode is a tone your radio sends when *you* transmit; most repeaters do not send it back, so by default those channels come in open (no tone squelch). Turn ON only if you know your repeaters re-send it. **TSQL**, **DTCS** and **Cross** channels always keep their receive tone."],
+        ["**Skipped channels → Avoid: ON/OFF**", "ON: channels marked **S** in CHIRP's **Skip** column come in set to Avoid. They are still imported; you can turn Avoid off later."]
+      ]
+    }},
+
+    {"h1": "From an ICS 205 Radio Plan"},
+    {"p": "The **ICS 205** is the **Incident Radio Communications Plan**, a standard form from the Incident Command System (ICS) used in emergency management. Its channel table lists each channel's zone or group, name, receive and transmit frequencies and tones."},
+    {"image": {"path": "../internal/screenshots/import-ics205.png", "caption": "The Import ICS 205 window. One row was skipped because it is a trunked talkgroup with no frequency.", "width": 6.2, "redact": [[438, 263, 922, 288], [25, 100, 268, 125]]}},
+    {"steps": [
+      "Save the plan's channel table as a `.csv` file with these columns: **Zone/Grp, Ch #, Function, Channel Name, Assignment, RX Freq, RX Tone/NAC, TX Freq, TX Tone/NAC, Mode, Remarks**.",
+      "Click **Import ▾** → **From an ICS 205 radio plan (CSV file)…**.",
+      "Click **Browse…** and choose the file. Set **System name** (for example the incident name, `River Flood`) and **Department if blank** — the department for rows whose **Zone/Grp** is empty (starts as **ICS 205**).",
+      "Click **Import**, read the report, and click **Close**."
+    ]},
+    {"p": "Each Zone/Group becomes its own department. The scanner listens on the **RX** (receive) frequency and tone. Talkgroup rows with no frequency are listed as skipped, because they belong in a trunked system with sites."},
+
+    {"h1": "From RadioReference"},
+    {"p": "**RadioReference.com** keeps the largest public database of scanner frequencies. SDS Studio can download a county's systems directly. RadioReference only allows this for accounts with an active **Premium Subscription**, and you also need a free **app key** from RadioReference."},
+    {"image": {"path": "../internal/screenshots/import-radioreference.png", "caption": "The Import from RadioReference window: 1. Sign in, 2. Find your county, and 3. Choose what to import.", "width": 6.2, "redact": [[25, 100, 150, 125]]}},
+    {"steps": [
+      "Click **Import ▾** → **From RadioReference…**.",
+      "**1. Sign in to RadioReference.** Type your RadioReference **Username** (your user name, not your email address), **Password** and **App key**. No app key yet? Click **Get an app key…** to open radioreference.com/account/api in your browser and request one.",
+      "Choose **Remember on this computer: ON** to keep the password and app key in a private file on this computer (never in `settings.json`), or **OFF** to use them for this window only.",
+      "**2. Find your county.** Type a five-digit U.S. ZIP code (for example `60098`) and click **Look up**. While it works, a moving bar shows what it is doing and a **Cancel** button appears.",
+      "**3. Choose what to import.** The county's name appears, for example **Linn County (ZIP 52401, Cedar Rapids)**. On the left are **Trunked systems**; on the right, **Conventional frequencies** grouped by category. Click **Select** beside each one you want; it changes to **✓ Selected**.",
+      "Under **Conventional frequencies**, **Put them in system** names the conventional system the chosen categories go into; each category becomes a department.",
+      "Click **Import**. The window downloads each pick, then shows the report and **Done. Review the new systems on the Program tab, then Save to card.**"
+    ]},
+    {"table": {
+      "headers": ["Option", "What it means"],
+      "widths": [2.2, 4.3],
+      "rows": [
+        ["**Include encrypted: ON/OFF**", "Encrypted talkgroups and frequencies cannot be heard on a scanner, so they are left out unless this is ON — then they come in set to Avoid."],
+        ["**Copy locations: ON/OFF**", "ON copies RadioReference's map position and range onto each department and site, so the scanner's location control can switch them on and off as you travel. ON by default."]
+      ]
+    }},
+    {"p": "A trunked system type the SDS100/SDS200 cannot follow is still listed, with **— the SDS100/SDS200 can't follow this type** after its description, and its **Select** button cannot be clicked."},
+    {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "Some RadioReference details are mapped by best reading: its category tags are copied 1:1 to Uniden's service types, NAC tone text and LTR talkgroup numbers are converted by pattern, and a few system types (for example Hytera XPT, Capacity Max, NXDN Type D, LTR MultiNet/Passport) come in with a warning because it is not known whether the scanner follows them. Check imported systems on the scanner."}},
+
+    {"h1": "Export: ICS 205 Radio Plan"},
+    {"image": {"path": "../internal/screenshots/export-ics205.png", "caption": "The Export ICS 205 window, with the form details filled in.", "width": 6.2, "redact": [[25, 103, 800, 124]]}},
+    {"steps": [
+      "Click **Export ▾** → **ICS 205 radio plan (CSV or printable form)…**.",
+      "In **Which channels**, choose **All conventional systems** or one system. The number of channels is shown beside it. Only conventional channels are exported.",
+      "For a printable form, fill in the **Form details (printable form only)** fields below.",
+      "Click **Save CSV…** for a spreadsheet other programs can import, or **Save printable form…** for a web page laid out like the FEMA ICS 205 form. Open that page in your web browser and print it.",
+      "The status line confirms, for example **Saved the printable ICS 205 page (3 channels) to …**. Click **Close**."
+    ]},
+    {"table": {
+      "headers": ["Field", "What to type"],
+      "widths": [2.4, 4.1],
+      "rows": [
+        ["**1. Incident name**", "The incident's name, for example `Fox River Flood 2026`."],
+        ["**2. Date / time prepared** and **Time**", "Filled in with today's date and the current time; change if needed."],
+        ["**3. Operational period from**, **Time from**", "When the plan starts, for example `07:00`."],
+        ["**Operational period to**, **Time to**", "When it ends, for example `19:00`."],
+        ["**6. Prepared by (name)**", "Your name and call sign, for example `Jim Smith, KE4CON`."],
+        ["**5. Special instructions**", "Any notes for the form (several lines allowed)."]
+      ]
+    }},
+    {"p": "The numbers match the box numbers on the paper ICS 205 form, which is why **6** comes before **5** in the window."},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**No favorites list is open. Open your SD card on the Program tab and pick a list (or make a new one) first.** — The **Import** button stays faded until a list is open. Close the window, pick a list on Program, and try again.",
+      "**Choose the CHIRP .csv file first (Browse…). / Choose the ICS 205 .csv file first (Browse…).** — Click **Browse…** and pick the file.",
+      "**Nothing was added — see the report below for why.** — Every row was skipped. Read each **Skipped** line; most often the file is not the expected kind, or the frequencies are outside the scanner's range.",
+      "**RadioReference rejected the username or password — use your username, not your email.** — Also check the app key, and that your Premium Subscription is active.",
+      "**Couldn't reach RadioReference — check your internet connection and try again.** — Check that this computer is online.",
+      "**RadioReference didn't answer in time. Try again in a minute.** — The service is busy; try again.",
+      "**Enter a five-digit U.S. ZIP code, for example 60098.** — Type five digits only.",
+      "**Nothing is selected. Click Select beside each system or category you want.** — Pick at least one item under step 3.",
+      "**A system's Select button cannot be clicked.** — The scanner cannot follow that system type.",
+      "**The printable form shows no channels.** — Only conventional channels are exported. Check **Which channels**."
+    ]}
+  ]
+}

@@ -8,7 +8,8 @@ calls build_guide() with its titles. This module writes:
   * the styled navy + gold .docx in ../published/ via style.py.
 
 It is the same block format as IcomRigControl's installation-guide/build.py
-(h1/h2/p/steps/bullets/callout/screenshot/code/table), factored into one place so the three
+(h1/h2/p/steps/bullets/callout/screenshot/code/table), plus `image` (a real picture, with optional
+build-time crop/redact — see style.image), factored into one place so the three
 guides cannot drift apart (FieldCommand's copy-pasted generators are the cautionary tale).
 
 Requires: Python 3 + python-docx  (pip install python-docx)
@@ -63,6 +64,14 @@ def _md_blocks(blocks):
             lines.append(f"> **{label}** — {_md_inline(c.get('text', ''))}\n")
         elif "screenshot" in blk:
             lines.append(f"> _[Figure: {blk['screenshot']}]_\n")
+        elif "image" in blk:
+            # Paths are relative to the guide folder, which is where the .md mirror is written.
+            # The Markdown links the original file; crop/redact apply to the .docx only.
+            im = blk["image"] if isinstance(blk["image"], dict) else {"path": str(blk["image"])}
+            cap = _md_inline(im.get("caption", ""))
+            lines.append(f"![{cap}]({im.get('path', '')})\n")
+            if cap:
+                lines.append(f"*Figure: {cap}*\n")
         elif "code" in blk:
             code = blk["code"]
             code = "\n".join(code) if isinstance(code, list) else str(code)
@@ -107,7 +116,7 @@ def build_guide(guide_dir, *, file_stem, md_title, md_subtitle, header_title, he
     S.section_title(doc, "Contents")
     S.toc(doc)
     for number, (_o, ch) in enumerate(chapters, 1):
-        S.render_chapter(doc, ch, number)
+        S.render_chapter(doc, ch, number, base_dir=guide_dir)
     out = (out_env and os.environ.get(out_env)) or os.path.join(
         guide_dir, "..", "published", f"{file_stem}.docx")
     out = os.path.abspath(out)

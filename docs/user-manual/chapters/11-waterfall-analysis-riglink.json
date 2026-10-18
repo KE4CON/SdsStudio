@@ -1,0 +1,165 @@
+{
+  "order": 11,
+  "title": "Waterfall, Site Analysis and Rig Link",
+  "subtitle": "See signals across a band, look inside a trunked radio site, and tune a ham radio to whatever the scanner hears.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "The Waterfall panel",
+    "Reading the waterfall",
+    "The Site analysis panel",
+    "The five analysis modes",
+    "Stopping an analysis",
+    "The Rig link panel",
+    "Setting up rigctld",
+    "Tuning the rig: by hand, per hit, or following the scanner",
+    "What has not been checked on a real radio yet",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "All three are panels under **Recent hits** on the **Live** tab, and all need **Connect** first (rig link needs Hamlib's `rigctld` too). **Waterfall:** click **Enter waterfall mode**, then **Start waterfall**. **Site analysis:** while the scanner scans a trunked site, click **Use current site**, choose a **Mode**, and click **Start**; press **Resume scan** to stop. **Rig link:** start `rigctld` for your ham radio, fill in **rigctld computer** and **Port**, click **Rig link: OFF** to turn it ON, then click **Tune rig** on any hit."}},
+
+    {"h1": "The Waterfall Panel"},
+    {"p": "A **waterfall** is a moving picture of radio activity: frequency runs left to right, time runs top to bottom, and color shows strength. The SDS100 and SDS200 can draw one on their own screen; SDS Studio can show it larger on your computer."},
+    {"image": {"path": "../internal/screenshots/live-waterfall.png", "caption": "The Waterfall panel running: the buttons along the top, the line count, and the band edges under the picture.", "width": 6.2}},
+    {"table": {
+      "headers": ["Control", "What it does"],
+      "widths": [2.2, 4.3],
+      "rows": [
+        ["**Enter waterfall mode**", "Switches the scanner to its waterfall (spectrum) screen, then reads the band edges."],
+        ["**Start waterfall** / **Stop waterfall**", "Asks the scanner to stream its waterfall lines to this computer, or stops the stream."],
+        ["**Read band edges**", "Reads the lower, center and upper frequencies from the scanner for the labels under the picture."],
+        ["**Clear**", "Wipes the picture and resets the count."],
+        ["**527 lines** (for example)", "How many lines have arrived."],
+        ["Status line", "For example **Waterfall running.**, **Waterfall mode.**, or a problem."]
+      ]
+    }},
+    {"steps": [
+      "Connect on the Live tab.",
+      "Click the **Waterfall** panel tab, then **Enter waterfall mode**. The status says **The scanner is on its waterfall screen.**",
+      "Click **Start waterfall**. New lines appear at the top and scroll down.",
+      "Click **Stop waterfall** when done. Disconnecting stops it too."
+    ]},
+
+    {"h2": "Reading the Waterfall"},
+    {"bullets": [
+      "**Dark blue** is quiet. **Light blue, yellow and red** are stronger signals.",
+      "A **steady vertical stripe** is a transmitter that stays on one frequency, such as a busy channel.",
+      "A **broken stripe** is a channel that keys up and down.",
+      "A **slanted line** is a signal changing frequency.",
+      "The labels under the picture are the lower edge, the center, and the upper edge, for example **153.9750 MHz**, **154.4150 MHz**, **154.8550 MHz**. Change the band on the scanner itself; the picture shows the last 300 lines."
+    ]},
+
+    {"h1": "The Site Analysis Panel"},
+    {"p": "Site analysis looks inside one **trunked** site: which channels are busy, which talkgroups are talking, and what the control channel is saying. It uses the scanner's own analysis features."},
+    {"image": {"path": "../internal/screenshots/live-analysis.png", "caption": "Site analysis running in Current Activity mode on site index 1.", "width": 6.2}},
+    {"table": {
+      "headers": ["Control", "What it does"],
+      "widths": [2.2, 4.3],
+      "rows": [
+        ["**Mode**", "Which analysis to run (see the next table)."],
+        ["**Site index**", "The scanner's internal number for the trunked site."],
+        ["**Use current site**", "Fills in the site the scanner is showing right now, and says, for example, **Site \"North Site\" (index 1).**"],
+        ["**Start**", "Starts the analysis."],
+        ["**Pause** / **Resume**", "Pauses or resumes it. Not available for **LCN Finder**."],
+        ["**Clear**", "Clears the results."]
+      ]
+    }},
+    {"steps": [
+      "Connect, and let the scanner scan until it stops on the trunked site you want (it must be in **Scan** mode, and the site must be in a favorites list).",
+      "Click **Use current site** (or type the **Site index**).",
+      "Choose a **Mode** and click **Start**. The status says, for example, **Current Activity running. Press Resume scan (left) to stop.**"
+    ]},
+
+    {"h2": "The Five Analysis Modes"},
+    {"table": {
+      "headers": ["Mode", "What it shows"],
+      "widths": [1.7, 4.8],
+      "rows": [
+        ["**Current Activity**", "Every voice channel in use right now: **LCN**, **Frequency**, **TGID**, **Unit ID**, **Mode** and **Type / status**. The control channel is shown in bold."],
+        ["**LCN Monitor**", "Each logical channel number (LCN) of the site and whether it carries a signal (**Signal**) or not (**Quiet**)."],
+        ["**LCN Finder**", "Works out which frequency is which LCN. Accuracy digits: 0 unknown, 1–4 confidence level, 5 found, 6 disabled."],
+        ["**Activity Log**", "Every control-channel message the scanner decodes, one line each, newest at the top (last 500). A quiet site sends nothing."],
+        ["**System Status**", "The site's own status report, as name: value lines."]
+      ]
+    }},
+    {"p": "An **LCN** (logical channel number) is the number a trunked system uses for each of its frequencies. A **TGID** is a talkgroup ID."},
+
+    {"h2": "Which Mode to Use"},
+    {"table": {
+      "headers": ["You want to know…", "Use"],
+      "widths": [3.6, 2.9],
+      "rows": [
+        ["Who is talking on the site right now, and on which frequency", "**Current Activity**"],
+        ["Whether every frequency of the site is working, or which are busy", "**LCN Monitor**"],
+        ["Which LCN number belongs to which frequency (EDACS and LTR systems list their frequencies by LCN)", "**LCN Finder**"],
+        ["Everything the control channel says, for detailed study", "**Activity Log**"],
+        ["The site's own identity and status", "**System Status**"]
+      ]
+    }},
+
+    {"h2": "Stopping an Analysis"},
+    {"p": "Click **Resume scan** in the **Control** area on the left. The scanner leaves analysis and goes back to scanning."},
+
+    {"h1": "The Rig Link Panel"},
+    {"p": "The rig link tunes a **ham radio** (a “rig”) to the frequency the scanner hears, using **Hamlib**, a free program that controls hundreds of radio models. Hamlib's `rigctld` program runs in the background and listens for tuning commands on a network port."},
+    {"table": {
+      "headers": ["Control", "What it does"],
+      "widths": [2.3, 4.2],
+      "rows": [
+        ["**rigctld computer**", "The computer running `rigctld`. `127.0.0.1` means this computer."],
+        ["**Port**", "`rigctld`'s port: 4532 unless you changed it with `-t`."],
+        ["**Rig link: OFF / ON**", "Turns the link to `rigctld` on or off."],
+        ["**Follow scanner: OFF / ON**", "ON: retune the rig every time the scanner hears a transmission on a new frequency (at most once a second)."],
+        ["**Tune rig to scanner now**", "Tunes the rig to the scanner's current frequency once."],
+        ["**Last result**", "For example **Rig link on — rigctld at 127.0.0.1:4532. Nothing tuned yet.** or **14:22:33 Tuned to 146.9400 MHz**."]
+      ]
+    }},
+
+    {"h2": "Setting Up rigctld"},
+    {"steps": [
+      "Install Hamlib for your computer.",
+      "Find your rig's model number with `rigctl -l`, and the rig's serial port.",
+      "Start `rigctld` with them, for example `rigctld -m 3073 -r /dev/ttyUSB0` (use your own model number and port).",
+      "Leave it running."
+    ]},
+
+    {"h2": "Tuning the Rig"},
+    {"steps": [
+      "On the **Rig link** panel, check **rigctld computer** and **Port**.",
+      "Click **Rig link: OFF** so it reads **Rig link: ON**. **Last result** confirms the connection.",
+      "Each row in **Recent hits** now has a **Tune rig** button. Click it to tune the rig to that hit.",
+      "Or click **Tune rig to scanner now**, or turn **Follow scanner** ON to follow every new frequency automatically."
+    ]},
+    {"p": "SDS Studio remembers the computer, port and follow setting. **Rig link** itself starts OFF each time; turn it on when you need it."},
+
+    {"h2": "Worked Example: Answering a Repeater You Hear"},
+    {"p": "Your scanner is scanning local ham repeaters, and you want your ham radio ready on whichever one is active so you can answer."},
+    {"steps": [
+      "Connect your ham radio to the computer and start `rigctld` for it (see **Setting Up rigctld**).",
+      "On the **Live** tab, connect to the scanner.",
+      "On the **Rig link** panel, leave **rigctld computer** as `127.0.0.1` and **Port** as `4532`, and click **Rig link: OFF** so it reads **ON**.",
+      "When a repeater you want comes up in **Recent hits**, click **Tune rig** on its row. **Last result** shows, for example, **14:22:33 Tuned to 146.9400 MHz**.",
+      "Or click **Follow scanner: OFF** so it reads **ON**, and the rig moves with the scanner by itself.",
+      "Set the transmit offset and tone on the rig itself; the rig link only sets the frequency and mode."
+    ]},
+    {"callout": {"kind": "warning", "label": "You are the control operator.", "text": "The rig link only tunes your radio; it never transmits. Before you transmit, check the frequency, offset and tone yourself, and make sure you are licensed for that band."}},
+
+    {"h1": "Not Yet Checked on a Real Radio"},
+    {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "Several details of the waterfall and analysis commands are missing or garbled in Uniden's document: the units of the band edges, the range of the waterfall values, whether the scanner confirms start and stop, the frequency units of analysis, and what the LCN Finder accuracy digits refer to. Hamlib has no narrow-FM mode, so an NFM channel tunes the rig to FM with the rig's normal filter."}},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**Connect to the scanner first.** — Click **Connect** at the top of the Live tab.",
+      "**The scanner is NOT in waterfall mode — press \"Enter waterfall mode\".** — Click it, then start again.",
+      "**Started, but no waterfall data yet — is the scanner on its waterfall screen?** — Click **Enter waterfall mode**, then **Start waterfall** again.",
+      "**The scanner is in a menu or direct entry — finish that on the scanner first.** — Exit the menu on the radio.",
+      "**The scanner isn't showing a trunked site right now …** — Let it scan until it stops on a trunked site, or type the site index.",
+      "**The scanner refused (…). It must be in Scan mode with that site in a favorites list.** — Press **Resume scan**, wait for the site, and try again.",
+      "**Started, but nothing has arrived yet. Is the scanner in Scan mode and is site … right?** — Check the site index.",
+      "**The scanner can't pause this mode.** — LCN Finder cannot pause.",
+      "**Turn the rig link on first.** — Click **Rig link: OFF**.",
+      "**The port must be a number from 1 to 65535 (rigctld's default is 4532).** — Fix **Port**.",
+      "**Couldn't tune: …** — Check that `rigctld` is running and the computer and port are right."
+    ]}
+  ]
+}

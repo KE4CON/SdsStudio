@@ -8,11 +8,12 @@ chapter modules). Running build.py regenerates docs/published/USER_MANUAL.docx f
 
 IMPORTANT WORKFLOW NOTE
 -----------------------
-Regenerating overwrites the .docx. Screenshots are added by hand in Word only
-AFTER every chapter's text is complete — until then, regenerating is safe.
-Once screenshots are in, do NOT regenerate; make further changes in Word, and
-ship future changes as dated amendment supplements (see the amendment model).
+Regenerating overwrites the .docx. Real screenshots go in through `image` blocks in
+the chapter JSON (embedded at build time, optionally cropped/redacted — see image()),
+so regenerating stays safe. `screenshot` blocks are text placeholders for pictures
+not taken yet. Make changes in the JSON and rebuild.
 """
+import os
 import re
 from docx import Document
 from docx.shared import Pt, Inches, RGBColor
@@ -240,6 +241,53 @@ def screenshot(doc, caption):
     r2 = p2.add_run(caption); r2.italic = True; r2.font.color.rgb = MUTED; r2.font.size = Pt(10)
     doc.add_paragraph().paragraph_format.space_after = Pt(4)
 
+def _image_stream(path, crop=None, redact=None, redact_fill="FFFFFF"):
+    """Returns the picture to embed: the file path itself, or (when crop/redact are given) an
+    in-memory PNG with each `redact` box [x0, y0, x1, y1] painted over in `redact_fill` and then
+    the `crop` box [left, top, right, bottom] cut out — all in the ORIGINAL image's pixels. The
+    source file is never changed. Needs Pillow; without it the original is used and a warning
+    printed, so the build never fails over a screenshot."""
+    if not crop and not redact:
+        return path
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        print(f"  warning: Pillow not installed — {os.path.basename(path)} embedded without crop/redact")
+        return path
+    import io
+    img = Image.open(path).convert("RGB")
+    if redact:
+        draw = ImageDraw.Draw(img)
+        fill = tuple(int(redact_fill[i:i + 2], 16) for i in (0, 2, 4))
+        for box in redact:
+            draw.rectangle([int(v) for v in box], fill=fill)
+    if crop:
+        img = img.crop(tuple(int(v) for v in crop))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return buf
+
+def image(doc, path, caption, width_in=6.2, crop=None, redact=None, redact_fill="FFFFFF"):
+    """A real screenshot in the same keep-together box as the placeholder `screenshot`: the picture
+    centered on the pale panel with a solid light border, the italic caption underneath. A missing
+    file falls back to the placeholder box (with a printed warning) so one bad path can't break a build."""
+    if not os.path.isfile(path):
+        print(f"  warning: image not found, placeholder used: {path}")
+        screenshot(doc, caption)
+        return
+    _, cell = _one_cell(doc)
+    _shade(cell, SHOT_FILL)
+    solid = {'val': 'single', 'sz': 4, 'color': 'CBD5E1'}
+    _borders(cell, {'left': solid, 'top': solid, 'bottom': solid, 'right': solid})
+    _margins(cell, top=120, bottom=120, start=120, end=120)
+    p = cell.paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_after = Pt(4)
+    p.add_run().add_picture(_image_stream(path, crop, redact, redact_fill), width=Inches(min(float(width_in), 6.2)))
+    if caption:
+        p2 = cell.add_paragraph(); p2.alignment = WD_ALIGN_PARAGRAPH.CENTER; p2.paragraph_format.space_after = Pt(0)
+        r2 = p2.add_run(caption); r2.italic = True; r2.font.color.rgb = MUTED; r2.font.size = Pt(9.5)
+    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+
 def page_break(doc):
     p = doc.add_paragraph(); p.add_run().add_break(WD_BREAK.PAGE)
 
@@ -446,8 +494,9 @@ def parse_inline(text):
 
 _CALLOUT_KINDS = {'note', 'tip', 'important', 'warning'}
 
-def render_chapter(doc, ch, number):
-    """Render one chapter dict (title, subtitle, in_this_chapter, blocks[]) into the document."""
+def render_chapter(doc, ch, number, base_dir=None):
+    """Render one chapter dict (title, subtitle, in_this_chapter, blocks[]) into the document.
+    `base_dir` resolves relative `image` paths (the guide folder); None = the current directory."""
     chapter_open(doc, number, ch.get('title', 'Untitled'), ch.get('subtitle', ''), ch.get('in_this_chapter'))
     for blk in ch.get('blocks', []):
         if not isinstance(blk, dict):
@@ -470,6 +519,15 @@ def render_chapter(doc, ch, number):
             callout(doc, kind, str(c.get('label', kind.upper())), parse_inline(c.get('text', '')))
         elif 'screenshot' in blk:
             screenshot(doc, str(blk['screenshot']))
+        elif 'image' in blk:
+            # {"image": {"path": "../internal/screenshots/x.png", "caption": "...", "width": 6.2,
+            #            "crop": [l, t, r, b], "redact": [[x0, y0, x1, y1], ...], "redact_fill": "FFFFFF"}}
+            im = blk['image'] if isinstance(blk['image'], dict) else {'path': str(blk['image'])}
+            path = str(im.get('path', ''))
+            if base_dir and not os.path.isabs(path):
+                path = os.path.normpath(os.path.join(base_dir, path))
+            image(doc, path, str(im.get('caption', '')), im.get('width', 6.2),
+                  im.get('crop'), im.get('redact'), str(im.get('redact_fill', 'FFFFFF')))
         elif 'code' in blk:
             code_block(doc, blk['code'])
         elif 'table' in blk:

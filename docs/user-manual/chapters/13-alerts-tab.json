@@ -1,0 +1,142 @@
+{
+  "order": 13,
+  "title": "The Alerts Tab: Rules, Phone Alerts and Home Assistant",
+  "subtitle": "Get a notification on your phone, or a message in Home Assistant, when the scanner hears something you care about.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "How alerts work",
+    "Rules",
+    "What to match: patterns",
+    "When and how",
+    "Phone alerts (ntfy)",
+    "Home Assistant (MQTT)",
+    "What Home Assistant gets",
+    "Saving connection settings",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "First set up where alerts go: on **Phone alerts (ntfy)** turn **Phone alerts: ON**, click **Suggest a topic**, subscribe to that topic in the free ntfy phone app, click **Send test notification**, then **Save phone settings** — and/or fill in **Home Assistant (MQTT)** and click **Save Home Assistant settings**. Then on **Rules** click **Add rule**, fill in what to match (for example **Channel** `Fire*`), choose where to send it, and click **Save rules**. Alerts only fire while the scanner is connected."}},
+
+    {"h1": "How Alerts Work"},
+    {"p": "Every hit the scanner logs is checked against your **rules**. When a rule matches, SDS Studio sends a notification to the outputs that rule names: your phone through **ntfy**, Home Assistant through **MQTT**, or both. Alerts are extras: if your phone or broker cannot be reached, the hit is still saved on the Activity tab and scanning carries on."},
+    {"p": "The Alerts tab has three inner tabs: **Rules**, **Phone alerts (ntfy)** and **Home Assistant (MQTT)**. Rules are saved separately from the two connection settings."},
+
+    {"h1": "Rules"},
+    {"image": {"path": "../internal/screenshots/alerts.png", "caption": "The Rules tab: three rules on the left with their On/Off buttons, and the selected rule's editor on the right.", "width": 6.2, "redact": [[5, 752, 390, 785]]}},
+    {"table": {
+      "headers": ["Control", "What it does"],
+      "widths": [2.0, 4.5],
+      "rows": [
+        ["Rule list (left)", "Each rule's name in bold, and a summary such as **Starts talking · System Sample P25 · Channel Fire Dispatch|Fire Tac* → phone + Home Assistant**."],
+        ["**On** / **Off** (beside each rule)", "Turns that rule on or off. Then click **Save rules**."],
+        ["**Add rule**", "Adds a rule called **New rule 2** (or the next number) and selects it."],
+        ["**Delete rule**", "Removes the selected rule. Click **Save rules** to make it permanent."],
+        ["**Save rules**", "Writes the rules to disk and puts them into effect right away."],
+        ["**Undo changes**", "Throws away unsaved changes and reloads the saved rules."],
+        ["**You have unsaved rule changes.**", "Shown in orange until you save."],
+        ["**Saved in …**", "Where the rules file (`alert-rules.json`) lives."]
+      ]
+    }},
+
+    {"h1": "What to Match"},
+    {"p": "The left half of the editor holds **Rule name** (shown as the notification's title, for example `Structure fire`) and the **What to match** boxes. A rule matches a hit only if **every** box you filled in matches. Leave a box empty to match anything."},
+    {"table": {
+      "headers": ["Box", "Matches", "Example"],
+      "widths": [1.8, 2.6, 2.1],
+      "rows": [
+        ["**System**", "The system name.", "`Sample P25`"],
+        ["**Department**", "The department name.", "`Fire*`"],
+        ["**Channel**", "The channel or talkgroup name.", "`Fire Dispatch|Fire Tac*`"],
+        ["**Talkgroup ID (TGID)**", "The talkgroup number. Takes ranges.", "`1201` or `1000-1099|2500`"],
+        ["**Frequency**", "In MHz. `154.415` also matches **154.4150MHz**.", "`154.415`"],
+        ["**Service type**", "The channel's category.", "`Fire Dispatch|EMS Dispatch`"],
+        ["**Unit ID**", "The radio that is talking. Takes ranges.", "`4512` or `4500-4599`"]
+      ]
+    }},
+    {"table": {
+      "headers": ["Pattern", "Means", "Example"],
+      "widths": [1.2, 2.8, 2.5],
+      "rows": [
+        ["`*`", "Any run of characters.", "`Fire*` matches **Fire Dispatch** and **Fire Tac 2**."],
+        ["`?`", "Exactly one character.", "`Tac ?` matches **Tac 1** and **Tac 2**."],
+        ["`|`", "Either choice.", "`Fire*|EMS*`"],
+        ["`1000-1099`", "Any number in the range (TGID and Unit ID only).", "`4500-4599`"]
+      ]
+    }},
+    {"p": "Upper and lower case do not matter."},
+
+    {"h1": "When and How"},
+    {"p": "The right half of the editor:"},
+    {"table": {
+      "headers": ["Setting", "What it means"],
+      "widths": [2.4, 4.1],
+      "rows": [
+        ["**Trigger**", "**When someone starts talking** alerts fastest. **When they stop talking** waits for the end, so it knows how long it lasted and who was talking."],
+        ["**Minimum length (seconds)**", "Only with **When they stop talking**: ignore shorter transmissions (0 = alert on all). Skips key-ups and data bursts."],
+        ["**Quiet time after an alert (seconds)**", "After alerting, the rule stays silent this long so a busy channel does not flood your phone. Starts at 60; 0 = every matching hit."],
+        ["**Phone priority**", "How loudly ntfy announces it: **1 — Min (no sound)**, **2 — Low**, **3 — Default**, **4 — High**, **5 — Urgent (long vibration)**. **3 — Default** uses the default set on the Phone alerts tab."],
+        ["**Tags**", "Optional, separated by commas. ntfy shows emoji names such as `fire`, `rotating_light` or `ambulance` as icons."],
+        ["**Phone (ntfy): ON/OFF**, **Home Assistant (MQTT): ON/OFF**", "Where this rule sends. Each output must also be set up and turned on in its own tab."]
+      ]
+    }},
+    {"callout": {"kind": "tip", "label": "Unit IDs need the stop trigger.", "text": "The scanner usually learns the unit ID only when the person stops talking, so a rule with **Unit ID** filled in should use **When they stop talking**."}},
+
+    {"h1": "Phone Alerts (ntfy)"},
+    {"p": "**ntfy** (say “notify”) is a free app for Android and iPhone that shows push notifications sent to a **topic** — a name that works like a private channel."},
+    {"image": {"path": "../internal/screenshots/alerts-ntfy.png", "caption": "The Phone alerts (ntfy) tab, with a suggested topic and the Try it, then save box.", "width": 6.2}},
+    {"steps": [
+      "Install the **ntfy** app on your phone.",
+      "In SDS Studio, open **Alerts → Phone alerts (ntfy)** and click **Phone alerts: OFF** so it reads **ON**.",
+      "Leave **Server address** as `https://ntfy.sh` for the free public server, or type your own ntfy server, for example `http://192.168.1.50:8080`.",
+      "Click **Suggest a topic**. A long random name appears, such as `sdsstudio-7kq2m9xw4hrt`. The hint under it should say **Looks good. Subscribe to this exact topic in the ntfy app on your phone.**",
+      "In the ntfy app, subscribe to that exact topic.",
+      "Choose a **Default priority** (used by rules left at **3 — Default**).",
+      "Click **Send test notification**. **Sent at 14:02:11. It should appear on your phone within a few seconds.** confirms it was sent.",
+      "When it arrives, click **Save phone settings**."
+    ]},
+    {"callout": {"kind": "warning", "label": "Make the topic hard to guess.", "text": "On the public server there is no password: anyone who knows your topic name can read your alerts. Avoid your name, call sign or town; the random name from **Suggest a topic** is best."}},
+    {"p": "**Sign-in (optional)** is only for ntfy servers that require it: an **Access token**, or a **Username** and **Password**. They are saved in a private file on this computer, never in `settings.json`. **Last error** shows the most recent delivery problem, or **None.**"},
+
+    {"h1": "Home Assistant (MQTT)"},
+    {"p": "**MQTT** is the messaging system Home Assistant uses to talk to devices. A program called a **broker** passes the messages — usually the Mosquitto add-on inside Home Assistant."},
+    {"image": {"path": "../internal/screenshots/alerts-mqtt.png", "caption": "The Home Assistant (MQTT) tab.", "width": 6.2}},
+    {"table": {
+      "headers": ["Setting", "What to enter"],
+      "widths": [2.2, 4.3],
+      "rows": [
+        ["**Home Assistant: OFF / ON**", "Turns the connection on or off."],
+        ["**Broker address**", "The computer running the broker, for example `192.168.1.20` or `homeassistant.local`."],
+        ["**Port**", "Usually 1883, or 8883 with encryption."],
+        ["**Encrypted (TLS): OFF / ON**", "Encrypt the connection (TLS, Transport Layer Security). Only if your broker is set up for it."],
+        ["**Username**, **Password**", "The broker login (in Home Assistant, often a user made for MQTT). Kept in a private file, never in `settings.json`."],
+        ["**Scanner name**", "What Home Assistant shows, for example `SDS200 Scanner`."],
+        ["**Scanner ID**", "A short code for topic names: letters, numbers, `-` and `_`, for example `sds200`. Give each scanner its own."],
+        ["**Model**", "**(not set)**, **SDS100** or **SDS200**, shown on the device page."],
+        ["**Base topic**, **Discovery prefix** (under **Advanced**)", "Start as `sdsstudio` and `homeassistant`. Leave the prefix alone unless you changed it in Home Assistant."],
+        ["**Auto-create sensors: ON / OFF**", "Home Assistant discovery: SDS Studio tells Home Assistant which sensors to create, so you write no YAML."]
+      ]
+    }},
+    {"p": "Click **Test connection** to try the settings as typed (it can take up to 20 seconds if the broker does not answer). **Success: connected to …** confirms it. Then click **Save Home Assistant settings**."},
+
+    {"h2": "What Home Assistant Gets"},
+    {"p": "A device named after **Scanner name**, with sensors for **Receiving**, **System**, **Department**, **Channel**, **Frequency**, **Talkgroup ID**, **Unit ID**, **Service type** and **Last hit**. Messages go to topics such as `sdsstudio/sds200/state`, `…/hit`, `…/alert` and `…/availability`, so automations can react to alerts."},
+    {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "Phone alerts and Home Assistant have been tested with simulated servers, not yet with a live ntfy server or MQTT broker. SDS Studio does not resend its sensor setup when Home Assistant restarts; it relies on the broker keeping the setup messages."}},
+
+    {"h1": "Saving Connection Settings"},
+    {"p": "Saving phone or Home Assistant settings restarts the alert connections. If the scanner is connected on the Live tab, it is disconnected. The first click of the save button then only warns: **The scanner is connected. Saving will disconnect it. Click Save again to continue, or change a field to cancel.** Click again to go ahead, then reconnect on **Live**."},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**Rule \"…\" doesn't send anywhere.** — Turn on **Phone (ntfy)** or **Home Assistant (MQTT)** in that rule.",
+      "**A rule never fires.** — Is it **On** and saved? Is the output turned on and saved in its own tab? Is the scanner connected? Check **Quiet time** and **Minimum length**.",
+      "**Too many alerts.** — Raise **Quiet time after an alert**, or narrow the match boxes.",
+      "**Can't send: Pick a topic (or click \"Suggest a topic\").** — Fill in **Topic**.",
+      "**A topic can only use letters, numbers, - and _ (no spaces), up to 64 characters.** — Fix the topic.",
+      "**That topic is short and easy to guess.** — Make it longer, or use **Suggest a topic**.",
+      "**The test says Sent but nothing arrives.** — Check the ntfy app is subscribed to the exact topic and server.",
+      "**Enter the broker's address first.** — Fill in **Broker address**.",
+      "**Failed: no answer from … within 20 seconds.** — Check the address, port and firewall.",
+      "**The scanner was disconnected — go to the Live tab and click Connect.** — Expected after saving connection settings."
+    ]}
+  ]
+}

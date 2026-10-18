@@ -1,0 +1,130 @@
+{
+  "order": 18,
+  "title": "Glossary",
+  "subtitle": "Every term and abbreviation used in this manual, in plain words.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "Scanner and radio terms",
+    "Card and file terms",
+    "Computer and network terms",
+    "SDS Studio terms"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Terms are grouped into four tables and sorted alphabetically inside each. Abbreviations are spelled out in full."}},
+
+    {"h1": "Scanner and Radio Terms"},
+    {"table": {
+      "headers": ["Term", "Meaning"],
+      "widths": [1.8, 4.7],
+      "rows": [
+        ["**AGC**", "Automatic Gain Control. Evens out loud and quiet audio."],
+        ["**AM**", "Amplitude Modulation. Used mainly by aircraft."],
+        ["**Attenuator**", "A setting that weakens incoming signals, to help near very strong transmitters."],
+        ["**Avoid**", "Tell the scanner to skip a channel, department, system or range. *Temporary* avoid lasts until the scanner is turned off."],
+        ["**Channel**", "One frequency (conventional) or one talkgroup (trunked) the scanner can stop on."],
+        ["**Close Call**", "A scanner feature that finds strong signals from transmitters very close to you."],
+        ["**Control channel**", "The frequency a trunked site uses to tell radios which frequency to use for each conversation."],
+        ["**Conventional system**", "Radios that talk on fixed frequencies."],
+        ["**CTCSS**", "Continuous Tone-Coded Squelch System: a low tone sent with a transmission; the scanner plays the channel only when it hears it."],
+        ["**DCS**", "Digital-Coded Squelch: a digital code that works like CTCSS, written like `D023`."],
+        ["**Delay**", "Seconds the scanner waits after a transmission ends before moving on."],
+        ["**Department**", "A group of channels or talkgroups inside a system, such as “Fire” or “Sheriff”."],
+        ["**Discovery**", "A scanner feature that listens to a range or system and logs what it hears."],
+        ["**DMR**", "Digital Mobile Radio, a digital radio standard. MOTOTRBO is Motorola's version."],
+        ["**DND**", "Do Not Disturb: check priority or Close Call only when nothing else is playing."],
+        ["**EDACS**", "Enhanced Digital Access Communications System, a trunking standard."],
+        ["**FM / NFM / WFM / FMB**", "Frequency Modulation; Narrow FM (most two-way radio); Wide FM; FM Broadcast."],
+        ["**Hit**", "One transmission the scanner received."],
+        ["**Hold**", "Make the scanner stay on the current channel, department or system."],
+        ["**IFX**", "IF exchange: the scanner shifts its internal (intermediate) frequency to avoid interference it causes itself."],
+        ["**LCN**", "Logical Channel Number: the number a trunked system gives each of its frequencies."],
+        ["**LTR**", "Logic Trunked Radio, an older trunking standard."],
+        ["**MHz**", "Megahertz: millions of cycles per second. Scanner frequencies are given in MHz, such as `154.4150`."],
+        ["**NAC**", "Network Access Code: a code on P25 transmissions, like a digital CTCSS."],
+        ["**NXDN**", "A digital radio standard."],
+        ["**P25**", "Project 25, the most common digital public-safety radio standard. Phase I and Phase II (TDMA) versions exist."],
+        ["**Priority channel**", "A channel the scanner checks often, even while listening to another."],
+        ["**Quick key**", "A number (0–99) on the scanner's keypad that turns a list, system or department on or off."],
+        ["**Range (location)**", "How far, in miles, a department or site is heard; the scanner uses it with your location."],
+        ["**Rig**", "A ham radio transceiver."],
+        ["**SAME**", "Specific Area Message Encoding: how NOAA weather radio targets alerts by county code."],
+        ["**Service type**", "A channel's category, such as Law Dispatch or Fire-Tac. The scanner can mute whole types."],
+        ["**Site**", "One tower or group of towers of a trunked system, with its own frequencies."],
+        ["**Squelch**", "The level a signal must reach before audio plays."],
+        ["**System**", "One radio system in a favorites list: conventional or trunked."],
+        ["**TDMA**", "Time-Division Multiple Access: two voice paths sharing one frequency (P25 Phase II, DMR)."],
+        ["**TGID**", "Talkgroup ID: the number a trunked system uses for a talkgroup."],
+        ["**Tone-out**", "A two-tone page used to alert fire and EMS stations."],
+        ["**Trunked system**", "A system where conversations (talkgroups) are given a free frequency for each transmission by a control channel."],
+        ["**Unit ID**", "The number of the individual radio that is talking, when the system sends it."],
+        ["**Waterfall**", "A moving picture of signals: frequency across, time down, color for strength."]
+      ]
+    }},
+
+    {"h1": "Card and File Terms"},
+    {"table": {
+      "headers": ["Term", "Meaning"],
+      "widths": [1.8, 4.7],
+      "rows": [
+        ["**app_data.cfg**", "A file the scanner builds from your programming. SDS Studio deletes it after saving, as Uniden requires; the scanner rebuilds it."],
+        ["**BCDx36HP**", "The folder on the card that holds all of the scanner's data."],
+        ["**CSV**", "Comma-Separated Values: a plain spreadsheet file."],
+        ["**discvery.cfg**", "The card file holding Discovery sessions (spelled this way by Uniden)."],
+        ["**f_list.cfg**", "The card's index of favorites lists."],
+        ["**Favorites list**", "A named collection of systems you want to scan. Stored as a `.hpd` file in `favorites_lists`."],
+        ["**FIPS code**", "A six-digit county code used by SAME weather alerts, such as `017111`."],
+        ["**HPDB**", "HomePatrol Database: Uniden's database of radio systems on the card, in the `HPDB` folder."],
+        ["**.hpd**", "The file type for favorites lists and database files."],
+        ["**Mass Storage**", "The scanner's USB mode that makes its card appear on your computer like a USB drive."],
+        ["**microSD card**", "The small memory card inside the scanner that holds all its programming."],
+        ["**profile.cfg**", "The card file holding the scanner's own settings."],
+        ["**SdsStudio_backups**", "The folder SDS Studio creates beside `BCDx36HP` for its automatic backups."],
+        ["**Sentinel**", "Uniden's own programming software for these scanners."]
+      ]
+    }},
+
+    {"h1": "Computer and Network Terms"},
+    {"table": {
+      "headers": ["Term", "Meaning"],
+      "widths": [1.8, 4.7],
+      "rows": [
+        ["**Access token**", "The long password the station server's web remote asks for."],
+        ["**Broker**", "The program that passes MQTT messages, usually Mosquitto in Home Assistant."],
+        ["**GitHub**", "The website where SDS Studio's code and releases are published."],
+        ["**Hamlib / rigctld**", "Free software that controls ham radios; `rigctld` is the part that accepts tuning commands over the network."],
+        ["**Home Assistant**", "A popular home-automation system."],
+        ["**HTTPS / TLS**", "Encrypted web and network connections. TLS is Transport Layer Security."],
+        ["**IP address**", "A device's address on a network, such as `192.168.1.50`."],
+        ["**MQTT**", "A lightweight messaging system used by Home Assistant and many smart-home devices."],
+        ["**ntfy**", "A free phone app and service for push notifications, organized by topic."],
+        ["**OSM / OpenStreetMap**", "A free world map made by volunteers; SDS Studio's map pictures come from it."],
+        ["**Port (network)**", "A numbered door on a computer for one service, such as 8536 for the web remote or 50536 for SDS200 control."],
+        ["**Port (serial)**", "The name of a USB serial connection, such as `COM3` or `/dev/ttyACM0`."],
+        ["**RTSP / RTP**", "Real Time Streaming Protocol and Real-time Transport Protocol: how the SDS200 streams audio."],
+        ["**Serial (USB mode)**", "The scanner's USB mode for live control."],
+        ["**SQLite**", "A database kept in a single file; used for the activity history."],
+        ["**Terminal**", "A window where you type commands (PowerShell on Windows, Terminal on Mac and Linux)."],
+        ["**UDP**", "User Datagram Protocol: a simple way of sending short network messages, used for SDS200 control."],
+        ["**VPN**", "Virtual Private Network: a secure way to reach your home network from elsewhere."],
+        ["**Whisper**", "A speech-recognition engine that runs on your own computer."]
+      ]
+    }},
+
+    {"h1": "SDS Studio Terms"},
+    {"table": {
+      "headers": ["Term", "Meaning"],
+      "widths": [1.8, 4.7],
+      "rows": [
+        ["**Activity database**", "The `activity.db` file where every hit is logged."],
+        ["**Import report**", "The summary shown after an import, listing skipped rows, warnings and notes."],
+        ["**Rule**", "An alert setting: what to match, when, and where to send it."],
+        ["**sds**", "SDS Studio's command-line tool."],
+        ["**Station server**", "`sdsstudio-server`, the no-window program that runs scanners and the web remote."],
+        ["**Status line**", "The sentence at the bottom of each tab describing the last thing that happened."],
+        ["**Toggle button**", "A button that switches ON and OFF and says which on its face."],
+        ["**Validate**", "SDS Studio's check of a list against Uniden's rules before saving."],
+        ["**Web remote**", "The phone and tablet page served by the station server."]
+      ]
+    }}
+  ]
+}

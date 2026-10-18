@@ -1,0 +1,133 @@
+{
+  "order": 10,
+  "title": "Live Audio, Recordings and Transcription (SDS200)",
+  "subtitle": "Hear an SDS200 through your computer's speakers over the network, save each transmission as a sound file, and turn recordings into text on your own computer.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "What network audio is, and why it is SDS200 only",
+    "Before you start",
+    "The Audio panel, control by control",
+    "Listening",
+    "Recording each transmission",
+    "Where recordings go, and how they are cleaned up",
+    "Playing recordings back",
+    "Transcription: speech to text",
+    "What has not been checked on a real radio yet",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Connect the SDS200 on the **Live** tab over the network. Click the **Audio** panel under **Recent hits**, check **SDS200 address**, and click **Listen: OFF** so it reads **Listening: ON**. Use the **Volume** slider and **Mute** as you like. To save each transmission as a sound file, click **Record each transmission: OFF** to turn it ON. A **▶ Play** button then appears on each recorded hit. To turn recordings into text, switch **Transcription** ON on the **Preferences** tab and choose a Whisper model file."}},
+
+    {"h1": "What Network Audio Is"},
+    {"p": "The SDS200 can send what it is receiving over your home network, as a live audio stream. SDS Studio plays that stream on your computer, so you can listen from another room. The scanner uses a standard way of streaming called **RTSP** (Real Time Streaming Protocol) on network port 554, carrying telephone-quality sound."},
+    {"p": "The **SDS100 has no network port**, so this panel is for the SDS200 only. If you are connected to an SDS100, the panel says **The connected scanner is an SDS100 — it can't send audio over the network.** and the listen button is faded."},
+
+    {"h1": "Before You Start"},
+    {"bullets": [
+      "The SDS200 must be on your network, and you should know its address (shown on the scanner under **Settings → Network**).",
+      "**Mac:** install the free **SoX** program first. **Linux and Raspberry Pi:** the `aplay` program must be installed. **Windows:** nothing extra. The Installation Guide covers each.",
+      "**Only one program can listen at a time.** Close ProScan, Sentinel's audio, a web player, or another copy of SDS Studio first.",
+      "For recording, also click **Connect** at the top of the Live tab, so SDS Studio knows when each transmission starts and ends."
+    ]},
+
+    {"h1": "The Audio Panel"},
+    {"image": {"path": "../internal/screenshots/live-audio.png", "caption": "The Audio panel on the Live tab, before listening: SDS200 address, Listen and Mute, the Volume slider, Record each transmission, and the recordings folder.", "width": 6.2, "redact": [[544, 632, 1281, 658]]}},
+    {"table": {
+      "headers": ["Control", "What it does"],
+      "widths": [2.4, 4.1],
+      "rows": [
+        ["**SDS200 address**", "The scanner's network address, for example `192.168.1.50`. Filled in from the connection bar when you connect over the network."],
+        ["**Listen: OFF** / **Listening: ON**", "Starts or stops the audio stream."],
+        ["**Mute: OFF** / **Muted**", "Silences your speakers. Recording, if on, keeps going."],
+        ["**Volume**", "Your computer's playback volume, 0–200% (100% = as sent). The scanner's own volume knob is separate."],
+        ["**Record each transmission: OFF / ON**", "While listening, saves each transmission as its own sound file."],
+        ["**Recordings folder:**", "Where the files go. Change it on the **Preferences** tab."],
+        ["Status (bold, at the bottom)", "**Not listening.**, **Connecting to the scanner's audio…**, **Listening**, or **Audio lost — trying again…**, with any error after it."]
+      ]
+    }},
+    {"p": "SDS Studio remembers the address, volume, mute and recording choice for next time."},
+
+    {"h1": "Listening"},
+    {"steps": [
+      "On the **Live** tab, connect to the SDS200 over **Network (SDS200)** (Chapter 9). Listening also works without connecting first, as long as **SDS200 address** is filled in.",
+      "Click the **Audio** panel tab under **Recent hits**.",
+      "Click **Listen: OFF**. It changes to **Listening: ON** and the status goes from **Connecting to the scanner's audio…** to **Listening**.",
+      "You hear the scanner. While nothing is being received, the scanner sends silence — that is normal.",
+      "To stop, click **Listening: ON** again."
+    ]},
+    {"p": "If the stream drops, SDS Studio waits and tries again by itself, starting with a short pause and waiting longer (up to a minute) each time. The status shows **Audio lost — trying again…** meanwhile."},
+
+    {"h1": "Recording Each Transmission"},
+    {"steps": [
+      "Connect on the Live tab (**Connect**) and start listening.",
+      "Click **Record each transmission: OFF** so it reads **ON**. If you were already listening, the stream restarts briefly to begin recording.",
+      "Each transmission is saved when it ends. A **▶ Play** button appears on its row in **Recent hits**, and a **♪** appears beside it on the **Activity** tab."
+    ]},
+    {"p": "If you turn recording on while only listening (not connected), the status line says **Recording needs a scanner connection (Connect first) — listening only.**"},
+
+    {"h2": "How SDS Studio Knows Where a Transmission Starts and Ends"},
+    {"p": "The audio stream itself is just sound — it does not say which channel is playing. SDS Studio learns that from the scanner's status, which it reads over the **Connect** connection several times a second. When the status says a transmission has started, SDS Studio starts a new file; when it ends, the file is closed and named after the channel. That is why recording needs both **Listening** and **Connect**, and why a recording carries the same channel, time and length as its hit on the Activity tab."},
+
+    {"h1": "Worked Example: Listening From Another Room"},
+    {"p": "The SDS200 is in your radio room at `192.168.1.60` (use your scanner's real address); you want to hear it, and keep a copy of every fire call, from your laptop in the kitchen."},
+    {"steps": [
+      "Make sure the laptop is on the same home network as the SDS200.",
+      "Start SDS Studio and click **Live**. Choose **Network (SDS200)**, type `192.168.1.60`, and click **Connect**. Wait for **Connected**.",
+      "Click the **Audio** panel. **SDS200 address** already shows `192.168.1.60`.",
+      "Click **Listen: OFF**. After a moment the status reads **Listening** and you hear the scanner.",
+      "Set the **Volume** slider to a comfortable level, for example 120%.",
+      "Click **Record each transmission: OFF** so it reads **ON**. From now on, each transmission gets a **▶ Play** button in **Recent hits**.",
+      "Later, on the **Activity** tab, type `Fire` in the search box to see only the fire calls, click one, and press **▶ Play**.",
+      "When you are done, click **Listening: ON** to stop, then **Disconnect**."
+    ]},
+    {"callout": {"kind": "tip", "label": "One listener at a time.", "text": "If someone else in the house is already listening to the SDS200 with another program, SDS Studio will keep trying and show **Audio lost — trying again…** until that program stops. Close the other program rather than waiting."}},
+
+    {"h1": "Where Recordings Go"},
+    {"p": "Recordings are ordinary sound files (`.wav`), one folder per day, named by date, time and channel:"},
+    {"code": ["Recordings", "└── 2026-10-18", "    ├── 20261018-142233_Fire_Dispatch.wav", "    └── 20261018-142233_Fire_Dispatch.txt   ← transcript, if transcription is on"]},
+    {"table": {
+      "headers": ["Computer", "Standard recordings folder"],
+      "widths": [1.6, 4.9],
+      "rows": [
+        ["Windows", "`%LOCALAPPDATA%\\SdsStudio\\Recordings` (for user Jim: `C:\\Users\\Jim\\AppData\\Local\\SdsStudio\\Recordings`)"],
+        ["Mac", "`~/Library/Application Support/SdsStudio/Recordings`"],
+        ["Linux and Raspberry Pi", "`~/.local/share/SdsStudio/Recordings`"]
+      ]
+    }},
+    {"p": "On the **Preferences** tab (Chapter 14) you can choose another folder, a **Maximum size** (2048 MB to start; the oldest recordings are deleted past it; 0 = no limit) and **Keep for** (30 days to start; 0 = keep forever). These apply the next time listening starts."},
+
+    {"h1": "Playing Recordings Back"},
+    {"bullets": [
+      "**On the Live tab:** click **▶ Play** on a hit in **Recent hits**. The file opens in your computer's usual audio player.",
+      "**On the Activity tab:** click a hit, then **▶ Play** in the details on the right; **■ Stop** stops it. This plays inside SDS Studio (Chapter 12).",
+      "**Any time:** open the recordings folder (Preferences → **Open folder**) and double-click a file."
+    ]},
+
+    {"h1": "Transcription: Speech to Text"},
+    {"p": "SDS Studio can turn each recording into text using **Whisper**, a speech-recognition engine that runs entirely on your own computer — nothing is sent over the internet. You download a Whisper model file yourself; SDS Studio never downloads one."},
+    {"steps": [
+      "Download a Whisper model file in the “ggml” format, for example `ggml-base.en.bin` (English). Bigger models are more accurate but slower.",
+      "On the **Preferences** tab, under **Recordings and transcription (SDS200 network audio)**, click **Transcription: OFF** so it reads **ON**.",
+      "Next to **Model file**, click **Browse…** and choose the `.bin` file.",
+      "In **Language**, type a two-letter code: `en` for English, `es` for Spanish.",
+      "Click **Save** at the bottom of Preferences. Then stop and start listening on the Live tab."
+    ]},
+    {"p": "Transcripts appear in italics under the channel name in **Recent hits**, in the **Transcript** column and details panel on the **Activity** tab, and as a `.txt` file beside each recording. They are searchable on the Activity tab."},
+
+    {"h1": "Not Yet Checked on a Real Radio"},
+    {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "Network audio follows Uniden's own published RTSP trace for the SDS200, but so far it has only been tested against a simulated scanner. Several behaviors come from other SDS200 owners' reports rather than Uniden: the scanner streams to only one listener at a time; after a listener disconnects abruptly it can take about a minute to accept a new one; the stream may stop after many quick reconnects; and it sends silence while squelched. Playback on Windows and Mac has not been run yet, and transcription has not yet been run with a real Whisper model. On Linux, if the `aplay` player crashes mid-stream it is not restarted automatically — stop and start listening."}},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**Type the SDS200's IP address first.** — Fill in **SDS200 address**.",
+      "**The listen button is faded and the panel says the scanner is an SDS100.** — The SDS100 cannot send network audio.",
+      "**Connecting to the scanner's audio… never changes to Listening.** — Another program is probably listening. Close it, wait about a minute, and try again. Check the address.",
+      "**Listening, but silence.** — Normal while nothing is received. Check **Mute** and the **Volume** slider, and your computer's own volume.",
+      "**Speaker problem: … in the status.** — The computer could not play sound. Mac: install SoX. Linux: install `alsa-utils`. Check your sound output device.",
+      "**No ▶ Play buttons appear.** — Recording needs both **Listening: ON** and **Connect**. Check **Record each transmission: ON**.",
+      "**The recording is gone (deleted by the size/age limit?).** — Old files were removed by **Maximum size** or **Keep for** on Preferences. Raise them.",
+      "**Transcription is on but no Whisper model file is chosen.** — Choose the model file on Preferences, or turn transcription off.",
+      "**No transcripts appear.** — Save Preferences, then stop and start listening. Transcripts arrive a few seconds after each recording."
+    ]}
+  ]
+}

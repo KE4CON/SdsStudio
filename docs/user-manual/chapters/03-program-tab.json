@@ -1,0 +1,190 @@
+{
+  "order": 3,
+  "title": "Opening a Card and the Program Tab",
+  "subtitle": "Open the scanner's SD card safely, find your way around favorites lists, systems, departments and channels, edit them, check them, save them, and move them in and out as spreadsheets.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "Before you start: the backup habit",
+    "Opening a card (or a copy of it)",
+    "The three columns",
+    "Favorites lists",
+    "Systems, departments and sites",
+    "Channels and talkgroups",
+    "The channel editor, field by field",
+    "Validate: checking before you save",
+    "Save to card, and the automatic backup",
+    "Putting a backup back",
+    "Spreadsheets: Import CSV… and Export CSV…",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "On the **Program** tab click **Open SD card…** and pick the scanner's card or its `BCDx36HP` folder. Pick a list on the left, a department in the middle, and a channel on the right; edit it in the box at the bottom right. Click **Validate** to check for mistakes, then **Save to card**. The first save backs up your old lists into `SdsStudio_backups` on the card. **Save before you switch to another list** — switching throws away unsaved changes."}},
+
+    {"h1": "Before You Start: the Backup Habit"},
+    {"p": "Think of the SD card as the only copy of your scanner's brain. SDS Studio protects it in three ways, but the first one is up to you."},
+    {"steps": [
+      "**Your own copy.** Before the very first time, copy the whole card to a folder on your computer, for example `SDS100 card backup 2026-10-18` in your Documents folder. The Installation Guide, Chapter 6, shows how. If you are just exploring, open that copy instead of the real card — SDS Studio cannot tell the difference, and the scanner is never at risk.",
+      "**SDS Studio's automatic backup.** The first time you click **Save to card** after opening a card, SDS Studio copies the card's whole `favorites_lists` folder into a new, dated folder before writing anything.",
+      "**Careful saving.** SDS Studio only rewrites the lines you changed. Everything else — including parts it does not understand — is written back exactly as it was."
+    ]},
+    {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "SDS Studio reads list files by Uniden's published column order. That order has not yet been compared with files written by Sentinel on a real card. Unchanged lines are always kept exactly as they were, but keep your own copy until this check is done."}},
+
+    {"h1": "Opening a Card"},
+    {"p": "Connect the card first: plug the scanner in with its USB cable and choose **Mass Storage** on the scanner's screen, or put the card in a card reader. (Installation Guide, Chapter 6.)"},
+    {"steps": [
+      "Click the **Program** tab, then click **Open SD card…** at the top left.",
+      "A folder window opens, titled **Select the scanner's SD card (or its BCDx36HP folder)**.",
+      "Click the card once so it is highlighted. On Windows click **This PC** and then the scanner's drive (for example **E:**); on a Mac click the card under **Locations**; on Linux click it in the sidebar. To open your backup copy instead, go to that folder.",
+      "Click the button that confirms the folder (**Select Folder** on Windows, **Open** on a Mac). You may choose either the top of the card or the `BCDx36HP` folder inside it.",
+      "The folder's path appears next to the buttons, and the status line names the scanner and counts the lists, for example **SDS100 (firmware 1.23.06) — 4 favorites lists.** The first list opens by itself."
+    ]},
+    {"p": "SDS Studio remembers the card. Next time you start it with the same card connected, it opens it again automatically."},
+
+    {"h1": "The Three Columns"},
+    {"image": {"path": "../internal/screenshots/update-banner.png", "caption": "The Program tab: Favorites lists on the left, Systems and departments in the middle, Channels / talkgroups on the right with the channel editor underneath.", "width": 6.2, "redact": [[24, 132, 800, 158]], "crop": [0, 45, 1300, 830]}},
+    {"table": {
+      "headers": ["Column", "What it shows", "Buttons under it"],
+      "widths": [1.6, 2.7, 2.2],
+      "rows": [
+        ["**Favorites lists**", "Every list on the card, by name, with its file name (such as `f_000001.hpd`) in small gray text.", "A **Name for new item** box and **New list**."],
+        ["**Systems and departments**", "The chosen list's systems as a tree. Under each system are its departments, and for trunked systems its sites. Each line shows a count, such as **Fire (2)**. A **⊘** at the end means it is set to Avoid.", "**+ Conventional**, **+ Trunked**, a system-type list, **+ Department**, **+ Site**, **Delete**."],
+        ["**Channels / talkgroups**", "The channels (or talkgroups) of the department you clicked: frequency or TGID, name, service type, and **⊘** if avoided.", "A **Frequency (MHz) or TGID** box, **+ Add**, **Delete**, and the channel editor."]
+      ]
+    }},
+    {"p": "Drag the thin gaps between the columns to make one wider. The toolbar along the top holds **Open SD card…**, **Validate**, **Save to card**, **Import CSV…**, **Export CSV…**, **Import ▾** and **Export ▾**."},
+
+    {"h1": "Favorites Lists"},
+    {"p": "A **favorites list** is a named collection of systems you want to scan — for example “My Local” or “Vacation”. The scanner can turn whole lists on and off."},
+    {"steps": [
+      "To open a list, click its name in the **Favorites lists** column. Its systems appear in the middle and the status line counts them, for example **My Local: 2 systems, 3 channels, 2 talkgroups.**",
+      "To make a new list, type a name in the **Name for new item** box under the column (for example `Fox River Trip`) and click **New list**. If you leave the box empty it is called **New List 2** (or the next number)."
+    ]},
+    {"callout": {"kind": "warning", "label": "Save before switching lists.", "text": "Clicking another list reloads it from the card. Any unsaved changes to the list you were on are thrown away without a warning. Click **Save to card** first."}},
+    {"callout": {"kind": "important", "label": "New list writes straight away.", "text": "**New list** creates the empty list file and adds it to the card's list index (`f_list.cfg`) immediately — you do not need to click **Save to card** for the new list to exist. Do this only on a card (or copy) you have backed up."}},
+
+    {"h1": "Systems, Departments and Sites"},
+    {"p": "Inside a list, a **system** is one radio system: either a **conventional** system (plain frequencies) or a **trunked** system (talkgroups that move between a site's frequencies). A **department** groups channels or talkgroups, such as “Fire” or “Sheriff”. A trunked system also needs at least one **site** — a tower with its frequencies — or the scanner cannot follow it."},
+    {"p": "The **Name for new item** box under the Favorites lists column names whatever you add next. Type a name first, then click one of these buttons. Leave it empty to get a standard name such as **New Department**."},
+    {"table": {
+      "headers": ["Button", "What it adds", "Select this first"],
+      "widths": [1.6, 3.2, 1.7],
+      "rows": [
+        ["**+ Conventional**", "A conventional system (default name **New Conventional System**).", "A list"],
+        ["**+ Trunked**", "A trunked system of the type shown in the drop-down list beside it (default name **New Trunked System**).", "A list"],
+        ["**+ Department**", "A department in the selected system (default name **New Department**).", "Any line of a system"],
+        ["**+ Site**", "A site in the selected trunked system (default name **New Site**). If the **Frequency (MHz) or TGID** box holds a frequency, it becomes the site's first frequency.", "A trunked system"],
+        ["**Delete**", "Removes the selected system, department or site and everything under it. There is no confirmation.", "The item to remove"]
+      ]
+    }},
+    {"p": "The drop-down list beside **+ Trunked** chooses the trunked system type. Pick the one that matches the real system (RadioReference or the Database tab will tell you)."},
+    {"table": {
+      "headers": ["Type in the list", "What it means"],
+      "widths": [2.0, 4.5],
+      "rows": [
+        ["**P25Standard**", "Project 25 (P25) Phase I system with a control channel. The most common public-safety digital system."],
+        ["**P25X2_TDMA**", "P25 Phase II (two voice paths per frequency, called TDMA)."],
+        ["**P25OneFrequency**", "P25 on a single frequency with no control channel."],
+        ["**Motorola**", "Motorola Type II (or Type I) analog/mixed trunking."],
+        ["**Edacs**", "EDACS (Enhanced Digital Access Communications System)."],
+        ["**Ltr**", "LTR (Logic Trunked Radio)."],
+        ["**MotoTrbo**", "MOTOTRBO, Motorola's Digital Mobile Radio (DMR) trunking."],
+        ["**DmrOneFrequency**", "DMR on a single frequency."],
+        ["**Nxdn**", "NXDN trunking."],
+        ["**NxdnOneFrequency**", "NXDN on a single frequency."]
+      ]
+    }},
+
+    {"h1": "Channels and Talkgroups"},
+    {"steps": [
+      "Click a department in the middle column. Its channels appear on the right, and the first one is selected.",
+      "To add one, type in the **Frequency (MHz) or TGID** box under the channel list: a frequency in megahertz for a conventional department (for example `154.4150`), or a talkgroup number for a trunked department (for example `1201`). To add a frequency to a site, click the site in the middle and type the site frequency.",
+      "If you want a name, type it in **Name for new item** first. Otherwise a conventional channel is named after its frequency and a talkgroup is named **TG** plus its number.",
+      "Click **+ Add**. The new channel appears at the bottom of the list and is selected so you can edit it.",
+      "To remove a channel, select it and click the **Delete** button beside **+ Add**. There is no confirmation."
+    ]},
+
+    {"h1": "The Channel Editor"},
+    {"p": "The box under the channel list edits the selected channel or talkgroup. Changes go into the list straight away (the list becomes unsaved); nothing reaches the card until **Save to card**."},
+    {"table": {
+      "headers": ["Field", "What it means", "What to type or pick"],
+      "widths": [1.3, 2.7, 2.5],
+      "rows": [
+        ["**Name**", "The name the scanner shows.", "Up to 64 characters. Plain letters, numbers and punctuation only — no accents or emoji."],
+        ["**Freq / TGID**", "The channel's frequency, or the talkgroup's ID.", "Frequency in MHz such as `154.415` or `154.4150 MHz`. Takes effect when you leave the box. A value it cannot read is ignored."],
+        ["**Mode**", "How the signal is decoded.", "Channels: **AUTO**, **AM**, **NFM** (narrow FM), **FM**. Talkgroups: **ALL**, **ANALOG**, **DIGITAL**."],
+        ["**Tone / NAC**", "Conventional channels only. A tone or code the scanner must hear before it plays the channel.", "A CTCSS tone such as `100.0`, a DCS code such as `D023`, or a P25 NAC such as `NAC 293`. Leave empty for none. It is shown in the card's own form afterwards, such as **Tone=C100.0**."],
+        ["**Service**", "The category of the channel (Law Dispatch, Fire Dispatch, Ham, …). The scanner can mute whole categories.", "Pick from the list."],
+        ["**Delay**", "Seconds the scanner waits after a transmission ends before moving on.", "**30, 10, 5, 4, 3, 2, 1, 0**, or **-5** and **-10**, which listen that many seconds and then move on even if the talking continues."],
+        ["**Avoid: ON/OFF**", "ON makes the scanner skip this channel.", "Click to switch."],
+        ["**Priority: ON/OFF**", "ON makes it a priority channel the scanner checks often.", "Click to switch."],
+        ["**Number tag**", "A number (0–99) you can type on the scanner to jump straight to this channel.", "A number, or leave empty. Takes effect when you leave the box."]
+      ]
+    }},
+
+    {"h1": "Validate: Checking Before You Save"},
+    {"p": "Click **Validate** in the toolbar. A list of problems appears above the status line, worst first, and the status line sums it up, for example **1 error(s), 2 warning(s).** or **No problems found.**"},
+    {"table": {
+      "headers": ["Kind", "Examples", "Blocks saving?"],
+      "widths": [1.1, 4.2, 1.2],
+      "rows": [
+        ["**Error**", "Invalid frequency; mode not AUTO/AM/NFM/FM; bad tone or NAC; TGID not valid for the system type; trunked system with no sites; site with no frequencies; name longer than 64 characters or with characters the scanner cannot show; bad delay, quick key or number tag; location not in decimal degrees.", "Yes"],
+        ["**Warning**", "Frequency outside the SDS100/SDS200's receive range; duplicate channel (same frequency and tone) or duplicate TGID in one system; empty name; conventional system with no departments.", "No"],
+        ["**Info**", "**List has no systems.**", "No"]
+      ]
+    }},
+
+    {"h1": "Save to Card"},
+    {"steps": [
+      "Make your changes. **Save to card** turns blue when there is something to save.",
+      "Click **Save to card**. SDS Studio runs **Validate** first. If there are errors, nothing is written and the status line says **Not saved — fix the errors listed below first.**",
+      "Otherwise it backs up the old lists (first save only), writes the list, and deletes `app_data.cfg`. The status line says, for example, **Saved f_000001.hpd. Backup of the previous lists:** followed by the backup folder.",
+      "Eject the card safely (Windows: **Eject**; Mac: drag to the Trash or click the eject arrow) before unplugging. The scanner rebuilds its index the next time it starts."
+    ]},
+    {"code": ["(the card)", "├── BCDx36HP", "│   └── favorites_lists               ← the scanner's lists", "└── SdsStudio_backups", "    └── favorites_lists_20261018_143005   ← copy made before the first save"]},
+    {"p": "The numbers in the backup folder are the date and time (here October 18, 2026 at 2:30:05 PM). One backup is made per opening of the card; to make a fresh one, open the card again with **Open SD card…**."},
+
+    {"h2": "Putting a Backup Back"},
+    {"steps": [
+      "Close SDS Studio and connect the card in Mass Storage mode.",
+      "Open the card's `BCDx36HP` folder and rename `favorites_lists` to `favorites_lists_broken`.",
+      "Copy the backup folder you want from `SdsStudio_backups` into `BCDx36HP`, and rename the copy to `favorites_lists`.",
+      "Eject the card and unplug. Your old lists are back."
+    ]},
+
+    {"h1": "Spreadsheets: Import CSV… and Export CSV…"},
+    {"p": "A **CSV** (comma-separated values) file is a simple spreadsheet that Excel, Numbers, LibreOffice and Google Sheets can open. **Export CSV…** saves every channel and talkgroup of the open list to one; **Import CSV…** adds rows from one."},
+    {"table": {
+      "headers": ["Column", "What goes in it"],
+      "widths": [1.5, 5.0],
+      "rows": [
+        ["**Type**", "`Conventional` or `Talkgroup`. If empty, a row with a TGID is treated as a talkgroup."],
+        ["**System**", "System name. Required. A conventional system is created if missing; a talkgroup's trunked system must already exist."],
+        ["**SystemType**", "Written on export (for example `Conventional` or `P25Standard`)."],
+        ["**Department**", "Department name. Required. Created if missing."],
+        ["**Name**", "Channel or talkgroup name."],
+        ["**Frequency**", "MHz, for conventional rows."],
+        ["**TGID**", "Talkgroup ID, for talkgroup rows."],
+        ["**Modulation**", "AUTO/AM/NFM/FM for channels (AUTO if empty); ALL/ANALOG/DIGITAL for talkgroups."],
+        ["**Tone**", "Same forms as the **Tone / NAC** field."],
+        ["**ServiceType**", "A service type name such as `Fire Dispatch`. Unknown names become **Other**."],
+        ["**Delay**, **Avoid**, **NumberTag**, **Priority**", "As in the editor. Avoid and Priority take `On`/`Yes` or `Off`."]
+      ]
+    }},
+    {"p": "After an import the status line says **Imported 12 row(s).** and lists up to three problem lines. Sites cannot come from a spreadsheet. The repository's `samples/channels_template.csv` is a ready-made starting file."},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**No BCDx36HP data in … Pick the SD card root or its BCDx36HP folder.** — You picked the wrong folder. Click **Open SD card…** again and choose the top of the card or `BCDx36HP`.",
+      "**The card is not in the folder window.** — The scanner is in Serial mode, or the card is not inserted. Reconnect and choose **Mass Storage** on the scanner.",
+      "**… is listed in f_list.cfg but missing.** — The card's index names a list file that is not there. Do not save. Compare with your backup copy and restore if needed.",
+      "**Save to card stays faded.** — Nothing has changed yet, or no card is open.",
+      "**Not saved — fix the errors listed below first.** — Click each **Error** line's item, fix it, and save again. Warnings can stay.",
+      "**My changes disappeared.** — You switched to another list (or reopened the card) before saving. Make them again and save before switching.",
+      "**I typed a frequency and it went back to the old value.** — SDS Studio could not read it. Type digits and one dot, such as `460.0250`.",
+      "**Select a system first. / Select a trunked system first. / Select a department (or site) first.** — Click the right kind of line in the middle column before the button.",
+      "**Enter a frequency in MHz, e.g. 154.4150 / Enter a TGID.** — The **Frequency (MHz) or TGID** box is empty or unreadable.",
+      "**A CSV line says trunked system … must already exist.** — Create the trunked system (with a site) first, then import its talkgroups.",
+      "**The scanner shows old programming after a save.** — Make sure you ejected the card before unplugging, then restart the scanner so it rebuilds its index."
+    ]}
+  ]
+}
