@@ -1,0 +1,244 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        xmlns:fav="using:SdsStudio.Core.Favorites"
+        xmlns:val="using:SdsStudio.Core.Validation"
+        xmlns:proto="using:SdsStudio.Protocol"
+        x:Class="SdsStudio.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Width="1200" Height="780" MinWidth="900" MinHeight="600"
+        Title="SDS Studio — SDS100 / SDS200">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.h">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,8,0,4" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Opacity" Value="0.75" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="Margin" Value="0,0,6,6" />
+    </Style>
+  </Window.Styles>
+
+  <TabControl x:Name="Tabs" Padding="8">
+    <!-- ================= PROGRAM ================= -->
+    <TabItem Header="Program">
+      <DockPanel DataContext="{Binding Program}" x:DataType="vm:ProgramViewModel">
+
+        <!-- Toolbar -->
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+          <Button Content="Open SD card…" Click="OpenCard_Click" />
+          <Button Content="Validate" Command="{Binding ValidateCommand}" IsEnabled="{Binding HasCard}" />
+          <Button Content="Save to card" Command="{Binding SaveCommand}" IsEnabled="{Binding IsDirty}" Classes="accent" />
+          <Button Content="Import CSV…" Click="ImportCsv_Click" IsEnabled="{Binding HasCard}" />
+          <Button Content="Export CSV…" Click="ExportCsv_Click" IsEnabled="{Binding HasCard}" />
+          <TextBlock Text="{Binding CardPath}" Classes="label" Margin="12,0,0,6" />
+        </WrapPanel>
+
+        <!-- Status + validation -->
+        <StackPanel DockPanel.Dock="Bottom">
+          <ListBox ItemsSource="{Binding Issues}" MaxHeight="140" IsVisible="{Binding Issues.Count}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="val:ValidationIssue">
+                <TextBlock Text="{Binding}" FontFamily="monospace" FontSize="12" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Text="{Binding Status}" Margin="0,6,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="220,6,320,6,*">
+
+          <!-- Favorites lists -->
+          <DockPanel Grid.Column="0">
+            <TextBlock DockPanel.Dock="Top" Classes="h" Text="Favorites lists" />
+            <StackPanel DockPanel.Dock="Bottom">
+              <TextBox PlaceholderText="Name for new item" Text="{Binding NewName}" Margin="0,6,0,6" />
+              <Button Content="New list" Command="{Binding NewListCommand}" IsEnabled="{Binding HasCard}" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Lists}" SelectedItem="{Binding SelectedList}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="fav:FavoritesListEntry">
+                  <StackPanel>
+                    <TextBlock Text="{Binding UserName}" />
+                    <TextBlock Text="{Binding FileName}" FontSize="11" Opacity="0.6" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+
+          <GridSplitter Grid.Column="1" />
+
+          <!-- Systems tree -->
+          <DockPanel Grid.Column="2">
+            <TextBlock DockPanel.Dock="Top" Classes="h" Text="Systems and departments" />
+            <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+              <Button Content="+ Conventional" Command="{Binding AddConventionalSystemCommand}" />
+              <Button Content="+ Trunked" Command="{Binding AddTrunkSystemCommand}" />
+              <ComboBox ItemsSource="{Binding TrunkTypes}" SelectedItem="{Binding NewTrunkType}" Margin="0,0,6,6" />
+              <Button Content="+ Department" Command="{Binding AddDepartmentCommand}" />
+              <Button Content="+ Site" Command="{Binding AddSiteCommand}" />
+              <Button Content="Delete" Command="{Binding DeleteNodeCommand}" />
+            </WrapPanel>
+            <TreeView ItemsSource="{Binding Tree}" SelectedItem="{Binding SelectedNode}">
+              <TreeView.Styles>
+                <Style Selector="TreeViewItem">
+                  <Setter Property="IsExpanded" Value="True" />
+                </Style>
+              </TreeView.Styles>
+              <TreeView.ItemTemplate>
+                <TreeDataTemplate x:DataType="vm:TreeNodeViewModel" ItemsSource="{Binding Children}">
+                  <TextBlock Text="{Binding Label}" />
+                </TreeDataTemplate>
+              </TreeView.ItemTemplate>
+            </TreeView>
+          </DockPanel>
+
+          <GridSplitter Grid.Column="3" />
+
+          <!-- Channels + editor -->
+          <Grid Grid.Column="4" RowDefinitions="Auto,*,Auto,Auto">
+            <TextBlock Classes="h" Text="Channels / talkgroups" />
+            <ListBox Grid.Row="1" ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedChannel}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ChannelViewModel">
+                  <Grid ColumnDefinitions="110,*,140,Auto">
+                    <TextBlock Text="{Binding Identifier}" FontFamily="monospace" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" />
+                    <TextBlock Grid.Column="2" Text="{Binding ServiceType}" Opacity="0.6" />
+                    <TextBlock Grid.Column="3" Text="⊘" IsVisible="{Binding Avoid}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,6,0,0">
+              <TextBox PlaceholderText="Frequency (MHz) or TGID" Text="{Binding NewFrequencyOrTgid}" Width="190" Margin="0,0,6,6" />
+              <Button Content="+ Add" Command="{Binding AddChannelCommand}" />
+              <Button Content="Delete" Command="{Binding DeleteChannelCommand}" />
+            </StackPanel>
+
+            <Border Grid.Row="3" BorderThickness="1" BorderBrush="Gray" CornerRadius="4" Padding="10"
+                    IsVisible="{Binding SelectedChannel, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Grid DataContext="{Binding SelectedChannel}" x:DataType="vm:ChannelViewModel"
+                    ColumnDefinitions="100,*,100,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Classes="label" Text="Name" />
+                <TextBox Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Name}" Margin="0,0,0,6" MaxLength="64" />
+
+                <TextBlock Grid.Row="1" Classes="label" Text="Freq / TGID" />
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Identifier, UpdateSourceTrigger=LostFocus}" Margin="0,0,12,6" />
+                <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="Mode" />
+                <ComboBox Grid.Row="1" Grid.Column="3" SelectedItem="{Binding Modulation}" Margin="0,0,0,6"
+                          ItemsSource="{Binding ModeOptions}" HorizontalAlignment="Stretch" />
+
+                <TextBlock Grid.Row="2" Classes="label" Text="Tone / NAC" IsVisible="{Binding IsConventional}" />
+                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Tone, UpdateSourceTrigger=LostFocus}" PlaceholderText="e.g. 100.0, D023, NAC 293"
+                         IsVisible="{Binding IsConventional}" Margin="0,0,12,6" />
+                <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="Service" />
+                <ComboBox Grid.Row="2" Grid.Column="3" SelectedItem="{Binding ServiceType}" Margin="0,0,0,6"
+                          ItemsSource="{Binding ServiceTypeOptions}" HorizontalAlignment="Stretch" />
+
+                <TextBlock Grid.Row="3" Classes="label" Text="Delay" />
+                <ComboBox Grid.Row="3" Grid.Column="1" SelectedItem="{Binding Delay}"
+                          ItemsSource="{Binding DelayOptions}" Width="90" />
+                <StackPanel Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12">
+                  <CheckBox Content="Avoid" IsChecked="{Binding Avoid}" />
+                  <CheckBox Content="Priority" IsChecked="{Binding Priority}" />
+                  <TextBlock Classes="label" Text="Number tag" />
+                  <TextBox Text="{Binding NumberTag, UpdateSourceTrigger=LostFocus}" Width="60" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </Grid>
+        </Grid>
+      </DockPanel>
+    </TabItem>
+
+    <!-- ================= LIVE ================= -->
+    <TabItem Header="Live">
+      <DockPanel DataContext="{Binding Live}" x:DataType="vm:LiveViewModel">
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+          <RadioButton Content="USB serial" IsChecked="{Binding !UseNetwork}" GroupName="conn" Margin="0,0,8,6" />
+          <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" Width="180" Margin="0,0,4,6" />
+          <Button Content="↻" Command="{Binding RefreshPortsCommand}" ToolTip.Tip="Refresh ports" />
+          <RadioButton Content="Network (SDS200)" IsChecked="{Binding UseNetwork}" GroupName="conn" Margin="12,0,8,6" />
+          <TextBox Text="{Binding Host}" Width="150" Margin="0,0,12,6" />
+          <TextBox Text="{Binding LogPath}" PlaceholderText="Hit log CSV (optional)" Width="200" Margin="0,0,12,6" />
+          <Button Content="Connect" Command="{Binding ConnectCommand}" Classes="accent" />
+          <Button Content="Disconnect" Command="{Binding DisconnectCommand}" IsEnabled="{Binding IsConnected}" />
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="0,6,0,0" />
+
+        <Grid ColumnDefinitions="420,12,*">
+          <StackPanel>
+            <Border CornerRadius="6" Padding="14" Background="#1E2A38">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Model}" Foreground="#9FB3C8" FontSize="11" />
+                <TextBlock Text="{Binding Mode}" Foreground="#9FB3C8" />
+                <TextBlock Text="{Binding SystemName}" Foreground="White" FontSize="16" />
+                <TextBlock Text="{Binding DepartmentName}" Foreground="#CFE0F0" />
+                <TextBlock Text="{Binding ChannelName}" Foreground="#FFD479" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding FrequencyText}" Foreground="White" FontFamily="monospace" />
+                <TextBlock Text="{Binding ServiceType}" Foreground="#9FB3C8" />
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+                  <ProgressBar Minimum="0" Maximum="4" Value="{Binding Signal}" Width="120" />
+                  <TextBlock Text="{Binding VolumeText}" Foreground="#9FB3C8" />
+                  <TextBlock Text="● RX" Foreground="#5BE37D" IsVisible="{Binding IsReceiving}" FontWeight="Bold" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding DisplayLines}" Margin="0,6,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Text="{Binding}" Foreground="#9FB3C8" FontFamily="monospace" FontSize="11" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Classes="h" Text="Control" />
+            <WrapPanel IsEnabled="{Binding IsConnected}">
+              <Button Content="Hold system" Command="{Binding HoldSystemCommand}" />
+              <Button Content="Hold department" Command="{Binding HoldDepartmentCommand}" />
+              <Button Content="Hold channel" Command="{Binding HoldChannelCommand}" />
+              <Button Content="Avoid channel (temp)" Command="{Binding AvoidChannelCommand}" />
+              <Button Content="Resume scan" Command="{Binding ScanCommand}" />
+            </WrapPanel>
+            <WrapPanel IsEnabled="{Binding IsConnected}">
+              <Button Content="◀ Knob" Command="{Binding KeyCommand}" CommandParameter="KnobLeft" />
+              <Button Content="Knob ▶" Command="{Binding KeyCommand}" CommandParameter="KnobRight" />
+              <Button Content="Knob push" Command="{Binding KeyCommand}" CommandParameter="KnobPush" />
+              <Button Content="Func" Command="{Binding KeyCommand}" CommandParameter="Func" />
+              <Button Content="Menu" Command="{Binding KeyCommand}" CommandParameter="Menu" />
+              <Button Content="Avoid key" Command="{Binding KeyCommand}" CommandParameter="Avoid" />
+              <Button Content="Replay" Command="{Binding KeyCommand}" CommandParameter="Replay" />
+            </WrapPanel>
+          </StackPanel>
+
+          <DockPanel Grid.Column="2">
+            <TextBlock DockPanel.Dock="Top" Classes="h" Text="Recent hits" />
+            <ListBox ItemsSource="{Binding Hits}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="proto:Hit">
+                  <Grid ColumnDefinitions="70,*,150,50">
+                    <TextBlock Text="{Binding Start, StringFormat='{}{0:HH:mm:ss}'}" FontFamily="monospace" />
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="{Binding Channel}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Department}" FontSize="11" Opacity="0.7" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding Frequency}" FontFamily="monospace" />
+                    <TextBlock Grid.Column="3" Text="{Binding Duration.TotalSeconds, StringFormat='{}{0:0}s'}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Grid>
+      </DockPanel>
+    </TabItem>
+  </TabControl>
+</Window>
