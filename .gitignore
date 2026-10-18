@@ -4,3 +4,9 @@ obj/
 .vs/
 .idea/
 TestResults/
+artifacts/
+publish/
+settings.json
+*.pyc
+__pycache__/
+~$*.docx

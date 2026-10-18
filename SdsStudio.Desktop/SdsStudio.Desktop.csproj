@@ -25,5 +25,6 @@
   <ItemGroup>
     <ProjectReference Include="..\SdsStudio.Core\SdsStudio.Core.csproj" />
     <ProjectReference Include="..\SdsStudio.Protocol\SdsStudio.Protocol.csproj" />
+    <ProjectReference Include="..\SdsStudio.Services\SdsStudio.Services.csproj" />
   </ItemGroup>
 </Project>

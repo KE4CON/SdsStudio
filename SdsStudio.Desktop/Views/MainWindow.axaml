@@ -1,9 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        xmlns:conv="using:SdsStudio.Desktop.Converters"
         xmlns:fav="using:SdsStudio.Core.Favorites"
         xmlns:val="using:SdsStudio.Core.Validation"
-        xmlns:proto="using:SdsStudio.Protocol"
+        xmlns:proto="using:SdsStudio.Services"
         x:Class="SdsStudio.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
@@ -147,8 +148,32 @@
                 <ComboBox Grid.Row="3" Grid.Column="1" SelectedItem="{Binding Delay}"
                           ItemsSource="{Binding DelayOptions}" Width="90" />
                 <StackPanel Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12">
-                  <CheckBox Content="Avoid" IsChecked="{Binding Avoid}" />
-                  <CheckBox Content="Priority" IsChecked="{Binding Priority}" />
+                  <ToggleButton IsChecked="{Binding Avoid}" Content="{Binding Avoid, Converter={x:Static conv:AvoidButtonTextConverter.Instance}}" VerticalAlignment="Center">
+                    <ToggleButton.Styles>
+                      <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                      </Style>
+                      <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#D7E3F0" />
+                      </Style>
+                      <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                      </Style>
+                    </ToggleButton.Styles>
+                  </ToggleButton>
+                  <ToggleButton IsChecked="{Binding Priority}" Content="{Binding Priority, Converter={x:Static conv:PriorityButtonTextConverter.Instance}}" VerticalAlignment="Center">
+                    <ToggleButton.Styles>
+                      <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                      </Style>
+                      <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#D7E3F0" />
+                      </Style>
+                      <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                      </Style>
+                    </ToggleButton.Styles>
+                  </ToggleButton>
                   <TextBlock Classes="label" Text="Number tag" />
                   <TextBox Text="{Binding NumberTag, UpdateSourceTrigger=LostFocus}" Width="60" />
                 </StackPanel>

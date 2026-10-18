@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="SdsStudio.Cli/SdsStudio.Cli.csproj" />
+  <Project Path="SdsStudio.Core/SdsStudio.Core.csproj" />
+  <Project Path="SdsStudio.Desktop/SdsStudio.Desktop.csproj" />
+  <Project Path="SdsStudio.Protocol/SdsStudio.Protocol.csproj" />
+  <Project Path="SdsStudio.Services/SdsStudio.Services.csproj" />
+  <Project Path="SdsStudio.Tests/SdsStudio.Tests.csproj" />
+</Solution>

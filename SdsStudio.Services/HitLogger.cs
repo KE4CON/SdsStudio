@@ -1,6 +1,8 @@
 using System.Text;
 
-namespace SdsStudio.Protocol;
+using SdsStudio.Protocol;
+
+namespace SdsStudio.Services;
 
 /// <summary>One transmission heard by the scanner.</summary>
 public sealed record Hit(

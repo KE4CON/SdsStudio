@@ -25,11 +25,11 @@ It covers the two jobs that Sentinel and ARC536 split between them:
 ## Layout
 
 ```
-src/SdsStudio.Core       SD card files: .hpd/.cfg parser-writer, favorites model, validation, CSV, diff
-src/SdsStudio.Protocol   Remote commands: serial + UDP transports, response framing, ScannerClient, hit logger
-src/SdsStudio.Cli        `sds` command-line tool
-src/SdsStudio.Desktop    Avalonia desktop app (Program tab + Live tab)
-tests/SdsStudio.Tests    xUnit tests (69), spec-based fixtures, fake scanner transport
+SdsStudio.Core       SD card files: .hpd/.cfg parser-writer, favorites model, validation, CSV, diff
+SdsStudio.Protocol   Remote commands: serial + UDP transports, response framing, ScannerClient, hit logger
+SdsStudio.Cli        `sds` command-line tool
+SdsStudio.Desktop    Avalonia desktop app (Program tab + Live tab)
+SdsStudio.Tests    xUnit tests (69), spec-based fixtures, fake scanner transport
 ```
 
 ## Build and run
@@ -37,18 +37,18 @@ tests/SdsStudio.Tests    xUnit tests (69), spec-based fixtures, fake scanner tra
 ```bash
 dotnet build
 dotnet test
-dotnet run --project src/SdsStudio.Desktop                      # GUI
-dotnet run --project src/SdsStudio.Desktop -- /Volumes/SDS100   # GUI, opening a card
-dotnet run --project src/SdsStudio.Desktop -- --live 192.168.1.50   # GUI straight into live view
-dotnet run --project src/SdsStudio.Cli -- help                  # CLI
+dotnet run --project SdsStudio.Desktop                      # GUI
+dotnet run --project SdsStudio.Desktop -- /Volumes/SDS100   # GUI, opening a card
+dotnet run --project SdsStudio.Desktop -- --live 192.168.1.50   # GUI straight into live view
+dotnet run --project SdsStudio.Cli -- help                  # CLI
 ```
 
 Self-contained builds:
 
 ```bash
-dotnet publish src/SdsStudio.Desktop -c Release -r osx-arm64   --self-contained
-dotnet publish src/SdsStudio.Desktop -c Release -r win-x64     --self-contained
-dotnet publish src/SdsStudio.Cli     -c Release -r linux-arm64 --self-contained   # Raspberry Pi
+dotnet publish SdsStudio.Desktop -c Release -r osx-arm64   --self-contained
+dotnet publish SdsStudio.Desktop -c Release -r win-x64     --self-contained
+dotnet publish SdsStudio.Cli     -c Release -r linux-arm64 --self-contained   # Raspberry Pi
 ```
 
 ## CLI

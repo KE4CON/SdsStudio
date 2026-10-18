@@ -1,0 +1,256 @@
+# SDS Studio — Project Rules (CLAUDE.md)
+
+## Project Identity
+Name: SDS Studio (repository `KE4CON/SdsStudio`)
+Author: Jim, KE4CON
+Language: C# (.NET 10)
+UI Framework: Avalonia 12.x (cross-platform desktop — Windows, macOS, Linux, Raspberry Pi).
+Same version line and the same known-bug workarounds as IcomRigControl (see Coding Standards).
+Target Scanners: Uniden SDS100 and SDS200 — the only two supported. See "Supported Scanners".
+Connections: microSD card (offline programming), USB serial (both models), Ethernet/UDP
+(SDS200 only).
+License: GNU GPL v3 (software). Copyright © 2026 James Rospopo, KE4CON.
+
+## Supported Scanners — Scope Decision (LOCKED 2026-10-18)
+This project deliberately supports ONLY the Uniden SDS100 and SDS200. Jim owns both, so every
+supported model can be PROPERLY TESTED against real hardware — the same "only claim support for
+what you can test" principle as IcomRigControl. Uniden's v2.00 file specification also covers the
+SDS150; DO NOT claim SDS150 support (or BCD436HP/BCD536HP, which share the file format) until
+someone can test it on real hardware. Code may stay tolerant of those files (the parser is
+lossless), but no document, UI label, or release note may claim support.
+
+## Core Design Principle: Never Damage the Card (backup-of-record discipline)
+The scanner's microSD card is the user's only working copy of hours of programming. Therefore:
+- The file layer is LOSSLESS: an unedited file must round-trip byte-for-byte. Unknown records and
+  columns are kept verbatim, in position. Typed properties read/write columns by index; they never
+  rebuild a line from scratch.
+- Every save to a card first backs up `favorites_lists` to `SdsStudio_backups/` beside
+  `BCDx36HP` (never inside `favorites_lists`, where the scanner would see stray files).
+- After writing program data, delete `app_data.cfg` — required by Uniden's file specification.
+- Validation errors block saving in the UI. Warnings never block.
+- The local hit log (SQLite) is the activity backup-of-record. MQTT, ntfy, web remote, and other
+  integrations are one-way, best-effort additions; none may be a dependency that stops a hit from
+  being logged locally, and none may throw back into the scanner polling loop.
+
+## Architecture Layers (never mix concerns across layers)
+Layer 1a — SdsStudio.Core: SD-card file formats (`.hpd`/`.cfg`), favorites model, HomePatrol
+  database (HPDB) reader, validation, CSV/CHIRP/ICS-205 formats, diff. No UI, no radio I/O,
+  no network.
+Layer 1b — SdsStudio.Protocol: Uniden remote-command protocol — transports (serial, UDP),
+  response framing, `ScannerClient`, GSI/PSI/GLT/AST/waterfall parsing, RTSP/RTP audio framing.
+  No UI, no file formats.
+Layer 2 — SdsStudio.Services: hit logging + SQLite activity store, audio playback/recording,
+  transcription, alerts (MQTT, ntfy), RadioReference client, rig link (rigctld), settings,
+  update check, station host. Consumes Core and Protocol only.
+Layer 3 — Hosts: SdsStudio.Desktop (Avalonia views + view-models), SdsStudio.Cli (`sds`),
+  SdsStudio.Server (headless/web remote). Consume Services (and Core/Protocol models). Hosts never
+  speak the wire protocol or parse files themselves.
+Tests — SdsStudio.Tests (xUnit). Every layer-1/2 class gets tests; fakes for transports/audio.
+
+## Documentation Requirements
+Two documents must be kept current, together, as a single discipline:
+- CLAUDE.md (this file) — the developer/AI-facing project rules and phase status.
+- UserManual.md (project root) — the end-user manual covering everything a completed phase adds
+  or changes for the person using the app.
+Whenever a phase (or sub-phase) is marked COMPLETE in Feature Priorities below, UserManual.md MUST
+be updated in the same commit. The three core styled guides (Installation Guide, User Manual,
+Programming Guide) live under `docs/` and follow the Documentation & Installer Standards at the
+end of this file.
+
+## Coding Standards
+- C# 12+ features are fine (.NET 10 target). Nullable reference types enabled — no suppression
+  without a comment explaining why.
+- async/await everywhere I/O is involved — no blocking calls on the UI thread.
+- CancellationToken passed through all async paths.
+- Events raised off the UI thread are marshalled with Dispatcher.UIThread (Post/InvokeAsync).
+- Records for immutable data.
+- No magic numbers or magic command strings — Uniden command codes, ports, and file keywords are
+  named constants (e.g. `ScannerCommands`, `UdpScannerTransport.DefaultPort`, record `Keyword`s).
+- All scanner I/O goes through `IScannerTransport` so it can be faked in tests.
+- Every protocol/file value comes from Uniden's published specifications (see Key References).
+  Where the spec is silent, say so in a comment AND in "Unverified on hardware" below — never
+  present a guess as fact.
+- For tabular UI: prefer ItemsControl/ListBox + DataTemplate over Avalonia.Controls.DataGrid.
+- AVOID Avalonia's CheckBox control — CONFIRMED BUG in Avalonia 12 (AvaloniaUI/Avalonia#20726,
+  found in IcomRigControl). Use a ToggleButton instead.
+- EVERY ToggleButton NEEDS THE FULL THREE-SELECTOR STYLE SET (:checked, :pointerover,
+  :checked:pointerover), and each new ToggleButton gets its own dedicated text converter.
+- FOR TOGGLEBUTTON BOUND TO BOTH IsChecked AND Command: IsChecked binding Mode=OneWay when the
+  Command's handler sets the underlying property.
+- FOR EVENLY-SPACED ITEMS: ItemsControl + UniformGrid (Rows="1"), not Canvas + converter.
+- FOR PER-ROW LOOKUPS AGAINST A VIEWMODEL COLLECTION: IMultiValueConverter + MultiBinding.
+- Custom-drawn controls (waterfall, map) may need InvalidateVisual() on the specific child element.
+- WHEN A SERVICE HAS PLATFORM-SPECIFIC IMPLEMENTATIONS (audio output!), construct it only through
+  its factory, and grep for every construction site before calling a platform port done.
+- REAL-SOCKET/BACKGROUND-TASK TESTS USE GENEROUS TIMEOUTS (5–10 s) OR POLLING with a clear
+  failure message — never a single tight fixed delay. (Confirmed here 2026-10-18: a 500 ms fake-
+  transport timeout flaked under full-suite load; fixed with 5 s.)
+- Network-calling services never throw back to the caller's polling/event loop — catch, record,
+  surface in status.
+- Microsoft.Data.Sqlite transitively pulls a vulnerable native SQLite (CVE-2025-6965). Pin
+  SQLitePCLRaw.lib.e_sqlite3 to 3.50.3+ in every project referencing Microsoft.Data.Sqlite.
+- Never store RadioReference credentials, MQTT passwords, web-remote tokens, or any other secret
+  in a source-controlled file. User settings live in the OS app-data folder (`settings.json`,
+  also in .gitignore).
+- Environment.SpecialFolder.MyDocuments may be OneDrive/iCloud-redirected — verify real output
+  paths when debugging file I/O.
+- Avalonia apps built OutputType=WinExe swallow Console output on Windows — use
+  AttachConsole(ATTACH_PARENT_PROCESS) if the desktop app ever needs console output.
+- Settings windows LOAD-then-modify the settings object (never build a fresh one), so settings
+  owned by other windows are not reset (IcomRigControl bug, 2026-08-15).
+- Read a git commit message back against the real staged diff (`git diff --cached --stat`)
+  before committing — every time.
+- WHEN VERIFYING A LARGE FILE WROTE COMPLETELY, check its size/line count against expectation and
+  spot-check both its start and end — not just a keyword search.
+
+## Feature Priorities (build in this order)
+Phase 1: SD-card file layer — lossless .hpd/.cfg, favorites tree, f_list.cfg, validation, CSV,
+  diff, backups — COMPLETE 2026-10-18 (51 tests).
+Phase 2: Live control — serial + UDP transports, framing, ScannerClient, GSI parsing, hit log,
+  CLI, desktop Program + Live tabs — COMPLETE 2026-10-18 (69 tests total).
+Phase 3: House-standards alignment — this CLAUDE.md, root layout + .slnx, Services layer,
+  CheckBox → ToggleButton, GPL v3, docs pipeline, CI — IN PROGRESS 2026-10-18.
+Phase 4: Real-hardware verification against Jim's own cards and radios — BLOCKED on access to a
+  card / Sentinel data. Items listed under "Unverified on hardware".
+Phase 5: HomePatrol database browser — pick systems/departments by state/county/location radius
+  from the card's HPDB and copy them into a favorites list.
+Phase 6: Editing power tools — multi-select bulk edit, copy/paste between lists, undo/redo,
+  quick-key planner (0–99 grid with conflicts).
+Phase 7: Importers — CHIRP CSV, ICS-205 (import + export), RadioReference web service
+  (premium account + app key).
+Phase 8: Scanner settings editors — custom search ranges, Close Call, fire tone-out, global
+  settings (profile.cfg, discvery.cfg, per the File Specification).
+Phase 9: Map view — sites and departments with range circles; set location visually.
+Phase 10: Activity history — SQLite hit store, reports (busiest talkgroups, time of day),
+  Unit ID capture and naming.
+Phase 11: Alerts — MQTT with Home Assistant discovery, ntfy phone push, per-talkgroup rules.
+Phase 12: SDS200 network audio — RTSP/RTP stream, playback, per-hit recordings, optional local
+  speech-to-text transcripts.
+Phase 13: Waterfall and site analysis — GWF/PWF waterfall, AST current-activity / LCN monitor.
+Phase 14: Station server — headless Pi host, web remote (phone/tablet), several scanners at once.
+Phase 15: Rig link — tune a rig to a hit via Hamlib rigctld (protocol-level only; no code shared
+  with IcomRigControl — the apps stay separate, as IcomRigControl's Phase 6 decision requires).
+Phase 16: Installers + releases — NSIS/DMG/.deb/.rpm, dormant signing, update check, one-command
+  Pi setup script.
+Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, Programming Guide
+  via the house pipeline.
+
+## Unverified on hardware (must be confirmed in Phase 4 — never present as fact)
+- Column layout of real Sentinel-written `.hpd` files vs. the spec's column order.
+- KEY command press-mode letters (P/L/H/R) — undocumented in the spec; from community tools.
+- `PSI,<ms>` interval argument format — undocumented in the spec.
+- QSH frequency units (assumed 100 Hz, inferred from the spec's `AVD,AFREQ,4060000` example).
+- Large GSI replies over UDP: reassembly works on split datagrams; no retransmission.
+- SDS200 RTSP audio URL, codec, and port (Phase 12) — to be confirmed against the real radio.
+
+## NuGet Packages (list here BEFORE adding — see "What NOT to do")
+- Avalonia 12.x (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter),
+  CommunityToolkit.Mvvm — UI.
+- System.IO.Ports — USB serial (Protocol).
+- xunit, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk, coverlet.collector — tests.
+- PLANNED, add only when the phase starts: Microsoft.Data.Sqlite + SQLitePCLRaw.lib.e_sqlite3
+  pinned 3.50.3+ (Phase 10); MQTTnet (Phase 11); NAudio (Windows audio output, Phase 12);
+  Whisper.net + runtime (optional transcription, Phase 12); a map control only if it supports
+  Avalonia 12 (Phase 9 — otherwise a custom-drawn control, no package).
+- ASP.NET Core (Phase 14) is a shared-framework reference, not a NuGet package.
+
+## What NOT to do
+- Do not implement features out of phase order without explicit instruction.
+- Do not add NuGet packages without listing them here first.
+- Do not claim support for any scanner other than the SDS100 and SDS200.
+- Do not rebuild an `.hpd` line from typed fields — edit columns in place.
+- Do not write to a card without the backup and the `app_data.cfg` delete.
+- Do not redistribute Uniden's HPDB data files or bundle them in the repo or installers.
+- Do not put protocol or file-format logic in ViewModels, the CLI, or the server.
+- Do not put UI code in Core, Protocol, or Services.
+- Do not use Thread.Sleep — use Task.Delay with a CancellationToken.
+- Do not swallow exceptions silently — log and surface them.
+- Do not hardcode ports, hosts, or serial port names — read from settings/arguments.
+- Do not store credentials/tokens in plain text in source-controlled files.
+- Do not expose the SDS200 UDP control port or the web remote beyond a trusted LAN/VPN, and never
+  run the web remote with an empty token.
+- Do not use Avalonia's CheckBox — use ToggleButton.
+- Do not write a ToggleButton style block with only some of the three required selectors.
+- Do not use a single tight fixed delay in a test that relays through background tasks/sockets.
+- Do not mark a phase COMPLETE without updating UserManual.md in the same commit.
+- Do not trust a large paste/write without checking size and both ends of the file.
+- Do not begin a UI redesign pass without first getting the user's input.
+
+## Key References
+- Uniden SDS100/150/200 File Specification v2.00 (2025-11-27):
+  info.uniden.com/twiki/pub/UnidenMan4/SDS100FirmwareUpdate/SDS_Series_File_Specification_V2_00.pdf
+- Uniden SDS100/SDS200 Remote Command Specification v1.02 (2023-12-22):
+  info.uniden.com/twiki/pub/UnidenMan4/SDS200FirmwareUpdate/SDS200_RemoteCommand_Specification_V1_02.pdf
+- SDS200 network control UDP port 50536: pypi.org/project/sds200 (community library).
+- Avalonia 12 rendering bug tracking: github.com/AvaloniaUI/Avalonia/issues/20726
+- SQLitePCLRaw CVE tracking: github.com/advisories/GHSA-2m69-gcr7-jv3q
+
+## Related Projects
+- IcomRigControl (KE4CON) — the template for this project's standards, layering, docs pipeline,
+  and installers. Separate app; no shared code.
+- FieldCommand IMS (KE4CON) — incident management. Separate app. ICS-205 import/export here is a
+  file-format exchange only, not an integration.
+- Uniden Sentinel and ARC536 — the programs SDS Studio improves on; feature-parity reference only.
+
+## Session Start Checklist
+1. Read this file.
+2. Run `dotnet build SdsStudio.slnx` and `dotnet test SdsStudio.slnx` before changing anything.
+3. Confirm which Phase is active and that the layer being touched matches it.
+4. Do not refactor other layers unless the current Phase requires it.
+5. When completing a phase, update UserManual.md in the same commit.
+6. Never use CheckBox in new UI — ToggleButton with the full three-selector style set.
+7. For any platform-specific service, grep every construction site.
+8. For tests relaying through background tasks/sockets, use generous timeouts or polling.
+9. Before committing, read the message back against `git diff --cached --stat`.
+
+## Deployment Targets
+Desktop: Windows 10/11 (primary dev machine), macOS (Apple Silicon + Intel), Linux x64.
+Headless station server: Raspberry Pi 4/5, 2 GB minimum (4 GB with transcription off;
+8 GB Pi 5 recommended with transcription on). Storage: 32 GB+ microSD (A2) or SSD for recordings.
+
+---
+
+## Documentation & Installer Standards
+
+These apply to **every** user-facing document (installation guide, user manual, programming guide, README) and **every** installer / setup script in this repo. Locked house standards.
+
+### Audience & voice
+- Assume a **lazy, non-technical reader**: does the least effort, won't read ahead, copy-pastes literally.
+- **Plain, simple, layman's language**; short sentences. Detailed but easy to follow.
+- **Spell out every step and click**; name the exact button/menu/field label. Say **what the reader will see** after each action.
+- **Front-load a short "In a nutshell" / "Quick version" summary** at the top of each document and each chapter, so a skimmer still succeeds.
+- **Define every acronym in full on first use** — e.g. "Application Programming Interface (API)" — then use the short form.
+- **Never use a placeholder a reader might type literally** (e.g. `SERVER-IP`). Tell them to substitute their real value and give a concrete example.
+- **Anticipate common errors** and say exactly what to do about each.
+- **Length is not a concern — thoroughness is.** Never trade completeness for brevity.
+- **American English spelling** (color, center, meters).
+
+### User manuals — depth standard (the APRS-Command User Manual is the benchmark)
+- Roughly **1,500–1,800 words and ~33 content blocks per chapter**.
+- **Name every UI element exactly**; **tabulate every field / column / option** with a plain-language "what it means".
+- Use sub-sections for variations/edge cases; **end every feature chapter with a Troubleshooting section** (symptom → fix).
+- Include dedicated **reference chapters**: Troubleshooting & FAQ, Glossary, Keyboard Shortcuts, Menu/Navigation Reference (and Licenses & Credits where relevant).
+- **Ground every step in the real application UI / source** — read the actual screens; never guess a label.
+
+### Installation guides — standard (the OpenTrack Installation Guide is the model)
+- Lead with a short **"In a nutshell"** summary of the whole install (download → run → answer prompts → done).
+- **Spell out every click**, name exact buttons/menus, and say **what the reader will see** after each step.
+- **Automate first:** the primary path is a **one-command setup script** with **interactive prompts** (Enter accepts each default); keep by-hand steps only as a clearly-marked fallback.
+- Never use a literal placeholder (e.g. `SERVER-IP`) in a step — tell the reader to use their real value with a concrete example (`http://192.168.1.50:5035`).
+- Remove tricks that cause failures (e.g. "drag the folder into the window" instead of typing a path); use the real folder/file names.
+- Cover **every operating system** the product supports (e.g. Windows and macOS), each spelled out.
+- End with a **Troubleshooting** section (symptom → fix) and a backups / keeping-it-running note where relevant.
+
+### Programming guides — standard (the APRS-Command / OpenTrack Programming Guide is the model)
+- A developer / maintainer book that explains **how AND why** the code works — plain enough for a curious non-programmer to follow, deep enough for a maintainer.
+- Every section answers **What it does → Why it was built this way → How it works**.
+- **Define jargon inline** with a "Jargon, in plain words" callout; open each chapter with a "What This Is / What It Is For" and a one-sentence-version callout; close with "Why It Matters / Design Takeaways" and a **maintainer's rule** callout.
+- **Ground every claim in the real source** — read the actual files and quote exact code excerpts; never invent class names, methods, or paths.
+- Built on the same per-chapter-JSON pipeline (Markdown is the living source of truth). No screenshots — it is a code book.
+
+### Installers / setup
+- **Automate as much as possible**: a **one-command setup script** with **interactive prompts** whose defaults are accepted by pressing **Enter**. The fewer chances to fail installing, the better.
+
+### House doc pipeline
+- Navy + gold python-docx house style (`style.py`). **Markdown is the living source of truth**; the styled `.docx` / PDF is generated from **per-chapter JSON** (`chapters/*.json` + a `build.py`) — the same pipeline as the APRS-Command manual and the OpenTrack guides.
+- Each project ships three core documents: **Installation Guide, User Manual, Programming Guide.**

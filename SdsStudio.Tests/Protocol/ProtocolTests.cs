@@ -1,4 +1,5 @@
 using SdsStudio.Protocol;
+using SdsStudio.Services;
 
 namespace SdsStudio.Tests.Protocol;
 

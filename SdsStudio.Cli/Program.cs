@@ -4,6 +4,7 @@ using SdsStudio.Core.Diff;
 using SdsStudio.Core.Favorites;
 using SdsStudio.Core.Validation;
 using SdsStudio.Protocol;
+using SdsStudio.Services;
 
 return await Cli.RunAsync(args);
 

@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SdsStudio.Protocol;
+using SdsStudio.Services;
 
 namespace SdsStudio.Desktop.ViewModels;
 
