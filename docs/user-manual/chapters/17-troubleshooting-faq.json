@@ -1,0 +1,153 @@
+{
+  "order": 17,
+  "title": "Troubleshooting and FAQ",
+  "subtitle": "The most common problems in one place, sorted by what you were doing, and answers to the questions people ask most.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "Three quick checks",
+    "Opening and saving the card",
+    "Database, Map and imports",
+    "Scanner Settings",
+    "Live connection and control",
+    "Audio, recordings and transcription",
+    "Activity and alerts",
+    "Station server and web remote",
+    "Frequently asked questions",
+    "Getting help"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "First read the **status line** at the bottom of the tab — it usually names the problem. Then find what you were doing below. Each feature chapter also ends with its own Troubleshooting section. If your programming ever looks wrong, restore the dated backup from `SdsStudio_backups` on the card (Chapter 3) or your own copy."}},
+
+    {"h1": "Three Quick Checks"},
+    {"table": {
+      "headers": ["Question", "How to check"],
+      "widths": [2.6, 3.9],
+      "rows": [
+        ["Is the card really the card?", "**Program → Open SD card…** and pick the card or `BCDx36HP`. The status line should name the model and count the lists."],
+        ["Can the computer see the scanner's port?", "On **Live**, click **↻** and look in the port list. Or type `sds ports`."],
+        ["Does the scanner answer?", "On **Live**, click **Connect** and watch for the green **Connected** badge. Or type `sds status --serial` and your port (for example `/dev/ttyACM0`), or `sds status --udp` and your SDS200's address."]
+      ]
+    }},
+
+    {"h1": "Opening and Saving the Card"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.7, 3.8],
+      "rows": [
+        ["**No BCDx36HP data in …**", "You picked the wrong folder. Pick the top of the card or `BCDx36HP`."],
+        ["The card does not show in the folder window", "The scanner is in Serial mode, the card is out, or the cable only charges. Choose **Mass Storage** on the scanner."],
+        ["**… is listed in f_list.cfg but missing.**", "Do not save. Compare with your backup and restore."],
+        ["**Save to card** is faded", "Nothing has changed, or no card is open."],
+        ["**Not saved — fix the errors listed below first.**", "Fix each **Error**; warnings may stay."],
+        ["My edits vanished", "You switched lists or reopened the card before saving. Save before switching."],
+        ["A frequency I typed reverted", "It could not be read. Type digits and one dot, such as `154.4150`, then press **Tab**."],
+        ["The scanner still shows old programming", "Eject the card before unplugging, then restart the scanner."],
+        ["The scanner rebuilt something on start-up", "Normal: SDS Studio deletes `app_data.cfg` after saving, as Uniden requires."]
+      ]
+    }},
+
+    {"h1": "Database, Map and Imports"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.7, 3.8],
+      "rows": [
+        ["**This card has no database folder (BCDx36HP/HPDB) …**", "Update the card's database once with Sentinel, or open a full copy."],
+        ["Database search is slow", "Choose one state in **Search in** instead of **All states (slower)**."],
+        ["Systems added on Database or Map did not reach the scanner", "Click **Save to card** on **Program**."],
+        ["The map is only a grid", "No internet, or **Download map tiles** is OFF in Preferences (takes effect after restarting)."],
+        ["An import added nothing", "Read each **Skipped** line in the **Import report**."],
+        ["RadioReference rejects the sign-in", "Use your user name (not email), check the app key, and confirm your Premium Subscription is active."]
+      ]
+    }},
+
+    {"h1": "Scanner Settings"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.7, 3.8],
+      "rows": [
+        ["**This card has no profile.cfg …**", "Turn the scanner on with the card in once, then reopen the card."],
+        ["A section has nothing to edit", "That record is not on the card yet. Set the feature up on the scanner first."],
+        ["**+ Add …** is faded", "The limit is reached, or there is nothing to copy from."],
+        ["A setting acts differently on the scanner", "Restore the dated `profile_….cfg` from `SdsStudio_backups` and report it. Display and backlight settings are the least certain."]
+      ]
+    }},
+
+    {"h1": "Live Connection and Control"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.7, 3.8],
+      "rows": [
+        ["**No ports found**", "Switch the scanner to **Serial** and click **↻**."],
+        ["**The serial port is in use by another program …**", "Close Sentinel, ProScan, or the station server using that port. On Linux, log out and back in after installing."],
+        ["**The scanner did not answer …**", "Check power, cable or address, and that USB mode is Serial."],
+        ["**No connection — trying again…**", "SDS Studio reconnects by itself when the scanner answers."],
+        ["**Settings changed — the live session was restarted. Press Connect to reconnect.**", "Normal after saving some Alerts or Preferences settings. Click **Connect**."],
+        ["Buttons do nothing", "Read the status line (**Didn't work:** gives the reason). Leave any menu on the scanner."]
+      ]
+    }},
+
+    {"h1": "Audio, Recordings and Transcription"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.7, 3.8],
+      "rows": [
+        ["Audio never starts", "Close any other listener, wait about a minute, and try again. Check **SDS200 address**."],
+        ["Silence while listening", "Normal while nothing is received. Check **Mute**, **Volume**, and the computer's volume."],
+        ["**Speaker problem:** in the status", "Mac: install SoX. Linux: install `alsa-utils`."],
+        ["No **▶ Play** buttons", "Recording needs **Listening: ON**, **Record each transmission: ON**, and **Connect**."],
+        ["Recordings disappear", "**Maximum size** or **Keep for** on Preferences removed old ones."],
+        ["No transcripts", "Choose a Whisper model file, **Save** Preferences, then restart listening."]
+      ]
+    }},
+
+    {"h1": "Activity and Alerts"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.7, 3.8],
+      "rows": [
+        ["No hits on Activity", "Hits are logged only while connected. Widen **Show** and clear the search box."],
+        ["A rule never fires", "Rule **On** and saved; output ON and saved in its own tab; scanner connected; check **Quiet time** and **Minimum length**."],
+        ["Phone gets nothing", "Subscribe to the exact topic and server; try **Send test notification**."],
+        ["Home Assistant shows nothing", "**Test connection**; check **Auto-create sensors: ON** and the discovery prefix."]
+      ]
+    }},
+
+    {"h1": "Station Server and Web Remote"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.7, 3.8],
+      "rows": [
+        ["The page does not load", "Same Wi-Fi? `http://` and `:8536` typed? Service running?"],
+        ["**That token wasn't accepted.**", "Re-type the token; see it on the Pi with `sudo cat /etc/sdsstudio/server.json`."],
+        ["The station will not start", "Read `sudo journalctl -u sdsstudio-server -n 50`. A missing token or a settings-file typo is reported there."]
+      ]
+    }},
+
+    {"h1": "Frequently Asked Questions"},
+    {"h2": "Does SDS Studio work with the SDS150, BCD436HP or BCD536HP?"},
+    {"p": "No. Only the SDS100 and SDS200 are supported, because only those have been available for testing."},
+    {"h2": "Will SDS Studio damage my card?"},
+    {"p": "It is built not to: it backs up before saving, only rewrites what you changed, and checks for errors first. Keep your own full copy anyway, especially while real-radio checks are being finished."},
+    {"h2": "Do I still need Sentinel?"},
+    {"p": "For updating the scanner's firmware and its HomePatrol database, yes. SDS Studio reads the database Sentinel puts on the card but does not download it."},
+    {"h2": "Can I use SDS Studio and Sentinel on the same card?"},
+    {"p": "Yes, but not at the same time. Close one before opening the card in the other."},
+    {"h2": "Does it need the internet?"},
+    {"p": "No. Only map pictures, update checks, RadioReference imports and phone alerts on the public ntfy server use it."},
+    {"h2": "Can I listen to my SDS100 through the computer?"},
+    {"p": "No. The SDS100 has no network port; network audio is SDS200 only."},
+    {"h2": "Can I use the Live tab and the station server at the same time?"},
+    {"p": "Not on the same serial port. Over the network, avoid it too: commands from two programs can confuse each other, and the SDS200 sends audio to only one listener."},
+    {"h2": "Where is my history kept, and how do I back it up?"},
+    {"p": "In `activity.db` in your settings folder (Chapter 14). Close SDS Studio and copy the whole settings folder."},
+    {"h2": "Why do some features say “Not yet confirmed on a real radio”?"},
+    {"p": "Uniden's documents leave some details out or garble them. SDS Studio makes a careful best reading, tests it with simulated scanners, and labels it honestly until it has been checked against real SDS100 and SDS200 radios."},
+
+    {"h1": "Getting Help"},
+    {"bullets": [
+      "Write down the exact words in the status line or error, what you clicked, your SDS Studio version (**Preferences → Updates**), and your scanner model and firmware (**Live** status card or `sds status`).",
+      "Report problems on the project's GitHub page, https://github.com/KE4CON/SdsStudio — the releases page is https://github.com/KE4CON/SdsStudio/releases.",
+      "Never post your access token, ntfy topic, MQTT password or RadioReference password."
+    ]}
+  ]
+}

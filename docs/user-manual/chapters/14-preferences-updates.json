@@ -1,0 +1,173 @@
+{
+  "order": 14,
+  "title": "The Preferences Tab and Updates",
+  "subtitle": "Where SDS Studio keeps its history and recordings, speech-to-text, map downloads, update checks, your RadioReference user name, and where its own settings live.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "How the Preferences tab saves",
+    "Activity database",
+    "Recordings and transcription",
+    "Map tiles",
+    "Updates",
+    "RadioReference",
+    "Where SDS Studio keeps its settings",
+    "Moving to a new computer",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Change what you like in any section, then click **Save** at the bottom. **Undo changes** puts everything back; each section's **Reset to defaults** fills in the standard values (still click **Save**). Sections you changed show **• changed** beside their title. Leave the folder boxes empty to use the standard locations."}},
+
+    {"h1": "How the Preferences Tab Saves"},
+    {"image": {"path": "../internal/screenshots/preferences.png", "caption": "The top of the Preferences tab: Activity database, Recordings and transcription, and Map tiles. When the folder boxes are left empty, they show the standard locations in faint text.", "width": 6.2, "redact": [[166, 152, 788, 176], [158, 183, 990, 201], [166, 303, 788, 327], [158, 757, 995, 770]]}},
+    {"table": {
+      "headers": ["Control", "What it does"],
+      "widths": [2.0, 4.5],
+      "rows": [
+        ["**Save**", "Saves every change on the tab. Faded until something changes."],
+        ["**Undo changes**", "Throws away unsaved changes. The status line says **Changes undone.**"],
+        ["**You have unsaved changes.**", "Shown beside the buttons until you save or undo."],
+        ["**Reset to defaults** (one per section)", "Fills that section with its standard values. The status line says **Defaults filled in — click Save to keep them, or Undo changes.**"],
+        ["**• changed**", "Beside a section title: that section has unsaved changes."]
+      ]
+    }},
+    {"p": "Saving only touches the settings on this tab. Settings that belong to other tabs (alerts, the Live connection, audio volume) are left as they are."},
+
+    {"h1": "Activity Database"},
+    {"p": "Every transmission the scanner receives while connected is logged to this file (a SQLite database — a single-file database). Leave it blank for the standard location."},
+    {"table": {
+      "headers": ["Control", "What it does"],
+      "widths": [2.0, 4.5],
+      "rows": [
+        ["**Database file**", "The full path of the file to use. Empty means the standard location, shown faintly in the box."],
+        ["**Browse…**", "Choose a file location in a window."],
+        ["**Open folder**", "Opens the folder that holds the file."],
+        ["**In use:**", "The file actually being used right now."]
+      ]
+    }},
+    {"p": "Changing the file restarts the live connection. If the scanner is connected, a yellow strip asks first: **Saving will disconnect the scanner (the live connection restarts with the new activity database).** Click **Save and disconnect** or **Don't save**. Afterwards, reconnect on the **Live** tab."},
+
+    {"h1": "Recordings and Transcription"},
+    {"p": "Settings for SDS200 network audio recordings (Chapter 10). Recording itself is switched on from the Live tab. These settings apply the next time live audio starts."},
+    {"table": {
+      "headers": ["Control", "What it does", "Standard value"],
+      "widths": [1.8, 3.2, 1.5],
+      "rows": [
+        ["**Recordings folder**", "Where recordings are kept. **Browse…** to choose, **Open folder** to look.", "Empty (standard folder)"],
+        ["**Maximum size**", "MB — the oldest recordings are deleted past this (0 = no limit).", "2048"],
+        ["**Keep for**", "Days — older recordings are deleted (0 = keep forever).", "30"],
+        ["**Transcription: OFF / ON**", "Turns each recording into text on this computer with Whisper. Nothing is sent over the internet.", "OFF"],
+        ["**Model file**", "The Whisper `.bin` model file you downloaded, for example `ggml-base.en.bin`. **Browse…** to choose.", "Empty"],
+        ["**Language**", "Two-letter code, for example `en` for English or `es` for Spanish.", "`en`"]
+      ]
+    }},
+
+    {"h1": "Map Tiles"},
+    {"table": {
+      "headers": ["Control", "What it does"],
+      "widths": [2.2, 4.3],
+      "rows": [
+        ["**Download map tiles: ON / OFF**", "ON: the Map tab downloads street-map pictures (tiles) and keeps a copy on this computer. OFF: only tiles already saved are shown, then a plain grid — use this with no internet."],
+        ["**Tile server**", "The web address tiles come from, with `{z}` (zoom), `{x}` and `{y}` (tile numbers) where the map fills them in. The standard is `https://tile.openstreetmap.org/{z}/{x}/{y}.png`."],
+        ["**Saved tiles:**", "The folder that holds downloaded tiles. Safe to delete."]
+      ]
+    }},
+    {"p": "The standard server is OpenStreetMap's, run by volunteers. SDS Studio follows its usage policy (a few downloads at a time, each kept at least 7 days) and always shows **© OpenStreetMap contributors**. If you use another server, follow its terms. Map changes take effect the next time SDS Studio starts."},
+
+    {"h1": "Updates"},
+    {"image": {"path": "../internal/screenshots/preferences-2.png", "caption": "The lower half of Preferences: Map tiles, Updates, RadioReference, and Where SDS Studio keeps its settings.", "width": 6.2, "redact": [[158, 243, 990, 259], [158, 637, 990, 702]]}},
+    {"p": "When SDS Studio starts it can ask GitHub whether a newer version has been released, and show a bar above the tabs if so. It only tells you — it never downloads or installs anything by itself."},
+    {"table": {
+      "headers": ["Control", "What it does"],
+      "widths": [2.3, 4.2],
+      "rows": [
+        ["**Check automatically: ON / OFF**", "Whether to check at each start. ON to start."],
+        ["**Check now**", "Checks right away. The result appears beside it: **You have the latest version (1.0.0).**, **SDS Studio 1.2.0 is available (you have 1.0.0).**, or **Couldn't check for updates: …**"],
+        ["**This is SDS Studio version …**", "The version you have."]
+      ]
+    }},
+    {"steps": [
+      "When the yellow bar or **Check now** reports a new version, click **Download** on the bar. The release page opens in your browser.",
+      "Download the installer for your computer and run it, exactly as when you first installed. Your settings, history, rules and recordings are kept.",
+      "The Installation Guide, Chapter 8, gives the exact steps for Windows, Mac, Linux and the Raspberry Pi station, and how to go back to an earlier version."
+    ]},
+    {"p": "The command `sds check-update` does the same check from a terminal (Chapter 15)."},
+
+    {"h1": "RadioReference"},
+    {"table": {
+      "headers": ["Control", "What it does"],
+      "widths": [2.6, 3.9],
+      "rows": [
+        ["**Username**", "Your RadioReference user name (not your email address), used by **Program → Import ▾ → From RadioReference**. The password and app key are entered in the import window."],
+        ["**Forget saved password and app key**", "Removes the RadioReference password and app key remembered on this computer. Takes effect right away. Faded when none are saved."]
+      ]
+    }},
+
+    {"h1": "Where SDS Studio Keeps Its Settings"},
+    {"p": "Settings are kept in your user profile, never next to the program. This section shows the full paths of the **Settings file** (`settings.json`) and the **Secrets file** (`secrets.json`, which holds only the passwords and keys you chose to remember, readable only by your user account). **Open settings folder** opens the folder."},
+    {"table": {
+      "headers": ["Computer", "Settings folder"],
+      "widths": [1.8, 4.7],
+      "rows": [
+        ["Windows", "`%APPDATA%\\SdsStudio` (for user Jim: `C:\\Users\\Jim\\AppData\\Roaming\\SdsStudio`)"],
+        ["Mac", "`~/Library/Application Support/SdsStudio`"],
+        ["Linux and Raspberry Pi", "`~/.config/SdsStudio`"]
+      ]
+    }},
+    {"table": {
+      "headers": ["File or folder", "What it holds"],
+      "widths": [2.0, 4.5],
+      "rows": [
+        ["`settings.json`", "Your preferences and connection choices."],
+        ["`secrets.json`", "Remembered passwords, tokens and keys."],
+        ["`activity.db`", "The activity history (unless you moved it)."],
+        ["`alert-rules.json`", "Your alert rules."],
+        ["`tiles`", "Downloaded map pictures. Safe to delete."]
+      ]
+    }},
+
+    {"h1": "Common Tasks, Step by Step"},
+    {"h2": "Keep the History on Another Drive"},
+    {"steps": [
+      "On the **Live** tab, click **Disconnect**.",
+      "Close SDS Studio, open the current database folder (from **Open folder** next time, or the settings folder below), and copy `activity.db` and any files beside it starting with `activity.db` to the new place, for example `D:\\Scanner\\`.",
+      "Start SDS Studio. On **Preferences → Activity database**, click **Browse…** and choose the copied `activity.db` (for example `D:\\Scanner\\activity.db`).",
+      "Click **Save**. **In use:** now shows the new location. The status line says **Saved.** and where new hits will be logged."
+    ]},
+    {"p": "If you choose a new, empty location instead of copying, SDS Studio starts a fresh history there; the old file stays where it was."},
+    {"h2": "Stop the Update Checks"},
+    {"steps": [
+      "Click **Check automatically: ON** so it reads **OFF**.",
+      "Click **Save**. The yellow bar no longer appears; **Check now** still works whenever you click it."
+    ]},
+    {"h2": "Use the Map Without the Internet"},
+    {"steps": [
+      "While you still have internet, open the **Map** tab and look over the areas you will need, zooming in as far as you want to see. Each picture you view is saved.",
+      "On **Preferences → Map tiles**, click **Download map tiles: ON** so it reads **OFF**, and click **Save**.",
+      "Restart SDS Studio. The map now shows only saved pictures, with a grid elsewhere, and the corner says **Offline — cached tiles and grid only**."
+    ]},
+    {"h2": "Choosing a Whisper Model"},
+    {"p": "Whisper models come in sizes. Smaller ones transcribe faster on modest computers such as a Raspberry Pi; larger ones make fewer mistakes but need more memory and time. Models whose names end in `.en` are for English only. Start with a small English model such as `ggml-base.en.bin`, see how fast transcripts arrive after each call, and move up a size if your computer keeps up."},
+
+    {"h1": "Moving to a New Computer"},
+    {"steps": [
+      "Close SDS Studio on the old computer.",
+      "Copy the whole settings folder (above) and, if you want them, the recordings folder.",
+      "Install SDS Studio on the new computer and start it once, then close it.",
+      "Copy the folders into the same places on the new computer, replacing what is there.",
+      "Start SDS Studio. If you used custom folders in Preferences, check they exist on the new computer."
+    ]},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**Save is faded.** — Nothing has changed yet.",
+      "**The activity database location must be a full path, for example …** — Type a full path, or click **Browse…**, or leave it empty.",
+      "**Transcription is on but no Whisper model file is chosen. Click Browse… beside Model file, or turn transcription off.** — Choose the model file.",
+      "**Maximum recordings size can't be negative (use 0 for no limit).** — Use 0 or more.",
+      "**The tile server address must start with https:// …** or **… must contain {z}, {x} and {y} …** — Fix the address, or click **Reset to defaults** in **Map tiles**.",
+      "**Couldn't check for updates: …** — The computer may be offline, or GitHub could not be reached. Try later.",
+      "**Map changes did not apply.** — Restart SDS Studio.",
+      "**Recording changes did not apply.** — Stop and start listening on the Live tab.",
+      "**Couldn't open …** — The folder does not exist yet. It is created the first time something is saved there."
+    ]}
+  ]
+}

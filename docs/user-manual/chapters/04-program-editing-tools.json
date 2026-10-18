@@ -1,0 +1,13 @@
+{
+  "order": 4,
+  "title": "Program Tab Editing Tools",
+  "subtitle": "Multi-select bulk edit, cut, copy and paste, undo and redo, the quick-key planner, sorting, and number tags.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "This chapter is being written"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "The Program tab is gaining power tools for bigger edits: select many channels at once and change them together, cut, copy and paste between lists, undo and redo, plan quick keys on a 0–99 grid that shows conflicts, sort, and assign number tags. This chapter will explain each one, step by step, once those controls are in the released app."}},
+    {"p": "TODO-EDITING-CHAPTER — This chapter is a placeholder. The editing tools (multi-select bulk edit, cut/copy/paste, undo/redo, quick-key planner, sort, number tags) are being built in parallel and are not yet in this build. The full chapter, with every control named exactly, a field table for each tool, and a closing Troubleshooting section, will replace this paragraph when that work lands."}
+  ]
+}

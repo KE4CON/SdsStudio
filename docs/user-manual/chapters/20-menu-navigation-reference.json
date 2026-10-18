@@ -1,0 +1,168 @@
+{
+  "order": 20,
+  "title": "Menu and Navigation Reference",
+  "subtitle": "Every tab, inner tab, toolbar button, menu and window in SDS Studio, and where in this manual each is explained.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "The main window",
+    "Program",
+    "Database",
+    "Map",
+    "Scanner Settings",
+    "Live",
+    "Activity",
+    "Alerts",
+    "Preferences",
+    "Windows that open from the Program tab",
+    "The web remote"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "SDS Studio has no menu bar. Everything is reached from the eight tabs across the top, their inner tabs, the toolbar of each tab, and two drop-down menus on the Program tab: **Import ▾** and **Export ▾**. Use this chapter to find any control by name."}},
+
+    {"h1": "The Main Window"},
+    {"table": {
+      "headers": ["Item", "Where", "Chapter"],
+      "widths": [2.8, 2.7, 1.0],
+      "rows": [
+        ["Window title **SDS Studio — SDS100 / SDS200**", "Title bar", "2"],
+        ["Update bar: **Download**, **Dismiss**", "Top, only when an update exists", "2, 14"],
+        ["Tabs: **Program**, **Database**, **Map**, **Scanner Settings**, **Live**, **Activity**, **Alerts**, **Preferences**", "Top row", "2"]
+      ]
+    }},
+
+    {"h1": "Program"},
+    {"table": {
+      "headers": ["Area", "Controls", "Chapter"],
+      "widths": [1.6, 3.9, 1.0],
+      "rows": [
+        ["Toolbar", "**Open SD card…**, **Validate**, **Save to card**, **Import CSV…**, **Export CSV…**, **Import ▾**, **Export ▾**, card path", "3, 6"],
+        ["**Import ▾** menu", "**From CHIRP (CSV file)…**, **From an ICS 205 radio plan (CSV file)…**, **From RadioReference…**", "6"],
+        ["**Export ▾** menu", "**ICS 205 radio plan (CSV or printable form)…**", "6"],
+        ["**Favorites lists**", "List of lists, **Name for new item**, **New list**", "3"],
+        ["**Systems and departments**", "Tree, **+ Conventional**, **+ Trunked**, system-type list, **+ Department**, **+ Site**, **Delete**", "3"],
+        ["**Channels / talkgroups**", "Channel list, **Frequency (MHz) or TGID**, **+ Add**, **Delete**", "3"],
+        ["Channel editor", "**Name**, **Freq / TGID**, **Mode**, **Tone / NAC**, **Service**, **Delay**, **Avoid: ON/OFF**, **Priority: ON/OFF**, **Number tag**", "3"],
+        ["Bottom", "Problem list, status line", "3"]
+      ]
+    }},
+
+    {"h1": "Database"},
+    {"table": {
+      "headers": ["Area", "Controls", "Chapter"],
+      "widths": [1.6, 3.9, 1.0],
+      "rows": [
+        ["Header", "**HomePatrol database**, database date and counts, progress bar", "5"],
+        ["**Find systems** → **State / county**", "**State**, **County**, **Statewide systems: included / left out**", "5"],
+        ["**Find systems** → **Location**", "**Latitude (decimal degrees, north +)**, **Longitude (decimal degrees, east +)**, **Radius (miles)**, **Search in**, **Use the scanner's saved location**", "5"],
+        ["**Find systems** → **Name**", "**Name contains**, **Search in**", "5"],
+        ["**Find systems**", "**Search**", "5"],
+        ["**Results**", "Tree with **Whole system** / **Whole system ✓** and **Pick** / **Picked ✓**; **Pick search matches**, **Clear picks**", "5"],
+        ["**Channels / talkgroups**", "**Freq / TGID**, **Name**, **Service** columns", "5"],
+        ["**Add to favorites list**", "**Adds to:**, **Merge same-name systems: ON/OFF**, **Add to favorites list**, copy report", "5"]
+      ]
+    }},
+
+    {"h1": "Map"},
+    {"table": {
+      "headers": ["Area", "Controls", "Chapter"],
+      "widths": [1.6, 3.9, 1.0],
+      "rows": [
+        ["**Sites and departments**", "List of items", "7"],
+        ["Selected item", "**Set location here** / **Click the map… (Cancel)**, **Range (miles)**, **Apply**, **Zoom to selected**", "7"],
+        ["Map", "**+**, **−**, **⤢**, scale bar, credit", "7"]
+      ]
+    }},
+
+    {"h1": "Scanner Settings"},
+    {"table": {
+      "headers": ["Area", "Controls", "Chapter"],
+      "widths": [1.6, 3.9, 1.0],
+      "rows": [
+        ["Toolbar", "**Save to card**, **Revert**, **Scanner model:**, card path", "8"],
+        ["**Settings** list", "**General**, **Search & Close Call**, **Custom search ranges**, **Close Call**, **Fire tone-out**, **Weather & SAME**, **Location & clock**, **Display & backlight**, **Battery** (SDS100), **Service types**, **Avoid & IFX lists**, **Broadcast screen**, **Discovery sessions**", "8"],
+        ["Tables", "**+ Add range**, **+ Add channel**, **+ Add group**, **+ Add session**, **Remove**, row count", "8"]
+      ]
+    }},
+
+    {"h1": "Live"},
+    {"table": {
+      "headers": ["Area", "Controls", "Chapter"],
+      "widths": [1.6, 3.9, 1.0],
+      "rows": [
+        ["Connection bar", "**USB serial**, port list, **↻**, **Network (SDS200)**, address, **Connect**, **Disconnect**, connection badge", "9"],
+        ["Status card", "Model, **● RX**, mode, list, system, department, site, channel, frequency, service type, unit ID, signal, volume/squelch, hold flags", "9"],
+        ["**Control**", "**Act on:** **Channel** / **Department** / **System**; **Hold …** / **Release …**, **Avoid (temporary)**, **Resume scan**, **◀ Previous**, **Next ▶**; **Yes, avoid it** / **Cancel**", "9"],
+        ["**Scanner keys**", "**Menu**, **Func**, **Avoid key**, **Replay**, **◀ Knob**, **Knob push**, **Knob ▶**", "9"],
+        ["**Recent hits**", "**Clear list**; per row **▶ Play**, **Tune rig**", "9, 10, 11"],
+        ["Panel **Audio**", "**SDS200 address**, **Listen: OFF** / **Listening: ON**, **Mute: OFF** / **Muted**, **Volume**, **Record each transmission: ON/OFF**, **Recordings folder:**", "10"],
+        ["Panel **Rig link**", "**rigctld computer**, **Port**, **Rig link: ON/OFF**, **Follow scanner: ON/OFF**, **Tune rig to scanner now**, **Last result**", "11"],
+        ["Panel **Waterfall**", "**Enter waterfall mode**, **Start waterfall** / **Stop waterfall**, **Read band edges**, **Clear**, line count", "11"],
+        ["Panel **Site analysis**", "**Mode**, **Site index**, **Use current site**, **Start**, **Pause** / **Resume**, **Clear**", "11"]
+      ]
+    }},
+
+    {"h1": "Activity"},
+    {"table": {
+      "headers": ["Area", "Controls", "Chapter"],
+      "widths": [1.6, 3.9, 1.0],
+      "rows": [
+        ["Filters", "**Show** (**Today**, **Last 7 days**, **Last 30 days**, **Custom range**), **From**, **To**, **System**, search box, **Refresh**", "12"],
+        ["**Hits**", "Hit list, **◀ Newer**, **Older ▶**, details panel with **▶ Play** and **■ Stop**", "12"],
+        ["**Reports**", "**Measure by** (**Number of transmissions**, **Total airtime**), charts, **By system**", "12"],
+        ["**Unit names**", "**Export names to favorites list…**; **Export unit names** box with **Names heard on system**, **Into trunked system**, **Export**, **Cancel**; per row **Name** and **Save**", "12"]
+      ]
+    }},
+
+    {"h1": "Alerts"},
+    {"table": {
+      "headers": ["Area", "Controls", "Chapter"],
+      "widths": [1.6, 3.9, 1.0],
+      "rows": [
+        ["**Rules**", "Rule list with **On** / **Off**; **Add rule**, **Delete rule**, **Save rules**, **Undo changes**; editor: **Rule name**, **System**, **Department**, **Channel**, **Talkgroup ID (TGID)**, **Frequency**, **Service type**, **Unit ID**, **Trigger**, **Minimum length (seconds)**, **Quiet time after an alert (seconds)**, **Phone priority**, **Tags**, **Phone (ntfy): ON/OFF**, **Home Assistant (MQTT): ON/OFF**", "13"],
+        ["**Phone alerts (ntfy)**", "**Phone alerts: ON/OFF**, **Server address**, **Topic**, **Suggest a topic**, **Default priority**, **Access token**, **Username**, **Password**, **Send test notification**, **Save phone settings**, **Last error**", "13"],
+        ["**Home Assistant (MQTT)**", "**Home Assistant: ON/OFF**, **Broker address**, **Port**, **Encrypted (TLS): ON/OFF**, **Username**, **Password**, **Scanner name**, **Scanner ID**, **Model**, **Test connection**, **Save Home Assistant settings**, **Last error**, **Base topic**, **Discovery prefix**, **Auto-create sensors: ON/OFF**", "13"]
+      ]
+    }},
+
+    {"h1": "Preferences"},
+    {"table": {
+      "headers": ["Section", "Controls", "Chapter"],
+      "widths": [1.6, 3.9, 1.0],
+      "rows": [
+        ["**Activity database**", "**Database file**, **Browse…**, **Open folder**, **Reset to defaults**", "14"],
+        ["**Recordings and transcription (SDS200 network audio)**", "**Recordings folder**, **Browse…**, **Open folder**, **Maximum size**, **Keep for**, **Transcription: ON/OFF**, **Model file**, **Browse…**, **Language**, **Reset to defaults**", "10, 14"],
+        ["**Map tiles**", "**Download map tiles: ON/OFF**, **Tile server**, **Reset to defaults**", "14"],
+        ["**Updates**", "**Check automatically: ON/OFF**, **Check now**, **Reset to defaults**", "14"],
+        ["**RadioReference**", "**Username**, **Forget saved password and app key**, **Reset to defaults**", "14"],
+        ["**Where SDS Studio keeps its settings**", "**Settings file**, **Secrets file**, **Open settings folder**", "14"],
+        ["Bottom", "**Save**, **Undo changes**, **Save and disconnect** / **Don't save**", "14"]
+      ]
+    }},
+
+    {"h1": "Windows That Open From the Program Tab"},
+    {"table": {
+      "headers": ["Window title", "Controls", "Chapter"],
+      "widths": [1.8, 3.7, 1.0],
+      "rows": [
+        ["**Select the scanner's SD card (or its BCDx36HP folder)**", "Your computer's folder picker", "3"],
+        ["**Import channels from CSV** / **Export channels to CSV**", "Your computer's file picker", "3"],
+        ["**Import from CHIRP**", "**CHIRP file**, **Browse…**, **System name**, **Department name**, **Service type**, **Use transmit tone to receive: ON/OFF**, **Skipped channels → Avoid: ON/OFF**, **Import**, **Close**, **Import report**", "6"],
+        ["**Import ICS 205**", "**ICS 205 file**, **Browse…**, **System name**, **Department if blank**, **Import**, **Close**, **Import report**", "6"],
+        ["**Import from RadioReference**", "**Username**, **Password**, **App key**, **Remember on this computer: ON/OFF**, **Get an app key…**, **ZIP code**, **Look up**, **Cancel**, **Include encrypted: ON/OFF**, **Copy locations: ON/OFF**, **Select** / **✓ Selected**, **Put them in system**, **Import**, **Close**, **Import report**", "6"],
+        ["**Export ICS 205**", "**Which channels**, form fields 1–6, **Save CSV…**, **Save printable form…**, **Close**", "6"]
+      ]
+    }},
+
+    {"h1": "The Web Remote"},
+    {"table": {
+      "headers": ["Area", "Controls", "Chapter"],
+      "widths": [1.6, 3.9, 1.0],
+      "rows": [
+        ["Header", "**SDS Studio Station**, connection badge", "16"],
+        ["**Access token needed**", "**Access token**, **Connect**", "16"],
+        ["Scanner card", "**Channel** / **Dept** / **System**, **Hold** / **Release**, **Avoid**, **Scan**, **Next**", "16"],
+        ["**Recent hits**", "The last 50 hits", "16"]
+      ]
+    }}
+  ]
+}

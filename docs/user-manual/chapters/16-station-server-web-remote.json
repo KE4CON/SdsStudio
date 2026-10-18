@@ -1,0 +1,144 @@
+{
+  "order": 16,
+  "title": "The Station Server and Web Remote",
+  "subtitle": "Run one or more scanners from a Raspberry Pi (or any computer) with no screen, and control them from your phone or tablet's web browser.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "What the station server does",
+    "Installing it (see the Installation Guide)",
+    "Opening the web remote",
+    "The access token",
+    "Reading a scanner card",
+    "Hold, Avoid, Scan and Next",
+    "Recent hits",
+    "The connection badge",
+    "Where the station keeps its history",
+    "Options and the settings file",
+    "Keeping it safe",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Set up the station with the one-command setup in the **Installation Guide, Chapter 5**. Then, on a phone on the same Wi-Fi, open the address the setup printed, for example `http://192.168.1.50:8536`. Type the access token once and tap **Connect**. Each scanner gets a card showing what it hears, with **Channel / Dept / System** and **Hold**, **Avoid**, **Scan**, **Next** buttons. **Recent hits** lists the last 50 transmissions."}},
+
+    {"h1": "What the Station Server Does"},
+    {"p": "The **station server** (`sdsstudio-server`) is a program with no window. It is designed for a Raspberry Pi left running near your scanners, but it works on any computer. It:"},
+    {"bullets": [
+      "connects to one or more SDS100 and SDS200 scanners, by USB serial or (SDS200) the network, and reconnects by itself if one drops;",
+      "logs every hit to its activity database, exactly like the desktop app;",
+      "serves a **web remote**: a single page you open in any phone, tablet or computer browser, with no app to install and no internet needed."
+    ]},
+    {"p": "The web remote is deliberately simple — what is playing, and four buttons. Programming the card, the database, the map, settings, reports and alerts stay in the desktop app."},
+
+    {"h1": "Installing It"},
+    {"p": "Installing, choosing scanners, making the access token, and keeping the service running are all covered step by step in the **SDS Studio Installation Guide, Chapter 5, Raspberry Pi Station**. This chapter covers using it once it is running."},
+
+    {"h1": "Opening the Web Remote"},
+    {"steps": [
+      "Make sure the phone or tablet is on the **same Wi-Fi network** as the station (not on cellular data).",
+      "Open the web browser (Safari, Chrome or similar).",
+      "Type the address the setup printed — for example `http://192.168.1.50:8536` — including `http://` and `:8536`. 8536 is the standard port.",
+      "A dark page titled **SDS Studio Station** opens. The first time, it asks for the access token (next section).",
+      "Within a second or two you see one card per scanner and a **Recent hits** list. Add the page to your home screen or bookmarks for one-tap access."
+    ]},
+    {"image": {"path": "../internal/web-remote-preview.png", "caption": "The web remote on a phone: two scanner cards (the first is receiving and held on its channel), and the start of Recent hits with a confirmation message at the bottom.", "width": 2.8}},
+
+    {"h1": "The Access Token"},
+    {"p": "The station only answers people who know its **access token**, a long random password made during setup. The first time, a box headed **Access token needed** appears."},
+    {"steps": [
+      "Tap the **Access token** box and type the token exactly (it is case-sensitive).",
+      "Tap **Connect**. The box disappears and the scanners load.",
+      "The browser remembers the token, so next time the page opens straight to your scanners."
+    ]},
+    {"p": "If the box returns with **That token wasn't accepted. Check it and try again.**, the token was mistyped or has been changed on the station. To see it again on the Pi, type `sudo cat /etc/sdsstudio/server.json`."},
+    {"callout": {"kind": "tip", "label": "Avoid typing a long token on a phone.", "text": "Add `/?token=` and the token to the end of the address once, for example `http://192.168.1.50:8536/?token=` followed by your whole real token. The page saves it and removes it from the address bar. Delete any message you used to send yourself that link afterward — anyone with it can control your station."}},
+
+    {"h1": "Reading a Scanner Card"},
+    {"table": {
+      "headers": ["Part", "Example", "What it means"],
+      "widths": [1.5, 2.1, 2.9],
+      "rows": [
+        ["Name", "**Shack SDS200**", "The scanner's name from the station settings."],
+        ["**RX** badge", "amber and pulsing", "Receiving right now. The card also gets an amber stripe on the left."],
+        ["Mode and list", "**Trunk Scan Hold · Home**", "What the scanner is doing, and the favorites list."],
+        ["Channel", "**District 2 Patrol**", "The channel or talkgroup (large; amber while receiving). Shows **No connection** if the scanner is not answering."],
+        ["System › department", "**Illinois StarCom21 › ISP District 2**", "Where it is."],
+        ["Frequency, **TG**, service", "**851.2125 MHz**, **TG 4410**, **Law Tac**", "Frequency, talkgroup number, and category."],
+        ["Signal bars", "four bars, green when lit", "Signal strength, 0 to 4."],
+        ["Footer", "**Connected UDP 192.168.1.60:50536 SDS200 v1.23.04 Vol 12 · Sql 3**", "Connection status, how it is connected, model and firmware, volume and squelch. A red line shows the last error when disconnected."]
+      ]
+    }},
+
+    {"h1": "Hold, Avoid, Scan and Next"},
+    {"p": "First tap **Channel**, **Dept** or **System** to choose what the buttons act on. Then:"},
+    {"table": {
+      "headers": ["Button", "What it does"],
+      "widths": [1.4, 5.1],
+      "rows": [
+        ["**Hold**", "Stay on the current channel, department or system. While held, the button is amber and reads **Release**; tap it to go back to scanning."],
+        ["**Avoid**", "Skip it until the scanner is turned off. For a department or system, the browser asks **Avoid this whole department until the scanner is turned off?** first."],
+        ["**Scan**", "Release every hold and resume scanning."],
+        ["**Next**", "Step to the next channel, department or system."]
+      ]
+    }},
+    {"p": "A short message slides up at the bottom confirming each command, for example **Holding channel 'Fire Dispatch 1'.**, or explaining what went wrong. The buttons are faded while a scanner is not connected."},
+    {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "Hold and Next on a talkgroup while the scanner is in ID Search mode, and the exact reconnect behavior after some USB errors, are still to be checked on real radios. Volume and squelch are shown but cannot be changed from the web remote: Uniden's command document has no command to set them."}},
+
+    {"h1": "Recent Hits"},
+    {"p": "Under the cards, **Recent hits** lists the last 50 transmissions from all scanners, newest first: the time, the channel, how long it lasted, and a line with the system, department and frequency or talkgroup (and the scanner's name when there is more than one). Before the first one it says **Nothing heard yet.** The full history is in the activity database."},
+
+    {"h1": "Several Scanners at Once"},
+    {"p": "One station can run several scanners — for example an SDS200 on the network and an SDS100 on USB. Each gets its own card, in the order of the settings file, with its own **Channel / Dept / System** choice and buttons, so a tap on one card never affects another. **Recent hits** mixes all of them, newest first, and adds each scanner's name to the second line so you can tell them apart. Every scanner's hits go into the same activity database."},
+
+    {"h1": "The Connection Badge"},
+    {"table": {
+      "headers": ["Badge (top right)", "What it means"],
+      "widths": [2.0, 4.5],
+      "rows": [
+        ["**Live** (green dot)", "Connected to the station; cards update instantly."],
+        ["**Connecting…** / **Reconnecting…** (amber)", "Reaching the station. It retries by itself, waiting up to 10 seconds between tries."],
+        ["**Station unreachable** (red)", "The station did not answer. Check Wi-Fi and the address."],
+        ["**Token needed** / **Token rejected**", "Type the access token."]
+      ]
+    }},
+    {"p": "Phones pause background tabs to save battery. When you return to the page, it reconnects straight away."},
+
+    {"h1": "Where the Station Keeps Its History"},
+    {"p": "The station logs every hit to its own activity database — on a Pi set up with the one-command setup, `/var/lib/sdsstudio/activity.db`. You can copy that file to your desktop computer and point **Preferences → Activity database** at the copy to browse it on the **Activity** tab."},
+
+    {"h1": "Options and the Settings File"},
+    {"p": "The setup writes the settings file `/etc/sdsstudio/server.json` for you. These options exist if you need them:"},
+    {"table": {
+      "headers": ["Option", "What it does"],
+      "widths": [1.8, 4.7],
+      "rows": [
+        ["`--config`", "The settings file: scanners, and optionally port, bind address, HTTPS, token and activity database."],
+        ["`--port`", "The web port (8536 to start)."],
+        ["`--bind`", "Which network address to listen on: `0.0.0.0` (every network connection, the default) or `127.0.0.1` (this computer only)."],
+        ["`--token`", "The access token. Also read from the `SDSSTUDIO_TOKEN` environment variable or the settings file. **Required** — the server refuses to start without one."],
+        ["`--https`", "Serve HTTPS with a self-signed certificate made at start-up. The browser warns once; choose to continue."],
+        ["`--generate-token`", "Prints a new random token and exits."],
+        ["`--help`", "Prints the options."]
+      ]
+    }},
+    {"p": "Each scanner in the settings file has an `id`, a `name`, and either `serial` (for example `/dev/ttyACM0`) or `udp` (for example `192.168.1.50`), plus optional `udpPort`, `pollIntervalMs` and `hitsCsv`. A typo in a setting name is reported rather than ignored. After editing by hand, restart the service with `sudo systemctl restart sdsstudio-server`."},
+
+    {"h1": "Keeping It Safe"},
+    {"bullets": [
+      "**Keep the station on your home network or a VPN.** Never forward its port to the internet from your router.",
+      "**Use a long token.** The station warns at start-up if it is short; `--generate-token` makes a strong one.",
+      "**Keep the token out of shared files.** The setup stores it in `/etc/sdsstudio/server.json`, readable only by administrators."
+    ]},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**The page does not load.** — Is the phone on the same Wi-Fi? Did you type `http://` and `:8536`? Is the station running (`systemctl status sdsstudio-server` on the Pi)?",
+      "**Station unreachable.** — The Pi's address may have changed after a power cut. Give it a fixed address in your router (DHCP reservation), or try `http://raspberrypi.local:8536`.",
+      "**That token wasn't accepted.** — Re-type the token exactly; check it on the Pi.",
+      "**No scanners are configured on this station.** — Run the setup again and add scanners (Installation Guide, Chapter 5).",
+      "**A card says No connection.** — The scanner is off, unplugged, or its address changed. The footer's red line gives the reason; the station keeps retrying.",
+      "**Couldn't reach the station.** after tapping a button — The phone lost Wi-Fi briefly; try again.",
+      "**The browser warns about the certificate (HTTPS).** — Expected with `--https`; choose to continue once.",
+      "**The station will not start: No access token. Refusing to start an open web remote.** — Make a token with `sdsstudio-server --generate-token` and add it (Installation Guide, Chapter 5)."
+    ]}
+  ]
+}

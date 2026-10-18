@@ -1,0 +1,222 @@
+{
+  "order": 8,
+  "title": "The Scanner Settings Tab",
+  "subtitle": "Change the scanner's own settings stored on the card — scanning, volume and squelch, searches, Close Call, fire tone-out, weather, location, display, battery, service types and Discovery — safely, with a backup first.",
+  "in_this_chapter": [
+    "In a nutshell",
+    "What this tab edits",
+    "The layout, Save to card and Revert",
+    "General",
+    "Search & Close Call",
+    "Custom search ranges",
+    "Close Call",
+    "Fire tone-out",
+    "Weather & SAME",
+    "Location & clock",
+    "Display & backlight",
+    "Battery (SDS100 only)",
+    "Service types",
+    "Avoid & IFX lists",
+    "Broadcast screen",
+    "Discovery sessions",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Open a card on the **Program** tab, then click **Scanner Settings**. Pick a section on the left (**General**, **Close Call**, **Fire tone-out**…), change what you want, and click **Save to card**. SDS Studio backs up the old settings files first. **Revert** throws away unsaved changes. Settings that only one model has appear only for that model. Anything marked with a yellow **ⓘ** note is a best reading of Uniden's document — check it on the scanner after saving."}},
+
+    {"h1": "What This Tab Edits"},
+    {"p": "Besides favorites lists, the card holds two settings files: `profile.cfg` (the scanner's own settings) and `discvery.cfg` (Discovery sessions). The scanner writes `profile.cfg` the first time it starts with a card. This tab edits both. When you save, the old copies go into `SdsStudio_backups` with the date and time in their names, and `app_data.cfg` is deleted so the scanner rebuilds it. Every change touches only the one setting you changed."},
+
+    {"h1": "The Layout, Save to Card and Revert"},
+    {"image": {"path": "../internal/screenshots/scanner-settings.png", "caption": "The Scanner Settings tab on the General section, with the section list on the left and a yellow note under Search with scan.", "width": 6.2, "redact": [[452, 70, 1260, 96], [15, 802, 1100, 826]]}},
+    {"table": {
+      "headers": ["Control", "What it does"],
+      "widths": [2.0, 4.5],
+      "rows": [
+        ["**Save to card**", "Writes the changed settings files, after a backup. Faded when nothing changed or when there are errors."],
+        ["**Revert**", "Throws away unsaved changes and reloads the settings from the card."],
+        ["**Scanner model:**", "**SDS100 (handheld)**, **SDS200 (base/mobile)**, or **Unknown — showing the settings for both models**. Read from the card."],
+        ["**Settings** list (left)", "The sections. Hover over one for a one-line description."],
+        ["Section area (right)", "The section's title, a short explanation, yellow **ⓘ** notes, then its settings as a form or a table."],
+        ["Problem list and status line (bottom)", "Errors and warnings, and messages such as **Unsaved changes.**"]
+      ]
+    }},
+    {"p": "A setting whose value is not allowed gets a red outline and a red line underneath saying why. Settings marked **SDS100 only** or **SDS200 only** under their name apply to one model."},
+
+    {"h1": "General"},
+    {"table": {
+      "headers": ["Setting", "What it means and the choices"],
+      "widths": [2.1, 4.4],
+      "rows": [
+        ["**Scan full database**", "On: scan the full HomePatrol database for your location. Off: scan only your favorites lists."],
+        ["**Priority scan**", "**Off**, **Priority** (keep checking priority channels and jump to them), or **DND** (Do Not Disturb: check only while nothing else is playing)."],
+        ["**Priority interval (seconds)**", "How often priority channels are checked, 1–10."],
+        ["**Priority max channels**", "Most priority channels checked per pass, 1–100."],
+        ["**Weather priority**", "**Off** or **Priority** (check NOAA weather channels for an alert tone while scanning)."],
+        ["**Volume**", "Speaker volume: 0–15 on the SDS100, 0–29 on the SDS200."],
+        ["**Squelch**", "0–15 on the SDS100, 0–19 on the SDS200. Higher needs a stronger signal; 0 is always open."],
+        ["**Key beep**", "**Off**, **1–15**, or **Auto** (follows the volume)."],
+        ["**Key lock**", "On: the keypad is locked."],
+        ["**Search key 1**, **2**, **3**", "What each search key starts: **Off**, **Custom0**–**Custom9** (your custom ranges), **ToneOut**, **CloseCall**, **Waterfall**."],
+        ["**Search with scan list**", "On: your search ranges are included while scanning."],
+        ["**Search with scan: system avoid**", "Whether the search-with-scan entry is skipped."],
+        ["**Global attenuator**", "On: weakens every incoming signal. Helps near strong transmitters."],
+        ["**Global filter**", "**Normal**, **Invert**, **Auto**, **Wide Normal**, **Wide Invert**, **Wide Auto**, **Off**."],
+        ["**Site NAC operation**", "**Ignore**, or **Compare** a P25 site's Network Access Code (NAC) with the database."],
+        ["**Audio off time (ms)**", "0 (infinite), 100, 500, 1000 … 30000 milliseconds. Uniden does not explain it further."]
+      ]
+    }},
+    {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "The names of the two **Search with scan** settings are garbled in Uniden's specification. Check them on the scanner after saving."}},
+
+    {"h1": "Search & Close Call"},
+    {"p": "Receive settings shared by Search and Close Call:"},
+    {"table": {
+      "headers": ["Setting", "What it means and the choices"],
+      "widths": [2.1, 4.4],
+      "rows": [
+        ["**Repeater find**", "On: when the scanner hears a repeater's input, it tries to switch to the repeater's output."],
+        ["**Attenuator**", "On: weakens signals while searching."],
+        ["**Delay (seconds)**", "30, 10, 5, 4, 3, 2, 1, 0, -5, -10. Negative listens that long, then moves on."],
+        ["**Modulation**", "**Auto**, **AM** (aircraft), **NFM** (narrow FM), **FM**, **WFM** (wide FM), **FMB** (FM broadcast)."],
+        ["**Analog AGC**, **Digital AGC**", "Automatic gain control (AGC): evens out loud and quiet audio."],
+        ["**Digital waiting time (ms)**", "0–1000 milliseconds to wait for digital data before treating a signal as analog."],
+        ["**Digital threshold mode**", "**Auto**, **Manual** (uses the level below) or **Default**."],
+        ["**Digital threshold level**", "5–13, used in Manual mode."],
+        ["**Filter**", "**Global** (use General's Global filter) or any of the filter choices."]
+      ]
+    }},
+
+    {"h1": "Custom Search Ranges"},
+    {"image": {"path": "../internal/screenshots/scanner-settings-custom-search.png", "caption": "Custom search ranges: one row per range, with + Add range and the count underneath.", "width": 6.2, "redact": [[452, 70, 1260, 96], [15, 802, 1100, 826]]}},
+    {"p": "Your own frequency ranges for the scanner's Custom 0–9 search banks, as a table. Up to 10 ranges. **+ Add range** adds a copy of the last range (with **Bank** off) so every hidden setting stays valid; change its name and edges. **Remove** deletes a row when you save. The count shows, for example, **2 of 10 ranges**."},
+    {"table": {
+      "headers": ["Column", "What it means"],
+      "widths": [1.3, 5.2],
+      "rows": [
+        ["**#**", "The range's number in the file. Read-only."],
+        ["**Name**", "Up to 64 characters."],
+        ["**Lower MHz**, **Upper MHz**", "The edges. Upper must not be below lower."],
+        ["**Modulation**", "Auto, AM, NFM, FM, WFM, FMB."],
+        ["**Step**", "Channel spacing in hertz (for example 12500 = 12.5 kHz), or **Auto**."],
+        ["**Delay**", "As above."],
+        ["**Bank**", "On: included when Custom Search runs."],
+        ["**Atten.**", "On: attenuator for this range."],
+        ["**Avoid**", "On: the range is skipped."]
+      ]
+    }},
+    {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "Uniden's specification does not say whether the scanner numbers ranges from 0 or 1, so which Custom key a range lands on is not certain. If the card has no ranges yet, set one up on the scanner first; SDS Studio copies from an existing range rather than inventing one."}},
+
+    {"h1": "Close Call"},
+    {"p": "Close Call finds strong signals from transmitters close to you (a radio nearby) and tunes to them."},
+    {"table": {
+      "headers": ["Setting", "What it means and the choices"],
+      "widths": [2.1, 4.4],
+      "rows": [
+        ["**Close Call mode**", "**Off**, **Priority** (check every few seconds while scanning) or **DND** (only when nothing else is playing)."],
+        ["**Bands to check**", "On/Off for **VHF Low 1**, **VHF Low 2**, **Air**, **VHF High 1**, **VHF High 2**, **UHF**, **800 MHz**."],
+        ["**Alert tone**", "**Off** or tone **1–9**."],
+        ["**Alert volume**", "**Auto** or **1–15**."],
+        ["**Alert light color**", "**Off**, **Blue**, **Red**, **Magenta**, **Green**, **Cyan**, **Yellow**, **White**."],
+        ["**Alert light pattern**", "**On** (steady), **Slow Blink**, **Fast Blink**."],
+        ["**Pause time (seconds)**", "3, 5, 10, 15, 30, 45, 60 or **Infinite**."],
+        ["**Avoid**", "On: Close Call is skipped during search with scan."],
+        ["**Hold time (seconds)**", "0–255: how long Close Call runs each turn during search with scan."]
+      ]
+    }},
+
+    {"h1": "Fire Tone-Out"},
+    {"image": {"path": "../internal/screenshots/scanner-settings-tone-out.png", "caption": "Fire tone-out channels. Scroll the table sideways to reach the last columns.", "width": 6.2, "redact": [[452, 70, 1260, 96], [15, 802, 1100, 826]]}},
+    {"p": "Tone-out watches a fire or EMS paging channel for a two-tone page (Tone A then Tone B) and alerts you when your station's tones are sent. Up to 32 channels; **+ Add channel** copies the last one with its tones cleared."},
+    {"table": {
+      "headers": ["Column", "What it means"],
+      "widths": [1.4, 5.1],
+      "rows": [
+        ["**#**", "Number in the file. Read-only."],
+        ["**Name**", "The station or unit being paged."],
+        ["**Freq MHz**", "The paging channel."],
+        ["**Mod.**", "**AUTO**, **NFM** or **FM**."],
+        ["**Tone A Hz**, **Tone B Hz**", "The two tones, 250.0–3500.0 Hz. 0 means not used."],
+        ["**Delay**", "0–5, 10, 30 seconds or **Infinite** after the page."],
+        ["**Tone**, **Vol.**, **Light**, **Pattern**", "The alert sound (Off/1–9), its volume (Auto/1–15), light color and blink pattern."],
+        ["**Atten.**, **AGC**", "Attenuator and analog AGC for this channel."]
+      ]
+    }},
+    {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "The 32-channel limit is inferred from Uniden's specification, not stated for this file."}},
+
+    {"h1": "Weather & SAME"},
+    {"p": "**Weather scan**: **Delay (seconds)**, **Attenuator** and **Analog AGC** for NOAA weather channels. **SAME groups**: up to five groups of counties whose weather alerts you want to hear. SAME (Specific Area Message Encoding) is how weather radio targets alerts by county. Each group has a **Name** and up to eight **County** boxes holding six-digit county codes, for example `017111` for McHenry County, Illinois. Find your code in the NOAA Weather Radio SAME county list. **+ Add group** adds one."},
+
+    {"h1": "Location & Clock"},
+    {"table": {
+      "headers": ["Setting", "What it means"],
+      "widths": [2.2, 4.3],
+      "rows": [
+        ["**Latitude**, **Longitude**", "Your position in decimal degrees, up to six decimals, for example `42.314800` and `-88.448100` (west is negative)."],
+        ["**Range (miles)**", "How far around you the scanner includes database systems: 0–50 in 0.5 steps."],
+        ["**Time zone (hours from UTC)**", "-14.0 to 14.0 in half-hour steps. US Central -6.0, Eastern -5.0, Mountain -7.0, Pacific -8.0."],
+        ["**Daylight saving**", "On: the clock adds an hour."]
+      ]
+    }},
+
+    {"h1": "Display & Backlight"},
+    {"table": {
+      "headers": ["Setting", "What it means"],
+      "widths": [2.2, 4.3],
+      "rows": [
+        ["**Motorola talkgroup format**", "**DEC** (decimal) or **HEX**."],
+        ["**EDACS talkgroup format**", "**AFS** (agency-fleet-subfleet) or **DEC**."],
+        ["**Simple mode**", "On: the simpler 3-line display."],
+        ["**Color mode**", "**COLOR**, **BLACK** or **WHITE** background."],
+        ["**Brightness**, **Key backlight**, **External power light**", "SDS100 only: 10–100 percent; keypad lighting; stay lit on external power."],
+        ["**Flash LED**", "On: the alert light flashes while the backlight is off."],
+        ["**Squelch light (seconds)**", "Light up when squelch opens: **Off**, 5, 10, 15 or **OpenSquelch**."],
+        ["**Key light (seconds)**", "15, 30, 60, 120 or **Infinite** after a key press."],
+        ["**Dimmer mode**, **Auto polarity**, **Manual level**, **Dimmer low/middle/high (%)**, **Key backlight**", "SDS200 only: dimmer follows the vehicle line (**Auto**, with **Auto+**/**Auto-**) or a **Manual** step (**Low**/**Middle**/**High**), each step's brightness, and keypad lighting."]
+      ]
+    }},
+    {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "Uniden's specification for the display and backlight records is garbled, so SDS Studio's reading is a best one. This section carries the highest risk on the tab — check every change on the scanner."}},
+
+    {"h1": "Battery (SDS100 Only)"},
+    {"p": "**Battery save** (turn the receiver off briefly when nothing is heard), **Low-battery alert interval** (1–60; the unit is not given, probably seconds), **Low-battery alert tone** (640, 780, 920, 1060, 1200 — probably hertz) and **Low-battery alert volume** (Off, 1–15, Auto). The SDS200 ignores these. When the model is unknown, the section is called **Battery (SDS100 only)**."},
+
+    {"h1": "Service Types"},
+    {"p": "Which kinds of channels the scanner plays. One **On**/**Off** button per service type, numbered as Uniden numbers them (for example **03 Fire Dispatch**), plus **Custom 1**–**Custom 8**, **Racing Officials** and **Racing Teams**. Off skips every channel with that type, in favorites and in the database."},
+
+    {"h1": "Avoid & IFX Lists"},
+    {"p": "**Search / Close Call avoid list (up to 16)**: frequencies (MHz) that Search and Close Call skip — a constant carrier or a “birdie” the scanner makes itself. **IFX frequencies (up to 16)**: frequencies where the scanner shifts its internal frequency (IF exchange) to get rid of interference. Leave a **Slot** blank for none."},
+    {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "The specification does not say how an empty slot is written; SDS Studio writes an empty field."}},
+
+    {"h1": "Broadcast Screen"},
+    {"p": "Bands of strong broadcast signals that Search and Close Call ignore. **Preset bands**: **Pagers**, **FM broadcast**, **UHF TV**, **VHF TV**, **NOAA weather**. **Custom bands**: ten rows (**#** 0–9) with **Screen** on/off and **Lower MHz**/**Upper MHz** edges (0–1300 MHz)."},
+
+    {"h1": "Discovery Sessions"},
+    {"p": "Discovery listens to a range or a trunked system and logs what it hears. Stored in `discvery.cfg`; if the card has none yet, SDS Studio creates it when you save a new session."},
+    {"table": {
+      "headers": ["Column", "What it means"],
+      "widths": [1.4, 5.1],
+      "rows": [
+        ["**Name**", "Up to 32 characters."],
+        ["**Lower MHz**, **Upper MHz**, **Mod.**, **Step**", "Conventional sessions only: the range to listen to."],
+        ["**Delay**", "0–5 seconds."],
+        ["**Logging**", "**All** hits, or only **New** ones."],
+        ["**Compare DB**", "On: mark hits the database does not know."],
+        ["**Record (s)**", "Seconds of audio to record per hit: 0 (none), 30 … 600."],
+        ["**Time-out**", "Stop after 0 (never), 10, 30 or 60 minutes without new hits."],
+        ["**Auto store**", "On: store new hits automatically."],
+        ["**System**, **Site**, **Favorites list**", "Trunked sessions only. Chosen on the scanner; read-only here."]
+      ]
+    }},
+    {"p": "**+ Add session** works in both tables. A new conventional session starts with no frequencies; a new trunked session is saved without a system and the scanner asks for one when you start it. Starting values are SDS Studio's own choices, not Uniden's."},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**Open a card in the Program tab first.** — Open the card on **Program**.",
+      "**This card has no profile.cfg …** — Turn the scanner on with the card in once so it writes one, then reopen the card.",
+      "**A section says the card's profile.cfg has no record for it, so there is nothing to edit here.** — Set that feature up on the scanner once; SDS Studio does not invent records.",
+      "**+ Add range (or + Add channel) is faded.** — The limit is reached, or there is no existing row to copy. Set one up on the scanner first.",
+      "**Not saved — fix the errors listed below first.** — Fix every red-outlined field.",
+      "**Save failed: …** — The card may be read-only or unplugged. Check the connection.",
+      "**A setting looks different on the scanner.** — Restore the backup from `SdsStudio_backups` (copy the dated copy, for example `profile_20261018_143005.cfg`, into `BCDx36HP` and rename it `profile.cfg`) and report it."
+    ]}
+  ]
+}
