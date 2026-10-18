@@ -223,8 +223,8 @@ with a warning).
 **Export ▾ → ICS 205 radio plan (CSV or printable form)…** (window **Export ICS 205**): **Which
 channels** (**All conventional systems** or one system, with channel count); **Form details
 (printable form only)**: **1. Incident name**, **2. Date / time prepared** + **Time**, **3.
-Operational period from** + **Time from**, **Operational period to** + **Time to**, **6. Prepared by
-(name)**, **5. Special instructions**; **Save CSV…**, **Save printable form…** (an HTML page laid out
+Operational period from** + **Time from**, **Operational period to** + **Time to**, **5. Special
+instructions**, **6. Prepared by (name)**; **Save CSV…**, **Save printable form…** (an HTML page laid out
 like the FEMA form), **Close**.
 
 ---
@@ -308,8 +308,8 @@ Preferences settings restarts the live session — click **Connect** again.
 ## 10. Live audio, recordings and transcription (SDS200)
 
 **Audio panel** (SDS200 only — an SDS100 shows **The connected scanner is an SDS100 — it can't send
-audio over the network.**): **SDS200 address**, **Listen: OFF / Listening: ON**, **Mute: OFF /
-Muted**, **Volume** (0–200%), **Record each transmission: OFF/ON**, **Recordings folder:**, status
+audio over the network.**): **SDS200 address**, **Listen: OFF / Listen: ON**, **Mute: OFF /
+Mute: ON**, **Volume** (0–200%), **Record each transmission: OFF/ON**, **Recordings folder:**, status
 (**Not listening.**, **Connecting to the scanner's audio…**, **Listening**, **Audio lost — trying
 again…**). Uses RTSP on port 554. Mac needs SoX; Linux needs `aplay`. Only one listener at a time.
 
@@ -354,7 +354,7 @@ All hits from the activity database (`activity.db`), shown at the bottom with it
 
 - Filters: **Show** (**Today**, **Last 7 days**, **Last 30 days**, **Custom range** with **From** /
   **To**), **System**, search box (system, department, channel, frequency, TGID, service type, list,
-  transcript — not unit IDs), **Refresh** (also automatic).
+  transcript, unit ID, unit name), **Refresh** (also automatic).
 - **Hits**: **Time, System, Department, Channel, Freq / TGID, Unit, Length, ♪, Transcript**; 100 per
   page with **◀ Newer / Older ▶**; details panel with every field, **▶ Play / ■ Stop**, transcript.
 - **Reports**: **Measure by** (**Number of transmissions** / **Total airtime**); busiest 15
@@ -435,8 +435,8 @@ values (`E:\`, `COM3`, `/dev/ttyACM0`, `192.168.1.50`) — substitute your own.
 | `new-list` | Creates an empty list | `sds new-list E:\ "Fox River Trip"` |
 | `profile` | Shows and checks `profile.cfg` | `sds profile E:\` |
 | `db` | Searches the HPDB (`--state`, `--county`, `--statewide`, `--near lat,lon --radius`, `--name`) | `sds db E:\ --state IL --county McHenry` |
-| `import-chirp` | CHIRP CSV (`--system`, default **Ham Radio**; `--dept`) | `sds import-chirp radio.csv f_000001.hpd` |
-| `import-ics205` | ICS 205 CSV (`--system`, default **Incident**) | `sds import-ics205 plan.csv f_000001.hpd` |
+| `import-chirp` | CHIRP CSV (`--system`, default **CHIRP Import**; `--dept`) | `sds import-chirp radio.csv f_000001.hpd` |
+| `import-ics205` | ICS 205 CSV (`--system`, default **ICS 205**) | `sds import-ics205 plan.csv f_000001.hpd` |
 | `export-ics205` | ICS 205 CSV, or printable `.html` (`--incident`) | `sds export-ics205 f_000001.hpd plan.html` |
 | `ports` | Lists serial ports | `sds ports` |
 | `status` | Model, firmware and current activity | `sds status --serial COM3` |

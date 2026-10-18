@@ -72,12 +72,12 @@
       "headers": ["Command", "What it does", "Example"],
       "widths": [1.4, 2.8, 2.3],
       "rows": [
-        ["`import-chirp`", "Imports a CHIRP CSV into a list file. `--system` names the system (**Ham Radio** if left out); `--dept` the department (the file's name if left out).", "`sds import-chirp radio.csv f_000001.hpd --system \"Ham Radio\" --dept \"Repeaters\"`"],
-        ["`import-ics205`", "Imports an ICS 205 CSV. `--system` names the system (**Incident** if left out).", "`sds import-ics205 plan.csv f_000001.hpd --system \"River Flood\"`"],
+        ["`import-chirp`", "Imports a CHIRP CSV into a list file. `--system` names the system (**CHIRP Import** if left out); `--dept` the department (the file's name if left out).", "`sds import-chirp radio.csv f_000001.hpd --system \"Ham Radio\" --dept \"Repeaters\"`"],
+        ["`import-ics205`", "Imports an ICS 205 CSV. `--system` names the system (**ICS 205** if left out).", "`sds import-ics205 plan.csv f_000001.hpd --system \"River Flood\"`"],
         ["`export-ics205`", "Writes an ICS 205 plan. A name ending in `.html` makes the printable form (with today's date and `--incident` as the incident name); anything else makes a CSV.", "`sds export-ics205 f_000001.hpd plan.html --incident \"Fox River Flood\"`"]
       ]
     }},
-    {"p": "Each import prints every skipped row, warning and note, then a one-line summary. Note that the default system names differ from the desktop windows (**CHIRP Import** and **ICS 205** there)."},
+    {"p": "Each import prints every skipped row, warning and note, then a one-line summary. The default system names are the same as in the desktop import windows."},
 
     {"h1": "Live Control Commands"},
     {"p": "Every live command needs a connection: `--serial` and a port for USB (either model), or `--udp` and an address for an SDS200 on the network. Add `--udp-port` only if your SDS200 uses a port other than 50536. Close the desktop app's Live connection first if it is using the same serial port."},

@@ -115,8 +115,8 @@
         ["**2. Date / time prepared** and **Time**", "Filled in with today's date and the current time; change if needed."],
         ["**3. Operational period from**, **Time from**", "When the plan starts, for example `07:00`."],
         ["**Operational period to**, **Time to**", "When it ends, for example `19:00`."],
-        ["**6. Prepared by (name)**", "Your name and call sign, for example `Jim Smith, KE4CON`."],
-        ["**5. Special instructions**", "Any notes for the form (several lines allowed)."]
+        ["**5. Special instructions**", "Any notes for the form (several lines allowed)."],
+        ["**6. Prepared by (name)**", "Your name and call sign, for example `Jim Smith, KE4CON`."]
       ]
     }},
     {"p": "The numbers match the box numbers on the paper ICS 205 form, which is why **6** comes before **5** in the window."},

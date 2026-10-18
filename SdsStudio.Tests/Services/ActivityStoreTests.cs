@@ -245,6 +245,28 @@ public class ActivityStoreTests
     }
 
     [Fact]
+    public async Task Search_text_matches_unit_ids_and_unit_names()
+    {
+        using var db = await Seeded();
+        await db.Store.SetUnitNameAsync("Sample P25", 101, "Car 12");
+        await db.Store.SetUnitNameAsync("Other", 102, "Engine 7"); // a name on another system must not match
+
+        // Unit ID as text ("102" is not in any TGID, frequency or name in the seed data).
+        var byId = await db.Store.SearchAsync(new HitQuery { Text = "102" });
+        Assert.Equal(102, Assert.Single(byId.Items).UnitId);
+
+        // Unit name, case-insensitive, scoped to the hit's own system.
+        var byName = await db.Store.SearchAsync(new HitQuery { Text = "car 12" });
+        Assert.Equal(2, byName.TotalCount);
+        Assert.All(byName.Items, h => Assert.Equal(101, h.UnitId));
+        Assert.Equal(0, (await db.Store.SearchAsync(new HitQuery { Text = "Engine 7" })).TotalCount);
+
+        // Combines with the other filters.
+        var narrowed = await db.Store.SearchAsync(new HitQuery { Text = "Car", From = H.Monday, To = H.Monday.AddDays(1) });
+        Assert.Equal(1, narrowed.TotalCount);
+    }
+
+    [Fact]
     public async Task Unit_names_and_units_heard()
     {
         using var db = await Seeded();

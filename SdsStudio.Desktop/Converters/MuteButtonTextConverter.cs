@@ -13,7 +13,7 @@ public static class MuteButtonTextConverter
 public class MuteButtonTextConverterInstance : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is true ? "Muted" : "Mute: OFF";
+        value is true ? "Mute: ON" : "Mute: OFF";
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();

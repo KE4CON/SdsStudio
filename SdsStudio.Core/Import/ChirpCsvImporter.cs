@@ -47,6 +47,9 @@ public sealed record ChirpSquelch(string AudioOption, string? Warning = null, st
 /// </summary>
 public static class ChirpCsvImporter
 {
+    /// <summary>System name used when the user doesn't name one — shared by the desktop window and <c>sds import-chirp</c>.</summary>
+    public const string DefaultSystemName = "CHIRP Import";
+
     public const string ColLocation = "Location", ColName = "Name", ColFrequency = "Frequency",
         ColTone = "Tone", ColRTone = "rToneFreq", ColCTone = "cToneFreq", ColDtcs = "DtcsCode",
         ColDtcsPolarity = "DtcsPolarity", ColRxDtcs = "RxDtcsCode", ColCrossMode = "CrossMode",

@@ -9,7 +9,7 @@ namespace SdsStudio.Services.RadioReference;
 //   https://api.radioreference.com/soap2/?wsdl&v=latest   (identical to ...?wsdl&v=18)
 // complexTypes ZipInfo, CountyInfo, cat, subcat, TrsListDef, Agency, freq, mode, Trs,
 // trsSysidDef, TrsSite, TrsSiteFreq, TalkgroupCat, Talkgroup, tag, UserInfo.
-// Wire behaviour (array members are <item>, xsi:nil is common, frequencies are plain MHz
+// Wire behavior (array members are <item>, xsi:nil is common, frequencies are plain MHz
 // decimals with up to 5 fraction digits) was observed in the live v18 captures published by
 // dsd-neo (github.com/arancormonk/dsd-neo, tests/fixtures/radioreference/NOTES.md, 2026-08-15).
 // Only the fields SDS Studio uses are mapped; the rest are ignored.

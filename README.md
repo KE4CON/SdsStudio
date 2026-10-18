@@ -57,7 +57,7 @@ dotnet publish SdsStudio.Cli     -c Release -r linux-arm64 --self-contained   # 
 sds lists     <card>                     sds ports
 sds show      <file.hpd>                 sds status  --serial /dev/ttyACM0
 sds validate  <card | file.hpd>          sds monitor --udp 192.168.1.50 --log hits.csv
-sds diff      <before.hpd> <after.hpd>   sds key     --udp … KnobPush [press|long|hold]
+sds diff      <before.hpd> <after.hpd>   sds key     --udp … KnobPush [press|long|hold|release]
 sds export    <file.hpd> <out.csv>       sds hold    --udp … DEPT 286
 sds import    <in.csv> <file.hpd>        sds scan    --udp …
 sds new-list  <card> "<name>"            sds raw     --serial COM3 "GLT,FL"

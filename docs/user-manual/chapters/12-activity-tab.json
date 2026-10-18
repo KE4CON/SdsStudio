@@ -29,7 +29,7 @@
         ["**Show**", "**Today**, **Last 7 days**, **Last 30 days**, or **Custom range**."],
         ["**From** / **To**", "Appear with **Custom range**: pick the first and last day. The **To** day is included."],
         ["**System**", "**All systems**, or one system you have heard."],
-        ["Search box", "Shows **Search channel, talkgroup, frequency, transcript…** when empty. Finds hits whose system, department, channel, frequency, talkgroup ID, service type, favorites list or transcript contains what you type."],
+        ["Search box", "Shows **Search channel, talkgroup, frequency, transcript…** when empty. Finds hits whose system, department, channel, frequency, talkgroup ID, service type, favorites list, transcript, unit ID or unit name contains what you type."],
         ["**Refresh**", "Reads the database again. It also refreshes by itself a couple of seconds after each new hit."]
       ]
     }},
@@ -73,7 +73,7 @@
         ["The fire call you heard around 2 PM yesterday", "**Show**: **Custom range**, **From** and **To** both yesterday. Type `Fire`. Page with **Older ▶** to the afternoon."],
         ["Everything on one system today", "**Show**: **Today**. Pick the system in **System**."],
         ["A call where someone said “Oak Street”", "Turn on transcription first (Chapter 10). Then type `Oak Street` in the search box — transcripts are searched too."],
-        ["How often a particular radio talks", "Open **Unit names** and find its unit ID: **Hits**, **Airtime** and **Last heard** are on its row. (The search box does not search unit IDs.)"]
+        ["How often a particular radio talks", "Open **Unit names** and find its unit ID: **Hits**, **Airtime** and **Last heard** are on its row. To list its calls, type its unit ID or its name in the search box."]
       ]
     }},
 

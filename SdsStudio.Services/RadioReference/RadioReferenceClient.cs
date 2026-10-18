@@ -25,7 +25,7 @@ namespace SdsStudio.Services.RadioReference;
 /// authInfo = { username, password, appKey, version, style } (RR wiki "RadioReference.com Web
 /// Service3.1"): version is pinned to 18 and style to "rpc" — an unspecified version means v1,
 /// which lacks fields used here (enc, colorCode, ch_id, tdma_cc).
-/// Observed wire behaviour (dsd-neo live v18 captures, NOTES.md): every declared part must be
+/// Observed wire behavior (dsd-neo live v18 captures, NOTES.md): every declared part must be
 /// sent (a missing part gives HTTP 500 with an EMPTY body, no fault); faults come back as HTTP 500
 /// with faultcode "AUTH" for a bad login; replies declare utf-8, faults ISO-8859-1.
 ///
