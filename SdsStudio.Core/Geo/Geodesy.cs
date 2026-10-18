@@ -36,9 +36,11 @@ public static class Geodesy
     }
 
     /// <summary>
-    /// A closed ring of points exactly <paramref name="radiusMiles"/> from the center (great-circle),
-    /// so a range circle drawn on the Mercator map is correctly taller-than-wide in degrees at high
-    /// latitude. The first point is due north; the ring is not repeated at the end.
+    /// A closed ring of points exactly <paramref name="radiusMiles"/> from the center (great-circle).
+    /// In degrees the ring is wider than tall away from the equator — its east-west half-width is about
+    /// the north-south one divided by cos(latitude) — and Mercator's matching east-west stretch makes
+    /// it draw as a (nearly) true circle on screen. The first point is due north; the ring is not
+    /// repeated at the end.
     /// </summary>
     public static IReadOnlyList<GeoPoint> CirclePolygon(GeoPoint center, double radiusMiles, int segments = 72)
     {

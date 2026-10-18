@@ -181,6 +181,27 @@ public class SdCardTests : IDisposable
         Assert.Equal("f_000002.hpd", reopened.NextListFileName());
     }
 
+    // Regression: CreateList wrote f_list.cfg without first backing up favorites_lists.
+    [Fact]
+    public void CreateList_backs_up_f_list_before_writing_and_deletes_app_data()
+    {
+        var card = SdCard.CreateEmpty(_root);
+        card.CreateList("First");
+        var before = File.ReadAllText(card.FavoritesIndexPath);
+        File.WriteAllText(card.AppDataPath, "resume state");
+
+        var fresh = SdCard.Open(_root);   // new session object: no backup taken yet
+        fresh.CreateList("Second");
+
+        Assert.NotNull(fresh.LastBackupPath);
+        Assert.StartsWith(fresh.BackupRoot, fresh.LastBackupPath);
+        Assert.False(fresh.LastBackupPath!.StartsWith(fresh.FavoritesFolder)); // never inside favorites_lists
+        Assert.Equal(before, File.ReadAllText(Path.Combine(fresh.LastBackupPath, "f_list.cfg")));
+        Assert.True(File.Exists(Path.Combine(fresh.LastBackupPath, "f_000001.hpd")));
+        Assert.NotEqual(before, File.ReadAllText(fresh.FavoritesIndexPath));
+        Assert.False(File.Exists(fresh.AppDataPath));
+    }
+
     [Fact]
     public void Reads_f_list_cfg_fixture()
     {

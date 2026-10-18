@@ -132,9 +132,14 @@ public sealed class SdCard
         throw new InvalidOperationException("No free favorites list file names.");
     }
 
-    /// <summary>Creates a new empty favorites list and registers it in f_list.cfg.</summary>
+    /// <summary>
+    /// Creates a new empty favorites list and registers it in f_list.cfg, with the same discipline
+    /// as <see cref="SaveList"/>: favorites_lists (including the current f_list.cfg) is backed up
+    /// first, and app_data.cfg is deleted afterwards.
+    /// </summary>
     public FavoritesListEntry CreateList(string userName)
     {
+        BackupOnce(); // before CreateDirectory, so a card with no favorites_lists yet gets no empty backup
         Directory.CreateDirectory(FavoritesFolder);
         var index = LoadIndex();
         var entry = index.Add(userName, NextListFileName());
