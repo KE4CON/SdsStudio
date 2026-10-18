@@ -1,0 +1,392 @@
+{
+ "order": 2,
+ "title": "The SD Card and Uniden's File Format",
+ "subtitle": "How .hpd and .cfg files are read, kept lossless, turned into a tree, edited in place, and saved with a backup.",
+ "in_this_chapter": [
+  "What the files look like",
+  "HpdRecord: one line, kept raw",
+  "HpdFile: the whole file, byte for byte",
+  "FavoritesList: a tree built from line order",
+  "Typed node views: editing columns in place",
+  "SdCard: backups and the app_data.cfg rule",
+  "FavoritesIndex and f_list.cfg"
+ ],
+ "blocks": [
+  {
+   "h1": "What This Is / What It Is For"
+  },
+  {
+   "p": "Everything the scanner knows lives on its microSD card in plain-text files that Uniden calls the **HomePatrol format**: favorites lists (`.hpd`), the list index and settings (`.cfg`), and the built-in database. This chapter covers the bottom of the stack — the classes that read and write those files — and the card object that wraps every save in a backup."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "The one-sentence version",
+    "text": "A Uniden file is a list of tab-separated lines; SDS Studio keeps every line as a list of raw text columns, builds a tree view on top by line order, edits single columns in place, and so writes back exactly what it read except for the cells you changed."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**Record** or **sentence** — one line of a Uniden file: a keyword such as `C-Freq` followed by its values, separated by TAB characters. **Column** or **field** — one of those values. **Round trip** — loading a file and saving it again; a lossless round trip produces identical bytes. **Latin-1** — a text encoding in which every one of the 256 possible byte values maps to exactly one character."
+   }
+  },
+  {
+   "h1": "What the Files Look Like"
+  },
+  {
+   "p": "Here are the first lines of `samples/sample_favorites.hpd`, the example favorites list in the repository. The gaps are TAB characters; the empty columns between tabs are real, meaningful positions:"
+  },
+  {
+   "code": [
+    "TargetModel\tBCDx36HP",
+    "FormatVersion\t1.00",
+    "Conventional\t\t\tSample County\tOff\t\tConventional\t1\t1\t0\tOff\tOff\t400\tManual\t8",
+    "C-Group\t\t\tFire\tOff\t42.315000\t-88.448000\t15.0\tCircle\tOff\tGlobal",
+    "C-Freq\t\t\tFire Dispatch\tOff\t154415000\tNFM\tTone=C100.0\t3\tOff\t2\t0\tOff\tAuto\tOff\tOn\t1\tOff"
+   ]
+  },
+  {
+   "p": "The first word on each line is the **keyword**. `TargetModel` and `FormatVersion` are a header. `Conventional` starts a conventional system, `C-Group` starts a department inside it, and `C-Freq` is a channel in that department. Notice that nothing on the `C-Freq` line says which department it belongs to — the hierarchy is implied purely by the **order of lines**. The two empty columns right after each keyword are `MyId` and `ParentId`, which favorites lists leave blank (the HomePatrol database fills them in; see Chapter 5)."
+  },
+  {
+   "h1": "HpdRecord: One Line, Kept Raw"
+  },
+  {
+   "p": "**What it does.** `HpdRecord` (in `SdsStudio.Core/Hpd/HpdRecord.cs`) holds one line as a keyword plus a list of field strings, and can turn itself back into a line."
+  },
+  {
+   "p": "**Why it was built this way.** Uniden's specification lists the columns for every record, but real files contain reserved columns, columns added in later firmware, and records SDS Studio has never heard of. If the code parsed lines into typed objects and rebuilt them on save, anything it did not model would be lost. Keeping the raw strings means an unknown column is simply carried along untouched."
+  },
+  {
+   "p": "**How it works.** Reading past the end of a short line returns an empty string, and writing past the end pads with empty fields so the column lands at the right index:"
+  },
+  {
+   "code": [
+    "public string Get(int index) => index < Fields.Count ? Fields[index] : string.Empty;",
+    "",
+    "public void Set(int index, string value)",
+    "{",
+    "    while (Fields.Count <= index) Fields.Add(string.Empty);",
+    "    Fields[index] = value;",
+    "}",
+    "",
+    "public static HpdRecord Parse(string line)",
+    "{",
+    "    if (line.Length == 0) return new HpdRecord(string.Empty);",
+    "    var parts = line.Split('\\t');",
+    "    return new HpdRecord(parts[0], parts.Skip(1));",
+    "}",
+    "",
+    "public string ToLine() => Fields.Count == 0 ? Keyword : Keyword + \"\\t\" + string.Join('\\t', Fields);"
+   ]
+  },
+  {
+   "p": "`Split('\\t')` keeps empty fields, including trailing ones, so a line that ends with two tabs comes back with two tabs. `ToLine` joins the same fields with the same separator."
+  },
+  {
+   "h1": "HpdFile: The Whole File, Byte for Byte"
+  },
+  {
+   "p": "**What it does.** `HpdFile` is an ordered list of `HpdRecord` objects plus the two facts needed to write the file back exactly: which line ending it used, and whether the last line had one."
+  },
+  {
+   "p": "**Why it was built this way.** The specification says the files are ASCII, but a lossless tool cannot assume the specification is always obeyed. Reading as UTF-8 would turn an unexpected byte into a replacement character and change the file on save. Latin-1 maps each byte to exactly one character and back again, so even a stray byte survives:"
+  },
+  {
+   "code": [
+    "// The spec says files are ASCII. Latin-1 maps every byte 1:1 to a char,",
+    "// so even unexpected bytes survive a load/save cycle unchanged.",
+    "public static readonly Encoding FileEncoding = Encoding.Latin1;",
+    "",
+    "public List<HpdRecord> Records { get; } = new();",
+    "public string NewLine { get; set; } = \"\\r\\n\";",
+    "public bool EndsWithNewLine { get; set; } = true;"
+   ]
+  },
+  {
+   "p": "**How it works.** `Parse` detects the line ending from the text, strips the final newline if there is one, and splits on the detected ending. `ToString` writes the records back with that same ending, adding the final newline only if the original had it:"
+  },
+  {
+   "code": [
+    "public static HpdFile Parse(string text)",
+    "{",
+    "    var file = new HpdFile",
+    "    {",
+    "        NewLine = text.Contains(\"\\r\\n\") ? \"\\r\\n\" : text.Contains('\\n') ? \"\\n\" : \"\\r\\n\",",
+    "    };",
+    "    if (text.Length == 0) { file.EndsWithNewLine = false; return file; }",
+    "",
+    "    file.EndsWithNewLine = text.EndsWith('\\n');",
+    "    var body = file.EndsWithNewLine ? text[..^(file.NewLine.Length)] : text;",
+    "    foreach (var line in body.Split(file.NewLine))",
+    "        file.Records.Add(HpdRecord.Parse(line));",
+    "    return file;",
+    "}",
+    "…",
+    "public override string ToString()",
+    "{",
+    "    var sb = new StringBuilder();",
+    "    for (int i = 0; i < Records.Count; i++)",
+    "    {",
+    "        sb.Append(Records[i].ToLine());",
+    "        if (i < Records.Count - 1 || EndsWithNewLine) sb.Append(NewLine);",
+    "    }",
+    "    return sb.ToString();",
+    "}"
+   ]
+  },
+  {
+   "p": "The test `Unmodified_file_round_trips_byte_for_byte` reads the sample file's bytes, parses them, writes them back and asserts the byte arrays are equal. A second theory covers CRLF with trailing empty fields, LF with no final newline, an empty file, and a blank line in the middle."
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Known limitation: mixed line endings",
+    "text": "`HpdFile.Parse` picks one line ending for the whole file. A file that uses CRLF everywhere but ends its **last** line with a bare LF loses that last line: the code strips two characters (the length of CRLF) from a one-character ending. The streaming reader used for the HomePatrol database (`HpdStreamReader`, Chapter 5) handles this case correctly because it decides per line. Real Uniden files are consistently CRLF, so this has not been seen in practice, but if you touch `Parse`, add a test for it."
+   }
+  },
+  {
+   "h1": "FavoritesList: A Tree Built from Line Order"
+  },
+  {
+   "p": "**What it does.** `FavoritesList` turns the flat record list into a tree: systems contain departments (and, for trunked systems, sites); departments contain channels or talkgroups; sites contain their frequencies."
+  },
+  {
+   "p": "**Why it was built this way.** Editors, validators and importers all want to ask questions like \"which channels are in this department?\" A tree answers those directly. But because the file itself has no nesting, the tree must be **derived** from line order and must write back in the same order — so the tree holds the original record objects, not copies."
+  },
+  {
+   "p": "**How it works.** `FromHpdFile` walks the records once, remembering the current system and the deepest node that can own children. Each keyword is attached only where it is legal (a `C-Group` only under a conventional system, a `TGID` only under a `T-Group`, and so on). Anything else — an unknown keyword, or a known one in a surprising place — is attached as a raw record at the current position, so it is written back exactly where it was found:"
+  },
+  {
+   "code": [
+    "foreach (var r in file.Records)",
+    "{",
+    "    switch (r.Keyword)",
+    "    {",
+    "        case ConventionalSystem.Keyword:",
+    "            system = new ConventionalSystem(r); container = system; list.Items.Add(system);",
+    "            break;",
+    "…",
+    "        case ConventionalChannel.Keyword when container is ChannelGroup g:",
+    "            g.Children.Add(new ConventionalChannel(r));",
+    "            break;",
+    "        case Talkgroup.Keyword when container is TalkgroupGroup g2:",
+    "            g2.Children.Add(new Talkgroup(r));",
+    "            break;",
+    "        case SiteFrequency.Keyword when container is Site s:",
+    "            s.Children.Add(new SiteFrequency(r));",
+    "            break;",
+    "        default:",
+    "            AddRaw(r); // unknown or out-of-place: kept verbatim, in position",
+    "            break;",
+    "    }",
+    "}"
+   ]
+  },
+  {
+   "p": "Writing back is the reverse. Every node can **flatten** itself: its own record first, then each child in order, recursing into child nodes and emitting raw records as-is:"
+  },
+  {
+   "code": [
+    "public IEnumerable<HpdRecord> Flatten()",
+    "{",
+    "    yield return Record;",
+    "    foreach (var child in Children)",
+    "    {",
+    "        if (child is HpdNode n) foreach (var r in n.Flatten()) yield return r;",
+    "        else if (child is HpdRecord r) yield return r;",
+    "    }",
+    "}"
+   ]
+  },
+  {
+   "p": "This is why records such as `Rectangle`, `BandPlan_P25`, `DQKs_Status` and `AvoidTgids` survive without SDS Studio having a class for each: they are children in the tree, in their original position."
+  },
+  {
+   "h1": "Typed Node Views: Editing Columns in Place"
+  },
+  {
+   "p": "**What it does.** Each node class (`ConventionalSystem`, `TrunkSystem`, `Site`, `SiteFrequency`, `ChannelGroup`, `TalkgroupGroup`, `ConventionalChannel`, `Talkgroup` in `Nodes.cs`) is a **typed view** over its one `HpdRecord`. Its properties read and write a single column by index."
+  },
+  {
+   "p": "**Why it was built this way.** A property setter that changes only its own column cannot disturb any other column, known or unknown. `CLAUDE.md` makes this a hard rule: \"Do not rebuild an `.hpd` line from typed fields — edit columns in place.\""
+  },
+  {
+   "p": "**How it works.** The columns shared by every node — `MyId`, `ParentId`, `Name Tag` and `Avoid` — live on the base class. Note how `Avoid` turns the file's `On`/`Off` text into a `bool` only at the property boundary; the record still holds the text:"
+  },
+  {
+   "code": [
+    "// Columns shared by every node type: MyId, ParentId, Name Tag, Avoid.",
+    "public string MyId { get => Record.Get(0); set => Record.Set(0, value); }",
+    "public string ParentId { get => Record.Get(1); set => Record.Set(1, value); }",
+    "public virtual string Name { get => Record.Get(2); set => Record.Set(2, value); }",
+    "public bool Avoid { get => OnOff(Record.Get(3)); set => Record.Set(3, value ? \"On\" : \"Off\"); }"
+   ]
+  },
+  {
+   "p": "Where two record types store the same idea in different columns, the base class asks the subclass for the index. A conventional channel and a talkgroup both have a service type, a delay, a number tag and a priority, but at different positions, so `ChannelNode` declares abstract column numbers and each subclass fills them in. Here is the conventional channel's column map — frequency in column 4, modulation in 5, the audio option (tone, NAC, color code) in 6:"
+  },
+  {
+   "code": [
+    "public sealed class ConventionalChannel : ChannelNode",
+    "{",
+    "    public const string Keyword = \"C-Freq\";",
+    "    public ConventionalChannel(HpdRecord record) : base(record) { }",
+    "    protected override int FuncTagColumn => 7;",
+    "    protected override int DelayColumn => 9;",
+    "",
+    "    public long FrequencyHz",
+    "    {",
+    "        get => Frequency.TryParseHz(Record.Get(4), out var hz) ? hz : 0;",
+    "        set => Record.Set(4, value.ToString());",
+    "    }",
+    "    public string FrequencyMHz => Frequency.FormatMHz(FrequencyHz);",
+    "    public string Modulation { get => Record.Get(5); set => Record.Set(5, value); }",
+    "    /// <summary>Blank = all; otherwise \"Tone=C100.0\", \"Tone=D023\", \"NAC=293\", \"ColorCode=1\", \"RAN=0\", \"Area=0\".</summary>",
+    "    public string AudioOption { get => Record.Get(6); set => Record.Set(6, value); }",
+    "    public bool Attenuator { get => OnOff(Record.Get(8)); set => Record.Set(8, value ? \"On\" : \"Off\"); }",
+    "    public string VolumeOffset { get => Record.Get(10); set => Record.Set(10, value); }",
+    "    public string AlertTone { get => Record.Get(11); set => Record.Set(11, value); }",
+    "    public override string NumberTag { get => Record.Get(15); set => Record.Set(15, value); }",
+    "    public override bool Priority { get => OnOff(Record.Get(16)); set => Record.Set(16, value ? \"On\" : \"Off\"); }"
+   ]
+  },
+  {
+   "p": "Frequencies are stored in the file as whole hertz (851.0125 MHz is `851012500`). `Frequency.FormatMHz` and `Frequency.TryParseHz` in `SdsStudio.Core/Frequency.cs` convert between that and the four-decimal MHz text users expect, always with invariant culture so a PC set to use commas as decimal separators still writes a valid file."
+  },
+  {
+   "h2": "Creating new nodes"
+  },
+  {
+   "p": "New nodes start from a full row of default values (each one a value the specification allows), for example `ConventionalChannel.Create`. Adding a site to a trunked system places it before the first talkgroup department, because Uniden's own files put sites first:"
+  },
+  {
+   "code": [
+    "public Site AddSite(string name)",
+    "{",
+    "    var s = Site.Create(name);",
+    "    // Sites conventionally precede T-Groups in Uniden files.",
+    "    var firstGroup = Children.FindIndex(c => c is TalkgroupGroup);",
+    "    if (firstGroup < 0) Children.Add(s); else Children.Insert(firstGroup, s);",
+    "    return s;",
+    "}"
+   ]
+  },
+  {
+   "h1": "SdCard: Backups and the app_data.cfg Rule"
+  },
+  {
+   "p": "**What it does.** `SdCard` (in `SdsStudio.Core/SdCard.cs`) represents the card, or a copy of it on disk. You can point it at the card root or at the `BCDx36HP` folder; `TryOpen` accepts either. It knows the paths of every file the spec defines and performs every save."
+  },
+  {
+   "p": "**Why it was built this way.** The core design principle in `CLAUDE.md` is \"Never Damage the Card.\" Two mechanics enforce it on every write: a backup is taken first, and `app_data.cfg` is deleted afterwards. Uniden's specification says a PC application **must** delete `app_data.cfg` when it writes program data, because that file holds the scanner's resume state (which channel, bank or tone-out it was on) and a stale copy could point into programming that has changed."
+  },
+  {
+   "p": "**How it works.** The backup folder sits **beside** `BCDx36HP`, never inside `favorites_lists`, where the scanner would see stray files:"
+  },
+  {
+   "code": [
+    "public string BackupRoot => Path.Combine(Path.GetDirectoryName(DataRoot) ?? DataRoot, BackupFolderName);",
+    "public const string BackupFolderName = \"SdsStudio_backups\";"
+   ]
+  },
+  {
+   "p": "Saving a list is three lines — back up, write, invalidate — and every other save method on the class (`SaveIndex`, `SaveProfile`, `SaveDiscovery`) follows the same shape:"
+  },
+  {
+   "code": [
+    "public void SaveList(FavoritesListEntry entry, FavoritesList list)",
+    "{",
+    "    BackupOnce();",
+    "    list.Save(Path.Combine(FavoritesFolder, entry.FileName));",
+    "    InvalidateResumeState();",
+    "}"
+   ]
+  },
+  {
+   "p": "The backup is taken **once per `SdCard` object**, so a session that saves ten times produces one snapshot of the card as it was before the session began — which is the copy a user would want back. It copies every file in `favorites_lists` to a time-stamped folder:"
+  },
+  {
+   "code": [
+    "private void BackupOnce()",
+    "{",
+    "    if (LastBackupPath is not null || !Directory.Exists(FavoritesFolder)) return;",
+    "    var dest = Path.Combine(BackupRoot, $\"favorites_lists_{DateTime.Now:yyyyMMdd_HHmmss}\");",
+    "    Directory.CreateDirectory(dest);",
+    "    foreach (var f in Directory.GetFiles(FavoritesFolder))",
+    "        File.Copy(f, Path.Combine(dest, Path.GetFileName(f)), overwrite: true);",
+    "    LastBackupPath = dest;",
+    "}",
+    "…",
+    "private void InvalidateResumeState()",
+    "{",
+    "    if (File.Exists(AppDataPath)) File.Delete(AppDataPath);",
+    "}"
+   ]
+  },
+  {
+   "p": "Settings files (`profile.cfg`, `discvery.cfg`) also get their own one-time copy, `profile_<stamp>.cfg` and so on, in the same backup folder (Chapter 6)."
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Watch for",
+    "text": "`SdCard.CreateList` writes a new list file and saves `f_list.cfg`, then deletes `app_data.cfg`, but it does **not** call `BackupOnce` first. The new list file cannot overwrite anything, but `f_list.cfg` is rewritten without a prior snapshot. If you touch this method, consider adding the backup call so every write path matches."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**`BCDx36HP`** — the folder name Uniden uses on the card for all scanner data (it comes from the older BCD436HP/BCD536HP models that share the format). **`app_data.cfg`** — the scanner's resume-state file; deleting it simply makes the scanner start fresh. **Snapshot** — a copy of files taken at one moment, kept so you can go back."
+   }
+  },
+  {
+   "h1": "FavoritesIndex and f_list.cfg"
+  },
+  {
+   "p": "**What it does.** `favorites_lists/f_list.cfg` is the index of favorites lists: one `F-List` record per list giving its display name, file name, location-control and monitor switches, quick key, number tag, and a long run of startup and system quick-key switches. `FavoritesIndex` and `FavoritesListEntry` (in `SdsStudio.Core/Favorites/FavoritesIndex.cs`) are typed views over it, built exactly like the node classes."
+  },
+  {
+   "p": "**Why it was built this way.** The index is just another HomePatrol-format file, so it reuses `HpdFile` and keeps everything it does not model."
+  },
+  {
+   "p": "**How it works.** Creating an entry writes six named columns, ten startup keys (`Off`) and one hundred system quick keys (`On`) — 116 columns in all:"
+  },
+  {
+   "code": [
+    "public static FavoritesListEntry Create(string userName, string fileName, string quickKey = \"Off\")",
+    "{",
+    "    var fields = new List<string> { userName, fileName, \"Off\", \"On\", quickKey, \"Off\" };",
+    "    fields.AddRange(Enumerable.Repeat(\"Off\", 10));   // Startup keys 0-9",
+    "    fields.AddRange(Enumerable.Repeat(\"On\", 100));   // System quick keys S-Qkey_00..99",
+    "    return new FavoritesListEntry(new HpdRecord(Keyword, fields));",
+    "}"
+   ]
+  },
+  {
+   "p": "`SdCard.NextListFileName` picks the first free `f_000001.hpd`-style name, also skipping the older `favorites_000001.hpd` spelling so it never collides with a list written by other software."
+  },
+  {
+   "h1": "Why It Matters / Design Takeaways"
+  },
+  {
+   "bullets": [
+    "Raw strings plus column-index views give you typed convenience without ever losing data you did not model.",
+    "The tree is a view over the original records, so writing it back reproduces line order exactly.",
+    "Latin-1 is chosen for losslessness, not because the scanner uses it.",
+    "Every write goes through `SdCard`, which always backs up first and always deletes `app_data.cfg` afterwards.",
+    "Round-trip tests are the guard rail: if you change parsing, the byte-for-byte test must still pass."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Maintainer's rule",
+    "text": "Never write a card file except through `SdCard`, never build an `.hpd` line from scratch for an existing record, and never add a property that writes more than its own column."
+   }
+  }
+ ]
+}

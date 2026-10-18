@@ -1,0 +1,368 @@
+{
+ "order": 7,
+ "title": "Geography and the Map",
+ "subtitle": "Positions, distances and Web Mercator in Core; a policy-compliant tile cache; and the custom map control.",
+ "in_this_chapter": [
+  "GeoPoint and GeoRect",
+  "Geodesy: distances on a round Earth",
+  "WebMercator and MapViewport: from degrees to pixels",
+  "NodeLocation: reading and editing location columns",
+  "MapFeature and hit testing",
+  "TileStore: polite OpenStreetMap tiles",
+  "MapControl: an overview"
+ ],
+ "blocks": [
+  {
+   "h1": "What This Is / What It Is For"
+  },
+  {
+   "p": "Scanners use location. Sites and departments carry a center point and a range in miles, and with location control turned on the radio only scans what is near it. SDS Studio draws those on a map, lets the user drag a site to a new spot or drag the edge of its range circle, and uses the same math to search the HomePatrol database by distance. This chapter covers the pure geography code in Core, the tile cache in Services, and an overview of the custom-drawn map control in the desktop app."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "The one-sentence version",
+    "text": "All map math — positions, distances, Web Mercator projection, panning, zooming, which tiles are visible and what a click hit — is plain, unit-tested code in `SdsStudio.Core.Geo`; a small policy-compliant tile cache supplies OpenStreetMap images; and the desktop control only draws and forwards pointer input."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**Latitude/longitude** — position in degrees north/south of the equator and east/west of Greenwich. **Great-circle distance** — the shortest distance between two points over the surface of a sphere. **Web Mercator** — the map projection used by almost every web map; it turns the round Earth into a square image. **Tile** — one 256×256-pixel square of map image; the world is cut into 4ⁿ tiles at zoom level n. **Slippy map** — a map you drag around, built from tiles."
+   }
+  },
+  {
+   "h1": "GeoPoint and GeoRect"
+  },
+  {
+   "p": "**What it does.** `GeoPoint` is a latitude/longitude pair; `GeoRect` is an axis-aligned box, which is what a `[Rectangle]` record describes."
+  },
+  {
+   "p": "**Why it was built this way.** Both are `readonly record struct`s: small, immutable and compared by value, so they are cheap to pass around and safe to share between threads. Parsing is always done with the invariant culture, because the card format uses `.` as the decimal point no matter how the PC is set up. Uniden's \"no location\" value is 0.000000, 0.000000, and the type knows that:"
+  },
+  {
+   "code": [
+    "public static bool TryParse(string latitude, string longitude, out GeoPoint point)",
+    "{",
+    "    point = default;",
+    "    if (!double.TryParse(latitude, NumberStyles.Float, CultureInfo.InvariantCulture, out var lat) ||",
+    "        !double.TryParse(longitude, NumberStyles.Float, CultureInfo.InvariantCulture, out var lon))",
+    "        return false;",
+    "    if (lat is < -90 or > 90 || lon is < -180 or > 180) return false;",
+    "    point = new GeoPoint(lat, lon);",
+    "    return true;",
+    "}",
+    "",
+    "/// <summary>The scanner's \"no location\" value is 0.000000 / 0.000000 (Uniden's new-record default).</summary>",
+    "public bool IsUnset => Latitude == 0 && Longitude == 0;"
+   ]
+  },
+  {
+   "p": "`GeoRect.FromCorners` normalizes two corners into north/west/south/east, so it does not matter which corner a file lists first."
+  },
+  {
+   "h1": "Geodesy: Distances on a Round Earth"
+  },
+  {
+   "p": "**What it does.** `Geodesy` computes the great-circle distance between two points (the haversine formula), the point reached by traveling a distance along a bearing, and a ring of points at a fixed distance around a center — which is how range circles are drawn."
+  },
+  {
+   "p": "**Why it was built this way.** A spherical Earth is accurate to about half a percent, far better than the scanner's 0.1-mile Range column needs, and the specification does not say which Earth model the radio uses. Drawing a circle as a ring of real great-circle points means it spans more degrees of longitude than of latitude at high latitudes (and still looks round on the Mercator screen, which a test checks), so what the map shows matches what the distance math decides."
+  },
+  {
+   "code": [
+    "/// <summary>IUGG mean Earth radius, 6371.0088 km, in statute miles.</summary>",
+    "public const double EarthRadiusMiles = 3958.7613;",
+    "…",
+    "public static double DistanceMiles(GeoPoint a, GeoPoint b)",
+    "{",
+    "    var dLat = (b.Latitude - a.Latitude) * DegToRad;",
+    "    var dLon = (b.Longitude - a.Longitude) * DegToRad;",
+    "    var h = Math.Pow(Math.Sin(dLat / 2), 2) +",
+    "            Math.Cos(a.Latitude * DegToRad) * Math.Cos(b.Latitude * DegToRad) * Math.Pow(Math.Sin(dLon / 2), 2);",
+    "    return 2 * EarthRadiusMiles * Math.Asin(Math.Min(1, Math.Sqrt(h)));",
+    "}"
+   ]
+  },
+  {
+   "p": "The `Math.Min(1, …)` guard keeps floating-point rounding from feeding a value slightly above 1 into `Asin` for points on opposite sides of the Earth."
+  },
+  {
+   "h1": "WebMercator and MapViewport: From Degrees to Pixels"
+  },
+  {
+   "p": "**What it does.** `WebMercator` converts between latitude/longitude and \"world pixels\" at a zoom level, using the formulas published on the OpenStreetMap wiki. `MapViewport` holds what a map of a given size is showing — a center and a fractional zoom — and converts between screen pixels and geography, pans, zooms about the cursor, fits a box, and lists the tiles the current view needs."
+  },
+  {
+   "p": "**Why it was built this way.** Keeping this math out of the user-interface control means it can be unit-tested with plain numbers: the test suite checks round trips, tile addresses against the OSM wiki's examples, zoom-about-a-point, and antimeridian wrapping, with no window on screen. Only the control's pointer handling is left untested by unit tests, which is listed as unverified."
+  },
+  {
+   "p": "**How it works.** The projection is a few lines. Latitude is clamped to the square-world limit of about 85.05°, beyond which Web Mercator stretches to infinity:"
+  },
+  {
+   "code": [
+    "public static (double X, double Y) ToWorldPixels(GeoPoint p, double zoom)",
+    "{",
+    "    var size = WorldSize(zoom);",
+    "    var latRad = ClampLatitude(p.Latitude) * Math.PI / 180;",
+    "    var x = (p.Longitude + 180) / 360 * size;",
+    "    var y = (1 - Math.Log(Math.Tan(latRad) + 1 / Math.Cos(latRad)) / Math.PI) / 2 * size;",
+    "    return (x, y);",
+    "}"
+   ]
+  },
+  {
+   "p": "Zooming about the mouse pointer is a neat trick: remember which place is under the pointer, change the zoom, find where that place now lands on screen, and pan by the difference:"
+  },
+  {
+   "code": [
+    "public void ZoomAt(ScreenPoint anchor, double newZoom)",
+    "{",
+    "    var geo = ToGeo(anchor);",
+    "    Zoom = newZoom;",
+    "    var after = ToScreen(geo);",
+    "    PanBy(anchor.X - after.X, anchor.Y - after.Y);",
+    "}"
+   ]
+  },
+  {
+   "p": "`VisibleTiles` lists exactly the tiles covering the view — no look-ahead ring of extra tiles, because the OpenStreetMap tile policy forbids prefetching. Tiles are drawn from the nearest whole zoom level and scaled for the fraction; column numbers wrap around the antimeridian, and rows above or below the world are skipped:"
+  },
+  {
+   "code": [
+    "public IEnumerable<TilePlacement> VisibleTiles()",
+    "{",
+    "    var tz = TileZoom;",
+    "    var scale = Math.Pow(2, Zoom - tz);",
+    "    var size = WebMercator.TileSize * scale;",
+    "    var (cx, cy) = WebMercator.ToWorldPixels(Center, Zoom);",
+    "    var left = cx - Width / 2;",
+    "    var top = cy - Height / 2;",
+    "    var n = WebMercator.TileCount(tz);",
+    "    var firstX = (int)Math.Floor(left / size);",
+    "    var lastX = (int)Math.Floor((left + Width - 1e-9) / size);",
+    "    var firstY = Math.Max(0, (int)Math.Floor(top / size));",
+    "    var lastY = Math.Min(n - 1, (int)Math.Floor((top + Height - 1e-9) / size));",
+    "    for (var ty = firstY; ty <= lastY; ty++)",
+    "        for (var tx = firstX; tx <= lastX; tx++)",
+    "        {",
+    "            var wrapped = ((tx % n) + n) % n;",
+    "            yield return new TilePlacement(new TileId(tz, wrapped, ty), tx * size - left, ty * size - top, size);",
+    "        }",
+    "}"
+   ]
+  },
+  {
+   "h1": "NodeLocation: Reading and Editing Location Columns"
+  },
+  {
+   "p": "**What it does.** `NodeLocation` (in `SdsStudio.Core/Favorites/NodeLocation.cs`) is a view over the location columns of a trunked site or a department — latitude, longitude, range and location type — plus any `[Rectangle]` records under it. `NodeLocation.All(list)` yields one for every site and department in file order."
+  },
+  {
+   "p": "**Why it was built this way.** Sites and departments keep those values at different column indexes. One class hides that difference, so the map, the HomePatrol location search (Chapter 5) and any future editor all read and write locations the same way."
+  },
+  {
+   "p": "**How it works.** Writing a new center changes only the latitude and longitude columns, rounded to the specification's six decimal places; writing a range changes only the range column, rounded to one decimal place and capped at a sanity limit (the specification gives no maximum):"
+  },
+  {
+   "code": [
+    "public void SetCenter(GeoPoint p)",
+    "{",
+    "    LatitudeText = Math.Round(Math.Clamp(p.Latitude, -90, 90), 6, MidpointRounding.AwayFromZero).ToString(LatLonFormat, CultureInfo.InvariantCulture);",
+    "    LongitudeText = Math.Round(WebMercator.WrapLongitude(p.Longitude), 6, MidpointRounding.AwayFromZero).ToString(LatLonFormat, CultureInfo.InvariantCulture);",
+    "}",
+    "…",
+    "public void SetRange(double miles) =>",
+    "    RangeText = Math.Round(Math.Clamp(miles, 0, MaxRangeMiles), 1, MidpointRounding.AwayFromZero).ToString(RangeFormat, CultureInfo.InvariantCulture);"
+   ]
+  },
+  {
+   "h1": "MapFeature and Hit Testing"
+  },
+  {
+   "p": "**What it does.** A `MapFeature` is something to draw: a key (the node it belongs to), a label, an optional center and range circle, any rectangles, and a color. `MapHitTester.HitTest` decides what a click touched."
+  },
+  {
+   "p": "**Why it was built this way.** Picking a small department inside a big site's coverage would be impossible if the big circle always won. The tester uses a priority order instead: a marker within a few pixels (nearest wins), then a circle **edge** within tolerance (so the user can drag the radius), then the **smallest** circle or rectangle containing the point. Because a circle on a Mercator map is not a perfect screen circle at large radii, the edge distance is measured along the actual bearing from the center to the pointer."
+  },
+  {
+   "code": [
+    "/// <summary>",
+    "/// Decides what a click/press at a screen point touches. Priority: a marker within tolerance",
+    "/// (nearest wins), then a circle edge within tolerance (nearest wins), then the smallest circle or",
+    "/// rectangle containing the point. Smallest-area-wins lets you pick a small department sitting",
+    "/// inside a big site's coverage.",
+    "/// </summary>",
+    "public static class MapHitTester"
+   ]
+  },
+  {
+   "h1": "TileStore: Polite OpenStreetMap Tiles"
+  },
+  {
+   "p": "**What it does.** `TileStore` (in `SdsStudio.Services/Maps/TileStore.cs`) downloads map tiles, keeps them in an on-disk cache in the app-data folder, and serves cached tiles when offline."
+  },
+  {
+   "p": "**Why it was built this way.** OpenStreetMap's tile servers are run by volunteers, and their usage policy is strict: a distinct User-Agent with contact information, HTTPS to the official host, no bulk downloading or prefetching, caching that honors the server's headers (seven days when there are none), and visible attribution. `CLAUDE.md` records the decision to draw the map ourselves rather than pull in a mapping library (Mapsui would have pinned a preview SkiaSharp and added about fifteen packages), so policy compliance is this class's job. It lives in Services because it talks to the network."
+  },
+  {
+   "p": "**How it works.** The User-Agent names the app, its version and the project page; library defaults are banned by the policy:"
+  },
+  {
+   "code": [
+    "public static string DefaultUserAgent",
+    "{",
+    "    get",
+    "    {",
+    "        var v = typeof(TileServerOptions).Assembly.GetName().Version ?? new Version(0, 0);",
+    "        return $\"SdsStudio/{v.Major}.{v.Minor}.{v.Build} (+https://github.com/KE4CON/SdsStudio)\";",
+    "    }",
+    "}"
+   ]
+  },
+  {
+   "p": "A fresh cached tile is returned without touching the network. An expired one is **revalidated** with `If-None-Match` / `If-Modified-Since`; a `304 Not Modified` reply keeps the cached image and just updates its expiry. If the network fails, the stale tile is still returned — an old tile beats a blank square:"
+  },
+  {
+   "code": [
+    "if (cached is not null && meta is not null && meta.Expires > _now()) return cached;",
+    "if (!_options.OnlineEnabled) return cached;",
+    "",
+    "try",
+    "{",
+    "    await _gate.WaitAsync(ct).ConfigureAwait(false);",
+    "    try",
+    "    {",
+    "        using var req = new HttpRequestMessage(HttpMethod.Get, _options.BuildUri(tile));",
+    "        if (cached is not null && meta is not null)",
+    "        {",
+    "            if (!string.IsNullOrEmpty(meta.ETag) && EntityTagHeaderValue.TryParse(meta.ETag, out var etag))",
+    "                req.Headers.IfNoneMatch.Add(etag);",
+    "            if (meta.LastModified is { } lm) req.Headers.IfModifiedSince = lm;",
+    "        }",
+    "        using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseContentRead, ct).ConfigureAwait(false);",
+    "",
+    "        if (resp.StatusCode == HttpStatusCode.NotModified && cached is not null && meta is not null)",
+    "        {",
+    "            meta = meta with { Expires = ExpiryFrom(resp) };",
+    "            await WriteMetaAsync(metaPath, meta, ct).ConfigureAwait(false);",
+    "            MarkOnline();",
+    "            return cached;",
+    "…",
+    "catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)",
+    "{",
+    "    _networkFailed = true;",
+    "    Record($\"Map tiles unavailable ({ex.Message}). Showing cached tiles and the grid.\");",
+    "    return cached; // stale-if-error: an old tile beats a blank square",
+    "}"
+   ]
+  },
+  {
+   "p": "Expiry follows the server's headers exactly, falling back to seven days only when there are none:"
+  },
+  {
+   "code": [
+    "private DateTimeOffset ExpiryFrom(HttpResponseMessage resp)",
+    "{",
+    "    var now = _now();",
+    "    var cc = resp.Headers.CacheControl;",
+    "    DateTimeOffset expires;",
+    "    if (cc?.MaxAge is { } maxAge) expires = now + maxAge;",
+    "    else if (resp.Content.Headers.Expires is { } exp) expires = exp;",
+    "    else expires = now + _options.FallbackFreshness;",
+    "    // When the server sends caching headers they are honoured exactly, as the policy requires;",
+    "    // only their absence falls back to the 7-day minimum.",
+    "    return expires;",
+    "}"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Doc versus code",
+    "text": "`CLAUDE.md` describes the cache as \"cache headers honored with a 7-day floor\". The code (and its comment) honors the server's headers exactly and uses seven days only when no caching header is sent — which matches the OSM policy's wording. If you change this, update `CLAUDE.md` so the two agree."
+   }
+  },
+  {
+   "p": "Two smaller details: duplicate requests for the same tile while a download is running share one task (a repaint asks again), and at most two downloads run at once. Each tile server gets its own cache folder, named from its host plus a hash of the URL template, so switching servers never mixes imagery. The store implements `ITileSource`, which the map control depends on — tests substitute a fake HTTP handler."
+  },
+  {
+   "h1": "MapControl: An Overview"
+  },
+  {
+   "p": "**What it does.** `MapControl` (in `SdsStudio.Desktop/Controls/MapControl.cs`) is a custom-drawn Avalonia control: tiles under a latitude/longitude grid, features on top, a scale bar and the attribution line. Drag pans, the wheel zooms, a click picks a location, and dragging the selected circle's edge changes its radius, raising `MapClicked` and `RadiusDragged` events for the view-model."
+  },
+  {
+   "p": "**Why it was built this way.** All the math lives in `MapViewport`, so the control is mostly drawing and input plumbing. The grid and overlays always draw, so the map stays useful with no network at all. The desktop app is being rebuilt by other contributors, so this book does not describe the map view-model; the control itself is a stable component."
+  },
+  {
+   "p": "**How it works.** `Render` draws in a fixed order; the attribution is always last, so nothing can cover it:"
+  },
+  {
+   "code": [
+    "public override void Render(DrawingContext context)",
+    "{",
+    "    SyncSize();",
+    "    var bounds = new Rect(Bounds.Size);",
+    "    context.FillRectangle(Background, bounds);",
+    "    if (bounds.Width < 1 || bounds.Height < 1) return;",
+    "",
+    "    DrawGrid(context);",
+    "    DrawTiles(context);",
+    "    DrawGridLabels(context);",
+    "    DrawFeatures(context);",
+    "    DrawScaleBar(context);",
+    "    DrawAttribution(context);",
+    "}"
+   ]
+  },
+  {
+   "p": "Tiles are requested on a background task and handed back to the UI thread with `Dispatcher.UIThread.Post`, following the house rule for events raised off the UI thread. A tile that fails is left alone for 30 seconds before the control asks again, so a failing server is not hammered, and decoded tiles are kept in a small least-recently-used cache. The attribution line adds an \"Offline\" notice when the tile source reports a network failure:"
+  },
+  {
+   "code": [
+    "private void DrawAttribution(DrawingContext context)",
+    "{",
+    "    var parts = new List<string>();",
+    "    if (TileSource is { } ts)",
+    "    {",
+    "        parts.Add(ts.Attribution);",
+    "        if (ts.IsOffline) parts.Insert(0, \"Offline — cached tiles and grid only\");",
+    "    }",
+    "    else parts.Add(\"No map tiles — grid only\");",
+    "    var text = string.Join(\"  |  \", parts);",
+    "    var ft = MakeText(text, 11, TextBrush);",
+    "    var rect = new Rect(Bounds.Width - ft.Width - 10, Bounds.Height - ft.Height - 4, ft.Width + 8, ft.Height + 2);",
+    "    context.FillRectangle(LabelHalo, rect);",
+    "    context.DrawText(ft, new Point(rect.X + 4, rect.Y + 1));",
+    "}"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Unverified on hardware",
+    "text": "How the radio interprets `[Rectangle]` records and the \"Rectangles\" location type; mouse drag, pan and zoom have been checked only through the unit-tested math, not with real pointer input."
+   }
+  },
+  {
+   "h1": "Why It Matters / Design Takeaways"
+  },
+  {
+   "bullets": [
+    "Pure math in Core means every projection, distance and hit-test rule is unit-tested without a screen.",
+    "The map and the database search share `NodeLocation` and `Geodesy`, so they cannot disagree about where something is or what is in range.",
+    "Tile downloads follow the OpenStreetMap policy point by point; caching and revalidation keep load on the volunteer servers low.",
+    "The map degrades gracefully: offline it shows cached tiles, the grid and every feature."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Maintainer's rule",
+    "text": "Never prefetch tiles, never hide or shorten the attribution, and never send a default library User-Agent; any new geography rule goes in `SdsStudio.Core.Geo` with a test, not in the control."
+   }
+  }
+ ]
+}

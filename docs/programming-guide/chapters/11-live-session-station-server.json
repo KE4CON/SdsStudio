@@ -1,0 +1,379 @@
+{
+ "order": 11,
+ "title": "Live Session and the Station Server",
+ "subtitle": "Polling and reconnecting scanners, routing commands, the desktop composition, and the headless web remote.",
+ "in_this_chapter": [
+  "StationHost and StationScanner",
+  "CommandRouter: from \"hold department\" to HLD,DEPT",
+  "LiveSession: the desktop and CLI composition",
+  "The station server",
+  "Settings and secrets"
+ ],
+ "blocks": [
+  {
+   "h1": "What This Is / What It Is For"
+  },
+  {
+   "p": "Chapters 8 to 10 built the pieces: a client that talks to one scanner, a logger that turns its status into hits, and sinks that store and announce them. This chapter covers the code that assembles those pieces into something that runs for days: `StationHost`, which polls one or more scanners and reconnects them when they drop; `LiveSession`, the desktop and command-line composition around it; the command router that turns \"hold this department\" into the right wire command; the headless **station server** with its phone web remote; and the stores that remember settings and secrets."
+  },
+  {
+   "callout": {
+    "kind": "tip",
+    "label": "The one-sentence version",
+    "text": "`StationHost` gives each scanner its own polling loop with reconnect backoff and a background hit pump, `LiveSession` wraps one such scanner with the activity store, alerts, audio and rig link for the desktop and CLI, and `SdsStudio.Server` puts the same host behind a token-protected ASP.NET Core web API, WebSocket feed and self-contained phone page."
+   }
+  },
+  {
+   "callout": {
+    "kind": "note",
+    "label": "Jargon, in plain words",
+    "text": "**Polling** — asking the same question over and over (here, GSI about four times a second). **Backoff** — waiting longer after each failed reconnect so a dead radio is not hammered. **Minimal API** — ASP.NET Core's compact way of declaring web endpoints in a few lines. **WebSocket** — a connection that stays open so the server can push updates to a browser. **Token** — a long random password the phone must present. **Self-signed certificate** — an HTTPS certificate the server makes for itself; it encrypts the link, but browsers warn because no authority vouches for it."
+   }
+  },
+  {
+   "h1": "StationHost and StationScanner"
+  },
+  {
+   "p": "**What it does.** `StationHost` (in `SdsStudio.Services/Station/`) takes a validated list of `ScannerConfig` entries and runs one `StationScanner` per radio. Each scanner owns its connection, polls GSI, feeds its own `HitLogger`, publishes an immutable `ScannerSnapshot` (connection health plus a flat copy of the last status), and runs commands. The host keeps the most recent hits in memory and raises `StateChanged` and `HitLogged`."
+  },
+  {
+   "p": "**Why it was built this way.** The same host serves a Raspberry Pi with two radios and a desktop app with one, so the polling, reconnect and hit-logging logic exists exactly once. `CLAUDE.md`'s rule that nothing may throw into a polling loop shows in the class comment: \"Nothing here throws to callers — every failure is recorded in `Snapshot.LastError`.\""
+  },
+  {
+   "h2": "Configuration"
+  },
+  {
+   "p": "A scanner entry gives exactly one connection — `serial` or `udp` — plus an id, a friendly name, a poll interval (250 ms by default, never below 100 ms) and an optional CSV file. The id appears in web addresses, so it is restricted to letters, digits, `-` and `_`. `StationHost.Validate` lets every host refuse a bad configuration up front with all its problems listed at once:"
+  },
+  {
+   "code": [
+    "public IReadOnlyList<string> Validate()",
+    "{",
+    "    var errors = new List<string>();",
+    "    var label = string.IsNullOrWhiteSpace(Id) ? \"(scanner with no id)\" : $\"Scanner '{Id}'\";",
+    "    if (!IdPattern().IsMatch(Id ?? \"\"))",
+    "        errors.Add($\"{label}: id must be 1-32 letters, digits, '-' or '_' (it appears in web addresses).\");",
+    "    var hasSerial = !string.IsNullOrWhiteSpace(Serial);",
+    "    var hasUdp = !string.IsNullOrWhiteSpace(Udp);",
+    "    if (hasSerial == hasUdp) errors.Add($\"{label}: give exactly one connection — \\\"serial\\\" or \\\"udp\\\".\");",
+    "    if (UdpPort is < 1 or > 65535) errors.Add($\"{label}: udpPort must be 1-65535.\");",
+    "    if (BaudRate <= 0) errors.Add($\"{label}: baudRate must be positive.\");",
+    "    if (PollIntervalMs < MinimumPollIntervalMs) errors.Add($\"{label}: pollIntervalMs must be at least {MinimumPollIntervalMs}.\");",
+    "    return errors;",
+    "}"
+   ]
+  },
+  {
+   "h2": "The polling loop and reconnect backoff"
+  },
+  {
+   "p": "**How it works.** `RunAsync` loops for the life of the host: connect and poll until something fails, publish \"Reconnecting\", wait, and try again. The wait starts at one second and doubles up to 30 seconds; a connection that managed at least one good poll resets it, so a brief glitch reconnects quickly while a radio that is switched off is retried gently:"
+  },
+  {
+   "code": [
+    "internal async Task RunAsync(CancellationToken stop)",
+    "{",
+    "    var delay = _options.ReconnectInitialDelay;",
+    "    var first = true;",
+    "    while (!stop.IsCancellationRequested)",
+    "    {",
+    "        Publish(s => s with { Status = first ? ScannerStatus.Connecting : ScannerStatus.Reconnecting });",
+    "        first = false;",
+    "        var healthy = await ConnectAndPollAsync(stop);",
+    "        if (stop.IsCancellationRequested) break;",
+    "        if (healthy) delay = _options.ReconnectInitialDelay;",
+    "        Publish(s => s.WithoutInfo() with { Status = ScannerStatus.Reconnecting, ConnectedSince = null });",
+    "        try { await Task.Delay(delay, stop); } catch (OperationCanceledException) { break; }",
+    "        delay = TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, _options.ReconnectMaxDelay.Ticks));",
+    "    }",
+    "    Publish(s => s.WithoutInfo() with { Status = ScannerStatus.Stopped, ConnectedSince = null });",
+    "}"
+   ]
+  },
+  {
+   "p": "Inside one connection's lifetime, the scanner reads the model and firmware (a failure is recorded but not fatal), raises `ClientConnected` so features such as the waterfall can subscribe to the new client's push events, then polls. Three consecutive failed polls (`FailuresBeforeReconnect`) or a transport fault end the connection. The `finally` block always clears the client, closes any open hit and disposes the transport. Tests substitute the transport through `StationHostOptions.TransportFactory`."
+  },
+  {
+   "h2": "The hit pump"
+  },
+  {
+   "p": "Finished hits go into an unbounded channel drained by one background task. For each hit the pump calls every host-level sink (the activity store) and then the scanner's own sinks (its CSV file), each on the thread pool with a 10-second timeout. A slow or failing sink is abandoned for that hit and recorded in the scanner's snapshot; polling is never delayed. On shutdown the pump keeps draining, so hits closed during shutdown still reach the store:"
+  },
+  {
+   "code": [
+    "private async Task PumpHitsAsync()",
+    "{",
+    "    await foreach (var item in _hitQueue.Reader.ReadAllAsync(CancellationToken.None))",
+    "    {",
+    "        var own = Find(item.ScannerId)?.Sinks ?? [];",
+    "        foreach (var sink in _sinks.Concat(own))",
+    "        {",
+    "            using var timeout = new CancellationTokenSource(_options.SinkWriteTimeout);",
+    "            try { await Task.Run(() => sink.OnHitEnded(item.Hit), timeout.Token).WaitAsync(timeout.Token); }",
+    "            catch (Exception ex)",
+    "            {",
+    "                var msg = $\"{sink.GetType().Name}: {ex.Message}\";",
+    "                _lastBackgroundError = msg;",
+    "                Find(item.ScannerId)?.RecordError($\"Hit sink {msg}\");",
+    "            }",
+    "        }",
+    "    }",
+    "}"
+   ]
+  },
+  {
+   "h1": "CommandRouter: From \"Hold Department\" to HLD,DEPT"
+  },
+  {
+   "p": "**What it does.** Hosts send a `StationCommand` — `{\"action\":\"hold\",\"level\":\"department\"}` — and `CommandRouter` turns it into the right `ScannerClient` call using the scanner's **current** GSI state, because the index to hold or avoid is whatever is on the screen right now. Actions are hold, avoid, unavoid, scan, next, previous, key and jump."
+  },
+  {
+   "p": "**Why it was built this way.** Hosts never speak the wire protocol (Chapter 1). The router is the one place that knows which target keyword and which indexes each HLD/AVD/NXT/PRV call takes, following the specification's \"tkd and 1st,2nd opt\" sheet. It returns a `CommandResult` with an outcome (`Ok`, `Invalid`, `NotConnected`, `Failed`, `UnknownScanner`) and a plain message, so the web page can show \"No department on the scanner's screen.\" instead of a stack trace."
+  },
+  {
+   "p": "**How it works.** `Locate` finds the target in the GSI reply. A department hold takes the parent system's index as its second option. A search frequency cannot be avoided by index, so it is avoided with `AFREQ` and the frequency in 100 Hz units, exactly as the specification's own example (`AVD,AFREQ,4060000` for 406.0 MHz) shows:"
+  },
+  {
+   "code": [
+    "case StationLevels.Department:",
+    "    if (info.Department is not { Index.Length: > 0 } dpt) { problem = \"No department on the scanner's screen.\"; return null; }",
+    "    // HLD/NXT/PRV DEPT take the parent system index as the 2nd option.",
+    "    return new Spot(Target.Department, dpt.Index, info.System?.Index ?? \"\", dpt.Name);",
+    "…",
+    "        case \"SrchFrequency\" when forAvoid:",
+    "            // Search / Close Call frequencies are avoided with AFREQ (spec Note 1).",
+    "            if (!TryAvoidFrequencyUnits(info.Frequency, out var units)) { problem = $\"Can't read the frequency '{info.Frequency}'.\"; return null; }",
+    "            return new Spot(Target.AvoidedFrequency, units, \"\", info.Frequency);"
+   ]
+  },
+  {
+   "p": "The tests assert the exact wire strings the router produces against a fake scanner, for example:"
+  },
+  {
+   "code": [
+    "\"HLD,CFREQ,290,\\r\", \"HLD,DEPT,286,283\\r\", \"HLD,SYS,283,\\r\",",
+    "\"AVD,CFREQ,290,,2\\r\", \"AVD,DEPT,286,,1\\r\", \"AVD,CFREQ,290,,3\\r\","
+   ]
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Unverified on hardware",
+    "text": "Hold and next on talkgroups in ID Search mode (GSI does not say which mode, so TGID is sent with the index); the `CCHIT` target keyword; whether a serial `ErrorReceived` should force a reconnect (it currently does). Volume and squelch are read-only because the v1.02 specification has no command to set them."
+   }
+  },
+  {
+   "h1": "LiveSession: The Desktop and CLI Composition"
+  },
+  {
+   "p": "**What it does.** `LiveSession` (in `SdsStudio.Services/Live/LiveSession.cs`) is what the desktop app and `sds monitor` talk to. It builds the activity store, the alert engine and its sinks from the user's settings and secrets, connects one scanner through a `StationHost`, and optionally starts SDS200 audio, recording, transcription and the rig link."
+  },
+  {
+   "p": "**Why it was built this way.** Its class comment states the contract: \"Hosts (desktop view-models, CLI) talk to this class — never to the wire protocol directly. Nothing here throws to callers after construction; problems surface via `Problem`.\" Reusing `StationHost` means the desktop gets the server's reconnect behavior for free."
+  },
+  {
+   "p": "**How it works.** The order of sinks encodes the backup-of-record rule. The activity store goes to the host's pump first, then MQTT. The alert engine is attached to the scanner's own `HitLogger` instead, because rules can fire on hit **start**, which the pump never sees:"
+  },
+  {
+   "code": [
+    "// Order matters: the activity store (the record) first, then MQTT. The alert engine is attached",
+    "// to the HitLogger itself (below) because rules can fire on hit START as well as end.",
+    "var sinks = new List<IHitSink> { Activity };",
+    "if (Mqtt is not null) sinks.Add(Mqtt);",
+    "",
+    "_host = new StationHost([config], _hostOptions, sinks);",
+    "_host.StateChanged += s => StateChanged?.Invoke(s);",
+    "_host.HitLogged += h => HitLogged?.Invoke(h);",
+    "var scanner = _host.Scanners[0];",
+    "scanner.ClientConnected += c => ClientConnected?.Invoke(c);",
+    "scanner.InfoPolled += OnInfoPolled;",
+    "scanner.HitLogger.Sinks.Add(Alerts); // HitLogger isolates sink exceptions (SinkFaulted)",
+    "scanner.HitLogger.SinkFaulted += (sink, ex) => Report($\"{sink?.GetType().Name ?? \"Hit log\"}: {ex.Message}\");",
+    "Mqtt?.Start();",
+    "_host.Start();"
+   ]
+  },
+  {
+   "p": "When audio recording is on, `StartAudioAsync` connects the pieces from Chapter 9: a `HitRecorder` listening to this scanner's `HitLogger` and the audio player, a `TranscriptionQueue` if a Whisper model is configured, and handlers that attach each saved recording and transcript to its stored hit. Every background failure goes to `Report`, which sets `Problem` and raises `ProblemReported`."
+  },
+  {
+   "h1": "The Station Server"
+  },
+  {
+   "p": "**What it does.** `SdsStudio.Server` (the `sdsstudio-server` program) runs a `StationHost` for every scanner in a JSON config file, stores every hit in the SQLite activity database, and serves a phone/tablet web remote. It is designed for a Raspberry Pi under systemd: no prompts, logs to the console (and so to journald), and a clean stop on SIGTERM."
+  },
+  {
+   "p": "**Why it was built this way.** `CLAUDE.md` records the decision to use ASP.NET Core rather than the hand-rolled `TcpListener` server in IcomRigControl, for correct HTTP, WebSocket and TLS handling and proper shutdown. The cost is that the Pi needs the ASP.NET Core runtime or a self-contained build; it is a shared-framework reference, not a NuGet package."
+  },
+  {
+   "h2": "Options and the token"
+  },
+  {
+   "p": "Settings come from the command line, then the `SDSSTUDIO_TOKEN` environment variable, then the config file, then defaults (port 8536, bind 0.0.0.0). The config file reader **rejects unknown properties**, so a typo such as `udpport` is reported instead of silently ignored. An empty token is always refused — at parse time and again when the server is built:"
+  },
+  {
+   "code": [
+    "var token = (Opt(\"--token\") ?? env(TokenEnvironmentVariable) ?? file.Token ?? \"\").Trim();",
+    "if (token.Length == 0)",
+    "    throw new ArgumentException(",
+    "        $\"No access token. Refusing to start an open web remote.\\n\" +",
+    "        $\"Make one with 'sdsstudio-server --generate-token', then pass it with --token, \" +",
+    "        $\"the {TokenEnvironmentVariable} environment variable, or \\\"token\\\" in the config file.\");"
+   ]
+  },
+  {
+   "p": "`--generate-token` prints 32 random bytes as URL-safe base64; tokens shorter than 16 characters produce a warning. The environment variable lets systemd supply the token through `EnvironmentFile=` so it never appears in a process list."
+  },
+  {
+   "h2": "Routes and authentication"
+  },
+  {
+   "p": "The API is small: `GET /api/scanners`, `GET /api/scanners/{id}`, `POST /api/scanners/{id}/command`, `GET /api/hits`, and the `/ws` WebSocket. One middleware adds security headers to every response and requires the token on every `/api` and `/ws` request, as `Authorization: Bearer …` or `?token=`. The page at `/` holds no data and is served to anyone, so it can ask for the token:"
+  },
+  {
+   "code": [
+    "app.Use(async (ctx, next) =>",
+    "{",
+    "    var h = ctx.Response.Headers;",
+    "    h[\"X-Content-Type-Options\"] = \"nosniff\";",
+    "    h[\"Referrer-Policy\"] = \"no-referrer\";          // the page URL may carry ?token=",
+    "    h[\"X-Frame-Options\"] = \"DENY\";",
+    "    h[\"Cache-Control\"] = \"no-store\";",
+    "    var path = ctx.Request.Path;",
+    "    if ((path.StartsWithSegments(\"/api\") || path.StartsWithSegments(\"/ws\")) && !IsAuthorized(ctx.Request))",
+    "    {",
+    "        _log.LogWarning(\"Rejected {Method} {Path} from {Remote}: missing or wrong token.\",",
+    "            ctx.Request.Method, path.Value, ctx.Connection.RemoteIpAddress);",
+    "        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;",
+    "        ctx.Response.Headers.WWWAuthenticate = \"Bearer\";",
+    "        await ctx.Response.WriteAsJsonAsync(new { error = \"unauthorized\", message = \"Missing or wrong access token.\" }, JsonOptions);",
+    "        return;",
+    "    }",
+    "    await next(ctx);",
+    "});"
+   ]
+  },
+  {
+   "p": "The token is compared as SHA-256 hashes with `CryptographicOperations.FixedTimeEquals`, so the comparison time does not reveal how many characters were right:"
+  },
+  {
+   "code": [
+    "private bool IsAuthorized(HttpRequest request)",
+    "{",
+    "    string? presented = null;",
+    "    var auth = request.Headers.Authorization.ToString();",
+    "    const string bearer = \"Bearer \";",
+    "    if (auth.StartsWith(bearer, StringComparison.OrdinalIgnoreCase)) presented = auth[bearer.Length..].Trim();",
+    "    else if (request.Query.TryGetValue(\"token\", out var q)) presented = q.ToString();",
+    "    if (string.IsNullOrEmpty(presented)) return false;",
+    "    return CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(presented)), _tokenHash);",
+    "}"
+   ]
+  },
+  {
+   "p": "Command outcomes map to HTTP status codes (400 invalid, 404 unknown scanner, 409 not connected, 502 the scanner refused or did not answer), and every command is logged with its source address."
+  },
+  {
+   "h2": "WebSocket pushes"
+  },
+  {
+   "p": "A connected page first receives a `hello` message with every scanner's snapshot and the recent hits. After that, at most every 250 ms (about 4 Hz), it receives a `state` message for each scanner whose snapshot `Version` changed, and a `hit` message for each finished hit. Each client has its own bounded hit queue that drops the oldest, so a slow phone cannot hold up the station. Incoming messages are ignored — commands use POST — and a close frame or shutdown ends the session with a proper close."
+  },
+  {
+   "h2": "The inline web page"
+  },
+  {
+   "p": "`WebRemotePage.Html` is one HTML document with inline CSS and JavaScript: no frameworks, no CDN, no external requests, so it works on an isolated network in the field. It takes the token from `?token=` once, stores it in the browser, and removes it from the address bar; it checks the token over HTTP first (a browser cannot see why a WebSocket was refused); and it inserts every scanner-supplied string with `textContent`, never as HTML. The page is served with a strict Content Security Policy, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer` (the URL may carry the token)."
+  },
+  {
+   "h2": "HTTPS with a self-signed certificate"
+  },
+  {
+   "p": "With `--https`, the server makes an RSA-2048 certificate in memory at start-up, valid for five years, with the machine's host name, `localhost`, the loopback address and every LAN IPv4 address as subject alternative names. Nothing is written to disk. The browser warns once; the link is still encrypted:"
+  },
+  {
+   "code": [
+    "var san = new SubjectAlternativeNameBuilder();",
+    "san.AddDnsName(\"localhost\");",
+    "try { san.AddDnsName(Dns.GetHostName()); } catch (SocketException) { /* no hostname: localhost + IPs still work */ }",
+    "san.AddIpAddress(IPAddress.Loopback);",
+    "foreach (var ip in LanAddresses()) san.AddIpAddress(ip);",
+    "req.CertificateExtensions.Add(san.Build());",
+    "",
+    "var now = DateTimeOffset.UtcNow;",
+    "using var cert = req.CreateSelfSigned(now.AddDays(-1), now.AddYears(ValidYears));",
+    "// Round-trip through PFX so the private key is usable by SslStream on every platform.",
+    "return X509CertificateLoader.LoadPkcs12(cert.Export(X509ContentType.Pfx), null, X509KeyStorageFlags.Exportable);"
+   ]
+  },
+  {
+   "callout": {
+    "kind": "warning",
+    "label": "Keep it on the LAN",
+    "text": "`CLAUDE.md` forbids exposing the web remote (or the SDS200's UDP port) beyond a trusted LAN or VPN, and forbids running it with an empty token. The server prints a reminder at start-up whenever it is bound to anything other than localhost."
+   }
+  },
+  {
+   "h1": "Settings and Secrets"
+  },
+  {
+   "p": "**What it does.** `SettingsStore` (in `SdsStudio.Services/Settings/AppSettings.cs`) loads and saves `settings.json` (everything the app remembers) and `secrets.json` (MQTT, ntfy and RadioReference passwords and keys) in the OS application-data folder. Neither file is ever in the repository."
+  },
+  {
+   "p": "**Why it was built this way.** IcomRigControl once had a bug where a settings window built a fresh settings object and saved it, resetting settings owned by other windows. `SettingsStore.Update` makes the safe pattern the only easy one: load the current file, apply a change function, save:"
+  },
+  {
+   "code": [
+    "public AppSettings Update(Func<AppSettings, AppSettings> change)",
+    "{",
+    "    AppSettings saved;",
+    "    lock (_lock)",
+    "    {",
+    "        saved = change(Read<AppSettings>(SettingsPath) ?? new AppSettings());",
+    "        Write(SettingsPath, saved, ownerOnly: false);",
+    "    }",
+    "    Changed?.Invoke(saved);",
+    "    return saved;",
+    "}"
+   ]
+  },
+  {
+   "p": "**How it works.** Writes go to a temporary file that is then moved over the real one, so a crash never leaves a half-written file. On Linux and macOS the secrets file is set to owner read/write only before it is moved into place. An unreadable file is copied to `.bad` for inspection and the defaults are used, with `LastError` explaining why — settings problems never crash the app:"
+  },
+  {
+   "code": [
+    "private void Write<T>(string path, T value, bool ownerOnly)",
+    "{",
+    "    Directory.CreateDirectory(Folder);",
+    "    var tmp = path + \".tmp\";",
+    "    File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json));",
+    "    if (ownerOnly && !OperatingSystem.IsWindows())",
+    "        File.SetUnixFileMode(tmp, UnixFileMode.UserRead | UnixFileMode.UserWrite);",
+    "    File.Move(tmp, path, overwrite: true);",
+    "}"
+   ]
+  },
+  {
+   "p": "Secrets are a separate record whose `ToString` prints `AppSecrets(hidden)`, and the option records that carry them at run time mark those properties `[JsonIgnore]`."
+  },
+  {
+   "h1": "Why It Matters / Design Takeaways"
+  },
+  {
+   "bullets": [
+    "One `StationHost` serves the Pi server, the desktop app and the CLI, so reconnect and logging behavior is identical everywhere.",
+    "Polling, hit storage and command handling are isolated from each other: a slow sink, a failed command or a crashing handler is recorded, not propagated.",
+    "Commands are routed from the scanner's current state through one table of target rules, and tests pin the exact wire strings.",
+    "The server refuses to run without a token, compares it in constant time, and serves a page that never trusts scanner text as HTML.",
+    "Settings are always load-modify-save; secrets live in their own owner-only file."
+   ]
+  },
+  {
+   "callout": {
+    "kind": "important",
+    "label": "Maintainer's rule",
+    "text": "Hosts send `StationCommand`s, never wire strings; every new route goes behind the token middleware; and every settings change goes through `SettingsStore.Update`, never a freshly constructed `AppSettings`."
+   }
+  }
+ ]
+}
