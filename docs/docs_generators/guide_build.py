@@ -5,7 +5,8 @@ Each guide folder (installation-guide, user-manual, programming-guide) keeps its
 per-chapter JSON under ./chapters/*.json — the living source of truth — and a tiny build.py that
 calls build_guide() with its titles. This module writes:
   * a Markdown mirror next to the chapters (regenerated on every build), and
-  * the styled navy + gold .docx in ../published/ via style.py.
+  * the styled navy + gold .docx in ../published/ via style.py, and
+  * a printable .pdf beside it via make_pdf.py (LibreOffice; Contents page filled in).
 
 It is the same block format as IcomRigControl's installation-guide/build.py
 (h1/h2/p/steps/bullets/callout/screenshot/code/table), plus `image` (a real picture, with optional
@@ -123,4 +124,8 @@ def build_guide(guide_dir, *, file_stem, md_title, md_subtitle, header_title, he
     os.makedirs(os.path.dirname(out), exist_ok=True)
     doc.save(out)
     print(f"OK — {len(chapters)} chapter(s)\n  Markdown: {md_path}\n  Word:     {out}")
+    # Printable copy beside the .docx (set GUIDE_NO_PDF=1 to skip, e.g. while iterating on text).
+    if not os.environ.get("GUIDE_NO_PDF"):
+        import make_pdf
+        make_pdf.convert([out])
     return out

@@ -321,3 +321,8 @@ These apply to **every** user-facing document (installation guide, user manual, 
 ### House doc pipeline
 - Navy + gold python-docx house style (`style.py`). **Markdown is the living source of truth**; the styled `.docx` / PDF is generated from **per-chapter JSON** (`chapters/*.json` + a `build.py`) — the same pipeline as the APRS-Command manual and the OpenTrack guides.
 - Each project ships three core documents: **Installation Guide, User Manual, Programming Guide.**
+- **Every guide is published as both .docx and a printable .pdf** in `docs/published/` (Jim prints
+  them — 2026-10-18). Each `build.py` writes the PDF automatically through
+  `docs/docs_generators/make_pdf.py` (LibreOffice over UNO, so the Contents page is filled in with
+  real page numbers — a plain `soffice --convert-to pdf` leaves it empty). Rebuild all PDFs with
+  `python docs/docs_generators/make_pdf.py`. Commit the .pdf with its .docx, always together.
