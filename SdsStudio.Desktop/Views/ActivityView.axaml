@@ -3,5 +3,338 @@
              xmlns:vm="using:SdsStudio.Desktop.ViewModels"
              x:Class="SdsStudio.Desktop.Views.ActivityView"
              x:DataType="vm:ActivityViewModel">
-  <TextBlock Text="Activity history (Phase 10) — coming soon." Margin="12" />
+
+  <UserControl.Styles>
+    <!-- One chart color everywhere (house blue, same as the Program tab's toggles). -->
+    <Style Selector="Border.bar">
+      <Setter Property="Background" Value="#2E6DA4" />
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.col">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+    <Style Selector="TextBlock.colhead">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Opacity" Value="0.75" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+    <Style Selector="ListBox.rows ListBoxItem">
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Opacity" Value="0.65" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+
+    <!-- Filters: apply to every sub-tab -->
+    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+      <TextBlock Classes="label" Text="Show" Margin="0,0,6,6" />
+      <ComboBox SelectedIndex="{Binding SelectedRangeIndex}" Width="150" Margin="0,0,12,6"
+                ToolTip.Tip="Which days of the activity log to show.">
+        <ComboBoxItem Content="Today" />
+        <ComboBoxItem Content="Last 7 days" />
+        <ComboBoxItem Content="Last 30 days" />
+        <ComboBoxItem Content="Custom range" />
+      </ComboBox>
+      <StackPanel Orientation="Horizontal" IsVisible="{Binding IsCustomRange}" Margin="0,0,12,6">
+        <TextBlock Classes="label" Text="From" Margin="0,0,6,0" />
+        <CalendarDatePicker SelectedDate="{Binding CustomFrom}" Width="140" />
+        <TextBlock Classes="label" Text="To" Margin="10,0,6,0" />
+        <CalendarDatePicker SelectedDate="{Binding CustomTo}" Width="140"
+                            ToolTip.Tip="The To day is included." />
+      </StackPanel>
+      <TextBlock Classes="label" Text="System" Margin="0,0,6,6" />
+      <ComboBox ItemsSource="{Binding Systems}" SelectedItem="{Binding SelectedSystem}" MinWidth="180" Margin="0,0,12,6" />
+      <TextBox Text="{Binding SearchText}" Width="300" Margin="0,0,12,6"
+               PlaceholderText="Search channel, talkgroup, frequency, transcript…"
+               ToolTip.Tip="Finds hits whose system, department, channel, frequency, talkgroup ID, service type, favorites list or transcript contains this text." />
+      <Button Content="Refresh" Command="{Binding RefreshCommand}"
+              ToolTip.Tip="Read the activity log again. It also refreshes by itself a couple of seconds after each new hit." />
+    </WrapPanel>
+
+    <!-- Status + where the database lives -->
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+      <TextBlock Classes="small" TextWrapping="Wrap" Margin="0,2,0,0">
+        <Run Text="Activity database: " /><Run Text="{Binding DatabasePath}" /><Run Text="  (" /><Run Text="{Binding DatabaseSizeText}" /><Run Text=")" />
+      </TextBlock>
+    </StackPanel>
+
+    <TabControl Padding="0,6,0,0">
+
+      <!-- ============================================================ Hits -->
+      <TabItem Header="Hits">
+        <Grid ColumnDefinitions="*,6,330">
+          <DockPanel Grid.Column="0">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="140,120,120,140,100,60,62,18,*" Margin="7,0,0,4">
+              <TextBlock Grid.Column="0" Classes="colhead" Text="Time" />
+              <TextBlock Grid.Column="1" Classes="colhead" Text="System" />
+              <TextBlock Grid.Column="2" Classes="colhead" Text="Department" />
+              <TextBlock Grid.Column="3" Classes="colhead" Text="Channel" />
+              <TextBlock Grid.Column="4" Classes="colhead" Text="Freq / TGID" />
+              <TextBlock Grid.Column="5" Classes="colhead" Text="Unit" />
+              <TextBlock Grid.Column="6" Classes="colhead" Text="Length" />
+              <TextBlock Grid.Column="7" Classes="colhead" Text="♪" ToolTip.Tip="♪ = a recording of this hit is saved" />
+              <TextBlock Grid.Column="8" Classes="colhead" Text="Transcript" />
+            </Grid>
+            <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+              <Button Content="◀ Newer" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoBack}" />
+              <Button Content="Older ▶" Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoForward}" />
+              <TextBlock Classes="label" Text="{Binding PageText}" Margin="6,0,0,6" />
+            </WrapPanel>
+            <ListBox Classes="rows" ItemsSource="{Binding Hits}" SelectedItem="{Binding SelectedHit}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ActivityHitRow">
+                  <Grid ColumnDefinitions="140,120,120,140,100,60,62,18,*">
+                    <TextBlock Grid.Column="0" Classes="col" Text="{Binding WhenText}" />
+                    <TextBlock Grid.Column="1" Classes="col" Text="{Binding System}" ToolTip.Tip="{Binding System}" />
+                    <TextBlock Grid.Column="2" Classes="col" Text="{Binding Department}" ToolTip.Tip="{Binding Department}" />
+                    <TextBlock Grid.Column="3" Classes="col" Text="{Binding Channel}" ToolTip.Tip="{Binding Channel}" />
+                    <TextBlock Grid.Column="4" Classes="col" Text="{Binding FrequencyOrTgid}" />
+                    <TextBlock Grid.Column="5" Classes="col" Text="{Binding UnitText}" />
+                    <TextBlock Grid.Column="6" Classes="col" Text="{Binding DurationText}" />
+                    <TextBlock Grid.Column="7" Classes="col" Text="{Binding RecordedMark}" />
+                    <TextBlock Grid.Column="8" Classes="col" Text="{Binding Snippet}" FontStyle="Italic" Opacity="0.8" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+
+          <GridSplitter Grid.Column="1" />
+
+          <!-- Details of the selected hit -->
+          <Border Grid.Column="2" BorderBrush="#40808080" BorderThickness="1" CornerRadius="4" Padding="10">
+            <Panel>
+              <TextBlock Text="Pick a hit on the left to see its details, its full transcript and to play its recording."
+                         TextWrapping="Wrap" Opacity="0.7" IsVisible="{Binding !HasSelection}" />
+              <ScrollViewer IsVisible="{Binding HasSelection}">
+                <StackPanel DataContext="{Binding SelectedHit}" x:DataType="vm:ActivityHitRow">
+                  <TextBlock Classes="h" Text="{Binding Channel}" FontSize="16" Margin="0,0,0,2" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding StartText}" Opacity="0.75" Margin="0,0,0,8" TextWrapping="Wrap" />
+                  <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                    <TextBlock Grid.Row="0" Classes="label" Text="System" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding System}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="1" Classes="label" Text="Department" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Department}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="2" Classes="label" Text="Frequency" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding FrequencyText}" />
+                    <TextBlock Grid.Row="3" Classes="label" Text="Talkgroup ID" ToolTip.Tip="TGID: the number a trunked radio system uses for this talkgroup." />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding TgidText}" />
+                    <TextBlock Grid.Row="4" Classes="label" Text="Unit ID" ToolTip.Tip="The ID of the radio that was talking, when the scanner reported one." />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding UnitText}" />
+                    <TextBlock Grid.Row="5" Classes="label" Text="Service type" />
+                    <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding ServiceType}" />
+                    <TextBlock Grid.Row="6" Classes="label" Text="Length" />
+                    <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding DurationText}" />
+                    <TextBlock Grid.Row="7" Classes="label" Text="Favorites list" />
+                    <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding FavoritesList}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="8" Classes="label" Text="Scanner" />
+                    <TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding ScannerName}" />
+                  </Grid>
+
+                  <TextBlock Classes="h" Text="Recording" />
+                  <TextBlock Text="No recording was saved for this hit. (Recordings need SDS200 network audio with recording turned on.)"
+                             TextWrapping="Wrap" Opacity="0.7" IsVisible="{Binding !HasRecording}" />
+                  <StackPanel IsVisible="{Binding HasRecording}">
+                    <StackPanel Orientation="Horizontal" DataContext="{Binding $parent[UserControl].DataContext}" x:DataType="vm:ActivityViewModel">
+                      <Button Content="▶ Play" Command="{Binding PlayCommand}" IsEnabled="{Binding !IsPlaying}" />
+                      <Button Content="■ Stop" Command="{Binding StopPlaybackCommand}" IsEnabled="{Binding IsPlaying}" />
+                    </StackPanel>
+                    <TextBlock Classes="small" Text="{Binding RecordingPath}" TextWrapping="Wrap" />
+                  </StackPanel>
+
+                  <TextBlock Classes="h" Text="Transcript" />
+                  <TextBlock Text="No transcript for this hit." Opacity="0.7" IsVisible="{Binding !HasTranscript}" />
+                  <TextBox Text="{Binding Transcript, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                           IsVisible="{Binding HasTranscript}" MinHeight="60" />
+                </StackPanel>
+              </ScrollViewer>
+            </Panel>
+          </Border>
+        </Grid>
+      </TabItem>
+
+      <!-- ============================================================ Reports -->
+      <TabItem Header="Reports">
+        <ScrollViewer>
+          <StackPanel Margin="0,0,20,0">
+            <WrapPanel>
+              <TextBlock Classes="label" Text="Measure by" Margin="0,0,6,6" />
+              <ComboBox SelectedIndex="{Binding MeasureIndex}" Width="230" Margin="0,0,12,6"
+                        ToolTip.Tip="Number of transmissions counts every hit once. Total airtime adds up how long each one lasted.">
+                <ComboBoxItem Content="Number of transmissions" />
+                <ComboBoxItem Content="Total airtime" />
+              </ComboBox>
+              <TextBlock Classes="label" Text="{Binding ReportSummary}" Margin="0,0,0,6" />
+            </WrapPanel>
+
+            <Grid ColumnDefinitions="*,20,*">
+              <!-- Busiest channels / talkgroups: horizontal bars -->
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="h">
+                  <Run Text="Busiest channels and talkgroups — by " /><Run Text="{Binding MeasureCaption}" />
+                </TextBlock>
+                <TextBlock Text="Nothing heard in this date range." Opacity="0.7" IsVisible="{Binding !TopChannels.Count}" />
+                <ItemsControl ItemsSource="{Binding TopChannels}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ActivityBar">
+                      <Grid ColumnDefinitions="190,Auto,Auto" Margin="0,2" ToolTip.Tip="{Binding ToolTip}">
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                          <TextBlock Text="{Binding Label}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Detail}" Classes="small" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Classes="bar" Width="{Binding BarLength}" Height="16" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding ValueText}" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+
+              <StackPanel Grid.Column="2">
+                <!-- By hour of day: 24 evenly spaced columns -->
+                <TextBlock Classes="h">
+                  <Run Text="By hour of day — " /><Run Text="{Binding MeasureCaption}" />
+                </TextBlock>
+                <ItemsControl ItemsSource="{Binding ByHour}" Height="160">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1" UseLayoutRounding="False" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ActivityBar">
+                      <DockPanel Margin="1,0" Background="Transparent" ToolTip.Tip="{Binding ToolTip}">
+                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Label}" FontSize="10" HorizontalAlignment="Center" Opacity="0.75" />
+                        <StackPanel VerticalAlignment="Bottom">
+                          <TextBlock Text="{Binding ShortText}" FontSize="9" HorizontalAlignment="Center" />
+                          <Border Classes="bar" Height="{Binding BarLength}" />
+                        </StackPanel>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- By day of week: 7 evenly spaced columns -->
+                <TextBlock Classes="h" Margin="0,16,0,4">
+                  <Run Text="By day of week — " /><Run Text="{Binding MeasureCaption}" />
+                </TextBlock>
+                <ItemsControl ItemsSource="{Binding ByDay}" Height="160">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1" UseLayoutRounding="False" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ActivityBar">
+                      <DockPanel Margin="6,0" Background="Transparent" ToolTip.Tip="{Binding ToolTip}">
+                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Label}" FontSize="12" HorizontalAlignment="Center" Opacity="0.75" />
+                        <StackPanel VerticalAlignment="Bottom">
+                          <TextBlock Text="{Binding ShortText}" FontSize="11" HorizontalAlignment="Center" />
+                          <Border Classes="bar" Height="{Binding BarLength}" />
+                        </StackPanel>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Grid>
+
+            <!-- Per-system summary -->
+            <TextBlock Classes="h" Text="By system" Margin="0,16,0,4" />
+            <Grid ColumnDefinitions="240,100,110,90,70,170" Margin="0,0,0,2">
+              <TextBlock Grid.Column="0" Classes="colhead" Text="System" />
+              <TextBlock Grid.Column="1" Classes="colhead" Text="Hits" />
+              <TextBlock Grid.Column="2" Classes="colhead" Text="Airtime" />
+              <TextBlock Grid.Column="3" Classes="colhead" Text="Channels" ToolTip.Tip="Different channels or talkgroups heard" />
+              <TextBlock Grid.Column="4" Classes="colhead" Text="Units" ToolTip.Tip="Different unit IDs heard" />
+              <TextBlock Grid.Column="5" Classes="colhead" Text="Last heard" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding SystemSummaries}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ActivitySystemRow">
+                  <Grid ColumnDefinitions="240,100,110,90,70,170" Margin="0,2">
+                    <TextBlock Grid.Column="0" Classes="col" Text="{Binding System}" />
+                    <TextBlock Grid.Column="1" Classes="col" Text="{Binding HitsText}" />
+                    <TextBlock Grid.Column="2" Classes="col" Text="{Binding AirtimeText}" />
+                    <TextBlock Grid.Column="3" Classes="col" Text="{Binding ChannelsText}" />
+                    <TextBlock Grid.Column="4" Classes="col" Text="{Binding UnitsText}" />
+                    <TextBlock Grid.Column="5" Classes="col" Text="{Binding LastHeardText}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ============================================================ Unit names -->
+      <TabItem Header="Unit names">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock TextWrapping="Wrap" Margin="0,0,0,6"
+                       Text="Radios heard with a unit ID (the scanner reports one only for some systems). Type a name — for example &quot;Engine 3&quot; — and click Save. Names are kept per system in the activity database. To have the scanner show them too, export them into a trunked system of your favorites list." />
+            <WrapPanel>
+              <Button Content="Export names to favorites list…" Command="{Binding OpenExportCommand}"
+                      ToolTip.Tip="Copies the named units of one system into a trunked system of the favorites list open on the Program tab." />
+            </WrapPanel>
+            <Border IsVisible="{Binding IsExportOpen}" BorderBrush="#2E6DA4" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
+              <StackPanel>
+                <TextBlock Classes="h" Text="Export unit names" Margin="0,0,0,6" />
+                <Grid ColumnDefinitions="Auto,Auto,20,Auto,Auto">
+                  <TextBlock Classes="label" Text="Names heard on system" Margin="0,0,6,0" />
+                  <ComboBox Grid.Column="1" ItemsSource="{Binding ExportSources}" SelectedItem="{Binding SelectedExportSource}" MinWidth="200"
+                            PlaceholderText="(no named units yet)" />
+                  <TextBlock Grid.Column="3" Classes="label" Text="Into trunked system" Margin="0,0,6,0" />
+                  <ComboBox Grid.Column="4" ItemsSource="{Binding ExportTargets}" SelectedItem="{Binding SelectedExportTarget}" MinWidth="200"
+                            PlaceholderText="(none available)" />
+                </Grid>
+                <TextBlock Text="{Binding ExportHint}" TextWrapping="Wrap" Opacity="0.75" Margin="0,6,0,6" />
+                <TextBlock TextWrapping="Wrap" Classes="small" Margin="0,0,0,6"
+                           Text="Existing unit IDs in that system keep their alert settings and only get the new name. Nothing is written to the SD card until you click &quot;Save to card&quot; on the Program tab." />
+                <WrapPanel>
+                  <Button Content="Export" Classes="accent" Command="{Binding ExportCommand}" IsEnabled="{Binding CanExport}" />
+                  <Button Content="Cancel" Command="{Binding CloseExportCommand}" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+            <Grid ColumnDefinitions="180,90,240,70,90,90,170" Margin="7,4,0,4">
+              <TextBlock Grid.Column="0" Classes="colhead" Text="System" />
+              <TextBlock Grid.Column="1" Classes="colhead" Text="Unit ID" />
+              <TextBlock Grid.Column="2" Classes="colhead" Text="Name" />
+              <TextBlock Grid.Column="4" Classes="colhead" Text="Hits" />
+              <TextBlock Grid.Column="5" Classes="colhead" Text="Airtime" />
+              <TextBlock Grid.Column="6" Classes="colhead" Text="Last heard" />
+            </Grid>
+          </StackPanel>
+          <Panel>
+            <TextBlock Text="No unit IDs were heard in this date range." Opacity="0.7" Margin="7,4" IsVisible="{Binding !Units.Count}" />
+            <ListBox Classes="rows" ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}" IsVisible="{Binding Units.Count}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ActivityUnitRow">
+                  <Grid ColumnDefinitions="180,90,240,70,90,90,170">
+                    <TextBlock Grid.Column="0" Classes="col" Text="{Binding System}" ToolTip.Tip="{Binding System}" />
+                    <TextBlock Grid.Column="1" Classes="col" Text="{Binding UnitIdText}" />
+                    <TextBox Grid.Column="2" Text="{Binding Name}" PlaceholderText="(no name)" MaxLength="64" Margin="0,0,6,0"
+                             ToolTip.Tip="Up to 64 characters. Clear the box and click Save to remove the name." />
+                    <Button Grid.Column="3" Content="Save" Margin="0" IsEnabled="{Binding IsChanged}"
+                            Command="{Binding $parent[UserControl].((vm:ActivityViewModel)DataContext).SaveUnitNameCommand}"
+                            CommandParameter="{Binding}" />
+                    <TextBlock Grid.Column="4" Classes="col" Text="{Binding HitsText}" Margin="8,0,8,0" />
+                    <TextBlock Grid.Column="5" Classes="col" Text="{Binding AirtimeText}" />
+                    <TextBlock Grid.Column="6" Classes="col" Text="{Binding LastHeardText}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Panel>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
 </UserControl>

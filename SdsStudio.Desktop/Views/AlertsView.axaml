@@ -1,7 +1,396 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+             xmlns:conv="using:SdsStudio.Desktop.Converters"
              x:Class="SdsStudio.Desktop.Views.AlertsView"
              x:DataType="vm:AlertsViewModel">
-  <TextBlock Text="Alerts (Phase 11) — coming soon." Margin="12" />
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.help">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Opacity" Value="0.65" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,8" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="#B3261E" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.panel">
+      <Setter Property="BorderBrush" Value="#40808080" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" />
+
+    <TabControl Padding="0,6,0,0">
+
+      <!-- ============================================================ Rules -->
+      <TabItem Header="Rules">
+        <Grid ColumnDefinitions="380,8,*">
+          <DockPanel Grid.Column="0">
+            <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6" Opacity="0.8"
+                       Text="A rule watches every hit the scanner logs. When one matches, you get a push on your phone (ntfy) and/or a message in Home Assistant (MQTT)." />
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+              <WrapPanel>
+                <Button Content="Add rule" Command="{Binding AddRuleCommand}" />
+                <Button Content="Delete rule" Command="{Binding DeleteRuleCommand}" IsEnabled="{Binding HasSelectedRule}" />
+                <Button Content="Save rules" Classes="accent" Command="{Binding SaveRulesCommand}"
+                        ToolTip.Tip="Writes the rules to disk and puts them into effect right away." />
+                <Button Content="Undo changes" Command="{Binding RevertRulesCommand}" IsEnabled="{Binding HasUnsavedRules}"
+                        ToolTip.Tip="Throws away unsaved changes and reloads the saved rules." />
+              </WrapPanel>
+              <TextBlock Text="You have unsaved rule changes." Foreground="#B26A00" IsVisible="{Binding HasUnsavedRules}" />
+              <TextBlock Classes="help" Text="{Binding RulesPath, StringFormat='Saved in {0}'}" />
+            </StackPanel>
+            <Panel>
+              <TextBlock Text="No rules yet. Click &quot;Add rule&quot; to make one." Opacity="0.7" Margin="4" IsVisible="{Binding !Rules.Count}" />
+              <ListBox ItemsSource="{Binding Rules}" SelectedItem="{Binding SelectedRule}" IsVisible="{Binding Rules.Count}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:AlertRuleItem">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Summary}" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <ToggleButton Grid.Column="1" VerticalAlignment="Center" MinWidth="52"
+                                    IsChecked="{Binding Enabled}"
+                                    Content="{Binding Enabled, Converter={x:Static conv:AlertRuleEnabledButtonTextConverter.Instance}}"
+                                    ToolTip.Tip="Turn this rule on or off (then click Save rules).">
+                        <ToggleButton.Styles>
+                          <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                          </Style>
+                          <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#D7E3F0" />
+                          </Style>
+                          <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                          </Style>
+                        </ToggleButton.Styles>
+                      </ToggleButton>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Panel>
+          </DockPanel>
+
+          <!-- Rule editor -->
+          <Border Grid.Column="2" Classes="panel">
+            <Panel>
+              <TextBlock Text="Pick a rule on the left, or click &quot;Add rule&quot;." Opacity="0.7" IsVisible="{Binding !HasSelectedRule}" />
+              <ScrollViewer IsVisible="{Binding HasSelectedRule}">
+                <Grid ColumnDefinitions="*,24,*" Margin="0,0,12,0">
+                  <!-- Left column: what to match -->
+                  <StackPanel Grid.Column="0" DataContext="{Binding SelectedRule}" x:DataType="vm:AlertRuleItem">
+                    <TextBlock Classes="label" Text="Rule name" />
+                    <TextBox Text="{Binding Name}" PlaceholderText="for example Structure fire" />
+                    <TextBlock Classes="help" Text="Shown as the title of the notification." />
+
+                    <TextBlock Classes="h" Text="What to match" />
+                    <TextBlock Classes="help" Margin="0,0,0,8"
+                               Text="Leave a box empty to match anything. Letters are not case-sensitive. Use * for any run of characters (Fire* matches Fire Dispatch and Fire Tac 2), ? for exactly one character, and | between choices (Fire*|EMS*). Talkgroup ID and Unit ID also take number ranges such as 1000-1099." />
+                    <TextBlock Classes="label" Text="System" />
+                    <TextBox Text="{Binding System}" PlaceholderText="any system" />
+                    <TextBlock Classes="label" Text="Department" Margin="0,6,0,0" />
+                    <TextBox Text="{Binding Department}" PlaceholderText="any department" />
+                    <TextBlock Classes="label" Text="Channel" Margin="0,6,0,0" />
+                    <TextBox Text="{Binding Channel}" PlaceholderText="any channel or talkgroup name" />
+                    <TextBlock Classes="label" Text="Talkgroup ID (TGID)" Margin="0,6,0,0" />
+                    <TextBox Text="{Binding Tgid}" PlaceholderText="e.g. 1201 or 1000-1099|2500" />
+                    <TextBlock Classes="help" Text="The number a trunked system uses for a talkgroup." />
+                    <TextBlock Classes="label" Text="Frequency" />
+                    <TextBox Text="{Binding Frequency}" PlaceholderText="e.g. 154.415" />
+                    <TextBlock Classes="help" Text="In MHz. A plain number matches the scanner's frequency even when it shows extra zeros (154.415 = 154.4150MHz)." />
+                    <TextBlock Classes="label" Text="Service type" />
+                    <TextBox Text="{Binding ServiceType}" PlaceholderText="e.g. Fire Dispatch|EMS Dispatch" />
+                    <TextBlock Classes="help" Text="The scanner's category for the channel, such as Law Dispatch, Fire Dispatch or EMS Dispatch." />
+                    <TextBlock Classes="label" Text="Unit ID" />
+                    <TextBox Text="{Binding UnitId}" PlaceholderText="e.g. 4512 or 4500-4599" />
+                    <TextBlock Classes="help" Text="The radio that is talking. Only works when the scanner reports a unit ID, which is usually known only when the person stops talking — pair it with the &quot;When they stop talking&quot; trigger." />
+                  </StackPanel>
+
+                  <!-- Right column: when and where -->
+                  <StackPanel Grid.Column="2" DataContext="{Binding SelectedRule}" x:DataType="vm:AlertRuleItem">
+                    <TextBlock Classes="h" Text="When" Margin="0,0,0,4" />
+                    <TextBlock Classes="label" Text="Trigger" />
+                    <ComboBox ItemsSource="{Binding $parent[UserControl].((vm:AlertsViewModel)DataContext).TriggerNames}"
+                              SelectedIndex="{Binding TriggerIndex}" HorizontalAlignment="Stretch" />
+                    <TextBlock Classes="help" Text="&quot;Starts talking&quot; alerts fastest. &quot;Stop talking&quot; waits for the end of the transmission, so it knows how long it lasted and who was talking." />
+
+                    <TextBlock Classes="label" Text="Minimum length (seconds)" />
+                    <NumericUpDown Value="{Binding MinimumDurationSeconds}" Minimum="0" Maximum="3600" Increment="1" FormatString="0.#"
+                                   IsEnabled="{Binding IsHitEnd}" HorizontalAlignment="Stretch" />
+                    <TextBlock Classes="help" Text="Only with &quot;When they stop talking&quot;: ignore transmissions shorter than this (0 = alert on all). Good for skipping key-ups and data bursts." />
+
+                    <TextBlock Classes="label" Text="Quiet time after an alert (seconds)" />
+                    <NumericUpDown Value="{Binding CooldownSeconds}" Minimum="0" Maximum="86400" Increment="30" FormatString="0"
+                                   HorizontalAlignment="Stretch" />
+                    <TextBlock Classes="help" Text="After this rule alerts, it stays silent this long so a busy channel doesn't flood your phone. 0 = alert on every matching hit." />
+
+                    <TextBlock Classes="h" Text="How" />
+                    <TextBlock Classes="label" Text="Phone priority" />
+                    <ComboBox ItemsSource="{Binding $parent[UserControl].((vm:AlertsViewModel)DataContext).PriorityNames}"
+                              SelectedIndex="{Binding PriorityIndex}" HorizontalAlignment="Stretch" />
+                    <TextBlock Classes="help" Text="How loudly ntfy announces it. 3 — Default uses the default priority set on the Phone alerts tab." />
+                    <TextBlock Classes="label" Text="Tags" />
+                    <TextBox Text="{Binding Tags}" PlaceholderText="e.g. fire, rotating_light" />
+                    <TextBlock Classes="help" Text="Optional, separated by commas. ntfy shows emoji names (fire, rotating_light, ambulance) as icons." />
+
+                    <TextBlock Classes="label" Text="Send to" />
+                    <WrapPanel Margin="0,4,0,0">
+                      <ToggleButton IsChecked="{Binding SendToNtfy}" Margin="0,0,6,6"
+                                    Content="{Binding SendToNtfy, Converter={x:Static conv:AlertNtfyOutputButtonTextConverter.Instance}}">
+                        <ToggleButton.Styles>
+                          <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                          </Style>
+                          <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#D7E3F0" />
+                          </Style>
+                          <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                          </Style>
+                        </ToggleButton.Styles>
+                      </ToggleButton>
+                      <ToggleButton IsChecked="{Binding SendToMqtt}" Margin="0,0,6,6"
+                                    Content="{Binding SendToMqtt, Converter={x:Static conv:AlertMqttOutputButtonTextConverter.Instance}}">
+                        <ToggleButton.Styles>
+                          <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                          </Style>
+                          <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#D7E3F0" />
+                          </Style>
+                          <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                          </Style>
+                        </ToggleButton.Styles>
+                      </ToggleButton>
+                    </WrapPanel>
+                    <TextBlock Classes="help" Text="Each output must also be set up and turned on in its own tab." />
+                  </StackPanel>
+                </Grid>
+              </ScrollViewer>
+            </Panel>
+          </Border>
+        </Grid>
+      </TabItem>
+
+      <!-- ============================================================ ntfy -->
+      <TabItem Header="Phone alerts (ntfy)">
+        <ScrollViewer>
+          <Grid ColumnDefinitions="560,24,*" Margin="0,0,16,0">
+            <StackPanel Grid.Column="0">
+              <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                         Text="ntfy (say &quot;notify&quot;) is a free app for Android and iPhone that shows push notifications sent to a topic. Install the ntfy app, subscribe to the topic below, and SDS Studio's alerts appear on your phone." />
+              <ToggleButton IsChecked="{Binding NtfyEnabled}" Margin="0,0,0,8"
+                            Content="{Binding NtfyEnabled, Converter={x:Static conv:NtfyEnabledButtonTextConverter.Instance}}"
+                            ToolTip.Tip="Turn phone alerts on or off (then click Save phone settings).">
+                <ToggleButton.Styles>
+                  <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                  </Style>
+                  <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#D7E3F0" />
+                  </Style>
+                  <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                  </Style>
+                </ToggleButton.Styles>
+              </ToggleButton>
+
+              <TextBlock Classes="label" Text="Server address" />
+              <TextBox Text="{Binding NtfyServerUrl}" PlaceholderText="https://ntfy.sh" />
+              <TextBlock Classes="help" Text="Leave as https://ntfy.sh for the free public server, or enter your own ntfy server, for example http://192.168.1.50:8080." />
+
+              <TextBlock Classes="label" Text="Topic" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox Text="{Binding NtfyTopic}" PlaceholderText="sdsstudio-…" />
+                <Button Grid.Column="1" Content="Suggest a topic" Command="{Binding SuggestTopicCommand}" Margin="6,0,0,0"
+                        ToolTip.Tip="Makes up a long random topic name that nobody will guess." />
+              </Grid>
+              <TextBlock Classes="help" Text="{Binding NtfyTopicHint}" Margin="0,2,0,2" />
+              <TextBlock Classes="help"
+                         Text="Make it hard to guess: on the public server there is no password — anyone who knows the topic name can read your alerts. Avoid your name, call sign or town; a random name like the one &quot;Suggest a topic&quot; makes is best." />
+
+              <TextBlock Classes="label" Text="Default priority" />
+              <ComboBox ItemsSource="{Binding PriorityNames}" SelectedIndex="{Binding NtfyPriorityIndex}" HorizontalAlignment="Stretch" />
+              <TextBlock Classes="help" Text="Used by rules left at 3 — Default." />
+
+              <TextBlock Classes="h" Text="Sign-in (optional)" />
+              <TextBlock Classes="help" Margin="0,0,0,6"
+                         Text="Only needed if your ntfy server requires it. Use an access token, or a username and password. These are saved in a private file on this computer, never in settings.json." />
+              <TextBlock Classes="label" Text="Access token" />
+              <TextBox Text="{Binding NtfyAccessToken}" PasswordChar="•" PlaceholderText="tk_…" />
+              <Grid ColumnDefinitions="*,12,*" Margin="0,6,0,0">
+                <StackPanel>
+                  <TextBlock Classes="label" Text="Username" />
+                  <TextBox Text="{Binding NtfyUsername}" PasswordChar="•" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Classes="label" Text="Password" />
+                  <TextBox Text="{Binding NtfyPassword}" PasswordChar="•" />
+                </StackPanel>
+              </Grid>
+
+            </StackPanel>
+            <Border Grid.Column="2" Classes="panel" VerticalAlignment="Top">
+              <StackPanel>
+                <TextBlock Classes="h" Text="Try it, then save" Margin="0,0,0,6" />
+                <TextBlock Classes="help" Text="Send a test first: it uses the settings exactly as typed, saved or not. When it arrives on your phone, click Save phone settings." />
+                <WrapPanel>
+                  <Button Content="Send test notification" Command="{Binding SendTestNotificationCommand}" IsEnabled="{Binding !IsTestingNtfy}"
+                          ToolTip.Tip="Sends one notification right now with the settings as typed on the left (they don't need to be saved first)." />
+                  <Button Content="Save phone settings" Classes="accent" Command="{Binding SaveNtfyCommand}" />
+                </WrapPanel>
+                <TextBlock Text="{Binding NtfyTestResult}" TextWrapping="Wrap" />
+                <TextBlock Classes="help" Text="{Binding ReloadWarning}" Margin="0,6,0,0" />
+                <TextBlock Classes="label" Text="Last error" Margin="0,6,0,0" />
+                <TextBlock Classes="error" Text="{Binding NtfyLastError}" />
+                <TextBlock Text="None." Opacity="0.6" IsVisible="{Binding NtfyLastError, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ============================================================ MQTT -->
+      <TabItem Header="Home Assistant (MQTT)">
+        <ScrollViewer>
+          <Grid ColumnDefinitions="560,24,*" Margin="0,0,16,0">
+            <StackPanel Grid.Column="0">
+              <TextBlock TextWrapping="Wrap" Margin="0,0,0,4"
+                         Text="MQTT is the message system Home Assistant uses to talk to devices. Point SDS Studio at your MQTT broker (usually the Mosquitto add-on in Home Assistant)." />
+              <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" FontStyle="Italic" Text="{Binding HomeAssistantExplanation}" />
+              <ToggleButton IsChecked="{Binding MqttEnabled}" Margin="0,0,0,8"
+                            Content="{Binding MqttEnabled, Converter={x:Static conv:MqttEnabledButtonTextConverter.Instance}}"
+                            ToolTip.Tip="Turn the Home Assistant connection on or off (then click Save Home Assistant settings).">
+                <ToggleButton.Styles>
+                  <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                  </Style>
+                  <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#D7E3F0" />
+                  </Style>
+                  <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                  </Style>
+                </ToggleButton.Styles>
+              </ToggleButton>
+
+              <Grid ColumnDefinitions="*,12,110">
+                <StackPanel>
+                  <TextBlock Classes="label" Text="Broker address" />
+                  <TextBox Text="{Binding MqttHost}" PlaceholderText="e.g. 192.168.1.20 or homeassistant.local" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Classes="label" Text="Port" />
+                  <NumericUpDown Value="{Binding MqttPort}" Minimum="1" Maximum="65535" FormatString="0" ShowButtonSpinner="False" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Classes="help" Text="The computer running the broker. The usual port is 1883, or 8883 with encryption." />
+              <ToggleButton IsChecked="{Binding MqttUseTls}" Margin="0,0,0,8"
+                            Content="{Binding MqttUseTls, Converter={x:Static conv:MqttTlsButtonTextConverter.Instance}}"
+                            ToolTip.Tip="Encrypt the connection (TLS). Only if your broker is set up for it — usually port 8883.">
+                <ToggleButton.Styles>
+                  <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                  </Style>
+                  <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#D7E3F0" />
+                  </Style>
+                  <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                  </Style>
+                </ToggleButton.Styles>
+              </ToggleButton>
+
+              <Grid ColumnDefinitions="*,12,*">
+                <StackPanel>
+                  <TextBlock Classes="label" Text="Username" />
+                  <TextBox Text="{Binding MqttUsername}" PasswordChar="•" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Classes="label" Text="Password" />
+                  <TextBox Text="{Binding MqttPassword}" PasswordChar="•" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Classes="help" Text="The broker login (in Home Assistant, often a user you made for MQTT). Saved in a private file on this computer, never in settings.json." />
+
+              <Grid ColumnDefinitions="*,12,*">
+                <StackPanel>
+                  <TextBlock Classes="label" Text="Scanner name" />
+                  <TextBox Text="{Binding MqttScannerName}" PlaceholderText="SDS Scanner" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Classes="label" Text="Scanner ID" />
+                  <TextBox Text="{Binding MqttScannerId}" PlaceholderText="scanner" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Classes="help" Text="The name is what Home Assistant shows. The ID is a short code used in topic names — letters, numbers, - and _ (for example sds200). Give each scanner its own ID." />
+              <TextBlock Classes="label" Text="Model" />
+              <ComboBox ItemsSource="{Binding ModelNames}" SelectedIndex="{Binding MqttModelIndex}" Width="160" />
+              <TextBlock Classes="help" Text="Shown on the device page in Home Assistant." />
+
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <Border Classes="panel" Margin="0,0,0,12">
+                <StackPanel>
+                  <TextBlock Classes="h" Text="Try it, then save" Margin="0,0,0,6" />
+                  <WrapPanel>
+                    <Button Content="Test connection" Command="{Binding TestMqttCommand}" IsEnabled="{Binding !IsTestingMqtt}"
+                            ToolTip.Tip="Connects to the broker with the settings as typed on the left and publishes this scanner's availability. Can take up to 20 seconds if the broker doesn't answer." />
+                    <Button Content="Save Home Assistant settings" Classes="accent" Command="{Binding SaveMqttCommand}" />
+                  </WrapPanel>
+                  <TextBlock Text="{Binding MqttTestResult}" TextWrapping="Wrap" />
+                  <TextBlock Classes="help" Text="{Binding ReloadWarning}" Margin="0,6,0,0" />
+                  <TextBlock Classes="label" Text="Last error" Margin="0,6,0,0" />
+                  <TextBlock Classes="error" Text="{Binding MqttLastError}" />
+                  <TextBlock Text="None." Opacity="0.6" IsVisible="{Binding MqttLastError, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                </StackPanel>
+              </Border>
+              <Border Classes="panel">
+                <StackPanel>
+                  <TextBlock Classes="h" Text="Advanced" Margin="0,0,0,6" />
+                  <Grid ColumnDefinitions="*,12,*">
+                    <StackPanel>
+                      <TextBlock Classes="label" Text="Base topic" />
+                      <TextBox Text="{Binding MqttBaseTopic}" PlaceholderText="sdsstudio" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Classes="label" Text="Discovery prefix" />
+                      <TextBox Text="{Binding MqttDiscoveryPrefix}" PlaceholderText="homeassistant" />
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock Classes="help" Text="{Binding TopicsExplanation}" />
+                  <TextBlock Classes="help" Text="Discovery prefix: where Home Assistant listens for new devices. Leave it as homeassistant unless you changed it in Home Assistant." Margin="0,0,0,4" />
+                  <ToggleButton IsChecked="{Binding MqttPublishDiscovery}" Margin="0,0,0,8"
+                                Content="{Binding MqttPublishDiscovery, Converter={x:Static conv:MqttDiscoveryButtonTextConverter.Instance}}"
+                                ToolTip.Tip="Home Assistant discovery: SDS Studio tells Home Assistant which sensors to create, so you don't write any YAML.">
+                    <ToggleButton.Styles>
+                      <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                      </Style>
+                      <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#D7E3F0" />
+                      </Style>
+                      <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                      </Style>
+                    </ToggleButton.Styles>
+                  </ToggleButton>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
 </UserControl>
