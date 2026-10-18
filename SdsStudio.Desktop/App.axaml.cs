@@ -26,10 +26,15 @@ public partial class App : Application
             // sdsstudio [card-path] [--live <SDS200 address>]
             var args = desktop.Args ?? System.Array.Empty<string>();
             var live = System.Array.IndexOf(args, "--live");
-            var card = args.Where((a, i) => !a.StartsWith("--") && (live < 0 || i != live + 1)).FirstOrDefault();
+            var tab = System.Array.IndexOf(args, "--tab"); // DEV-ONLY, see below
+            var card = args.Where((a, i) => !a.StartsWith("--") && (live < 0 || i != live + 1) && (tab < 0 || i != tab + 1)).FirstOrDefault();
             card ??= services.Settings.Load().LastCardPath is { Length: > 0 } last && Directory.Exists(last) ? last : null;
             if (card is not null) vm.Program.LoadCard(card);
             desktop.ShutdownRequested += async (_, _) => await services.DisposeAsync();
+            // DEV-ONLY (screenshots): --tab <header> opens that tab, e.g. --tab Activity.
+            if (tab >= 0 && tab + 1 < args.Length)
+                window.Tabs.SelectedItem = window.Tabs.Items.OfType<Avalonia.Controls.TabItem>()
+                    .FirstOrDefault(t => string.Equals(t.Header as string, args[tab + 1], System.StringComparison.OrdinalIgnoreCase));
             if (live >= 0 && live + 1 < args.Length)
             {
                 vm.Live.UseNetwork = true;
