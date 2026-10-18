@@ -9,6 +9,12 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>sds</AssemblyName>
+    <RootNamespace>SdsStudio.Cli</RootNamespace>
+    <Product>SDS Studio</Product>
+    <Company>KE4CON</Company>
+    <Authors>James Rospopo, KE4CON</Authors>
+    <Copyright>Copyright © 2026 James Rospopo, KE4CON</Copyright>
+    <!-- Version comes from the git tag in the Release workflow (-p:Version=1.2.3). -->
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

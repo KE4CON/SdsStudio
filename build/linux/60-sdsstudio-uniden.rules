@@ -1,0 +1,15 @@
+# SDS Studio — give the "dialout" group read/write access to Uniden scanners' USB serial port.
+# Installed to /lib/udev/rules.d/ by the sdsstudio .deb/.rpm (scripts/make-linux-packages.sh).
+#
+# 1965 is the USB vendor ID of Uniden Corporation (linux-usb.org usb.ids, the database lsusb uses).
+#
+# UNVERIFIED: Uniden does not publish the SDS100/SDS200 USB *product* IDs, and they are not listed
+# in usb.ids (only HomePatrol-1 0016, UBC125XLT 0018, BCD436HP 001a are). Rather than guess a
+# product ID, this rule matches ANY Uniden USB serial (tty) device. Once confirmed on Jim's radios
+# (`lsusb` → "1965:xxxx"), narrow it with ATTRS{idProduct}=="xxxx".
+#
+# The scanner must be in USB "Serial Port" mode (the SDS100 asks "Mass Storage / Serial Port" when
+# the cable is plugged in); in Mass Storage mode it is a disk, not a tty, and this rule does not apply.
+#
+# Users still need to be in the dialout group (the setup script adds them): sudo usermod -aG dialout "$USER"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1965", GROUP="dialout", MODE="0660", TAG+="uaccess"

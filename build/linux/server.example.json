@@ -1,0 +1,9 @@
+{
+  "port": 8536,
+  "bindAddress": "0.0.0.0",
+  "accessToken": "replace-with-a-long-random-token",
+  "scanners": [
+    { "name": "SDS100", "connection": "serial", "serialPort": "/dev/ttyACM0" },
+    { "name": "SDS200", "connection": "udp", "host": "192.168.1.60", "udpPort": 50536 }
+  ]
+}
