@@ -11,8 +11,20 @@ namespace SdsStudio.Desktop.ViewModels;
 /// <summary>Offline programming: open a card (or a copy), edit favorites lists, validate, save.</summary>
 public partial class ProgramViewModel : ViewModelBase
 {
-    private SdCard? _card;
-    private FavoritesList? _list;
+    private readonly AppServices _app;
+    // The card and list live in AppServices so other tabs (Map, Database, Import) share them.
+    private SdCard? _card { get => _app.Card; set => _app.Card = value; }
+    private FavoritesList? _list { get => _app.CurrentList; set => _app.CurrentList = value; }
+
+    public ProgramViewModel(AppServices app)
+    {
+        _app = app;
+        // Another tab edited the list in place (Map moved a site, Database added systems, Import...).
+        _app.ListEdited += sender => { if (sender != this) { IsDirty = true; RebuildTree(SelectedNode?.Node); } };
+    }
+
+    /// <summary>Design-time / test constructor.</summary>
+    public ProgramViewModel() : this(new AppServices(new Services.Settings.SettingsStore(Path.Combine(Path.GetTempPath(), "SdsStudioDesign")))) { }
 
     public ObservableCollection<FavoritesListEntry> Lists { get; } = new();
     public ObservableCollection<TreeNodeViewModel> Tree { get; } = new();
@@ -24,6 +36,7 @@ public partial class ProgramViewModel : ViewModelBase
     [ObservableProperty] public partial string CardPath { get; set; } = "";
     [ObservableProperty] public partial string Status { get; set; } = "Open your scanner's SD card (or a copy of it) to begin.";
     [ObservableProperty] public partial bool IsDirty { get; set; }
+    partial void OnIsDirtyChanged(bool value) => _app.IsDirty = value;
     [ObservableProperty] public partial bool HasCard { get; set; }
     [ObservableProperty] public partial FavoritesListEntry? SelectedList { get; set; }
     [ObservableProperty] public partial TreeNodeViewModel? SelectedNode { get; set; }
@@ -41,6 +54,7 @@ public partial class ProgramViewModel : ViewModelBase
         }
         _card = card;
         CardPath = card!.DataRoot;
+        _app.Settings.Update(st => st with { LastCardPath = path });
         HasCard = true;
         Lists.Clear();
         foreach (var e in card.LoadIndex().Entries) Lists.Add(e);
@@ -53,6 +67,7 @@ public partial class ProgramViewModel : ViewModelBase
     {
         Tree.Clear(); Channels.Clear(); Issues.Clear();
         _list = null;
+        _app.CurrentEntry = value;
         if (value is null || _card is null) return;
         try { _list = _card.LoadList(value); }
         catch (FileNotFoundException) { Status = $"{value.FileName} is listed in f_list.cfg but missing."; return; }
@@ -78,7 +93,7 @@ public partial class ProgramViewModel : ViewModelBase
         SelectedChannel = Channels.FirstOrDefault();
     }
 
-    private void MarkDirty() => IsDirty = true;
+    private void MarkDirty() { IsDirty = true; _app.NotifyListEdited(this); }
 
     [RelayCommand]
     private void NewList()
@@ -218,6 +233,7 @@ public partial class ProgramViewModel : ViewModelBase
     private void Changed(HpdNode? select)
     {
         IsDirty = true;
+        _app.NotifyListEdited(this);
         RebuildTree(select);
     }
 }

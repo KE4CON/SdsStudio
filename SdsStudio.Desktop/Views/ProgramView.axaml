@@ -1,0 +1,164 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+             xmlns:conv="using:SdsStudio.Desktop.Converters"
+             xmlns:fav="using:SdsStudio.Core.Favorites"
+             xmlns:val="using:SdsStudio.Core.Validation"
+             x:Class="SdsStudio.Desktop.Views.ProgramView"
+             x:DataType="vm:ProgramViewModel">
+
+      <DockPanel>
+
+        <!-- Toolbar -->
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+          <Button Content="Open SD card…" Click="OpenCard_Click" />
+          <Button Content="Validate" Command="{Binding ValidateCommand}" IsEnabled="{Binding HasCard}" />
+          <Button Content="Save to card" Command="{Binding SaveCommand}" IsEnabled="{Binding IsDirty}" Classes="accent" />
+          <Button Content="Import CSV…" Click="ImportCsv_Click" IsEnabled="{Binding HasCard}" />
+          <Button Content="Export CSV…" Click="ExportCsv_Click" IsEnabled="{Binding HasCard}" />
+          <TextBlock Text="{Binding CardPath}" Classes="label" Margin="12,0,0,6" />
+        </WrapPanel>
+
+        <!-- Status + validation -->
+        <StackPanel DockPanel.Dock="Bottom">
+          <ListBox ItemsSource="{Binding Issues}" MaxHeight="140" IsVisible="{Binding Issues.Count}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="val:ValidationIssue">
+                <TextBlock Text="{Binding}" FontFamily="monospace" FontSize="12" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Text="{Binding Status}" Margin="0,6,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="220,6,320,6,*">
+
+          <!-- Favorites lists -->
+          <DockPanel Grid.Column="0">
+            <TextBlock DockPanel.Dock="Top" Classes="h" Text="Favorites lists" />
+            <StackPanel DockPanel.Dock="Bottom">
+              <TextBox PlaceholderText="Name for new item" Text="{Binding NewName}" Margin="0,6,0,6" />
+              <Button Content="New list" Command="{Binding NewListCommand}" IsEnabled="{Binding HasCard}" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Lists}" SelectedItem="{Binding SelectedList}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="fav:FavoritesListEntry">
+                  <StackPanel>
+                    <TextBlock Text="{Binding UserName}" />
+                    <TextBlock Text="{Binding FileName}" FontSize="11" Opacity="0.6" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+
+          <GridSplitter Grid.Column="1" />
+
+          <!-- Systems tree -->
+          <DockPanel Grid.Column="2">
+            <TextBlock DockPanel.Dock="Top" Classes="h" Text="Systems and departments" />
+            <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+              <Button Content="+ Conventional" Command="{Binding AddConventionalSystemCommand}" />
+              <Button Content="+ Trunked" Command="{Binding AddTrunkSystemCommand}" />
+              <ComboBox ItemsSource="{Binding TrunkTypes}" SelectedItem="{Binding NewTrunkType}" Margin="0,0,6,6" />
+              <Button Content="+ Department" Command="{Binding AddDepartmentCommand}" />
+              <Button Content="+ Site" Command="{Binding AddSiteCommand}" />
+              <Button Content="Delete" Command="{Binding DeleteNodeCommand}" />
+            </WrapPanel>
+            <TreeView ItemsSource="{Binding Tree}" SelectedItem="{Binding SelectedNode}">
+              <TreeView.Styles>
+                <Style Selector="TreeViewItem">
+                  <Setter Property="IsExpanded" Value="True" />
+                </Style>
+              </TreeView.Styles>
+              <TreeView.ItemTemplate>
+                <TreeDataTemplate x:DataType="vm:TreeNodeViewModel" ItemsSource="{Binding Children}">
+                  <TextBlock Text="{Binding Label}" />
+                </TreeDataTemplate>
+              </TreeView.ItemTemplate>
+            </TreeView>
+          </DockPanel>
+
+          <GridSplitter Grid.Column="3" />
+
+          <!-- Channels + editor -->
+          <Grid Grid.Column="4" RowDefinitions="Auto,*,Auto,Auto">
+            <TextBlock Classes="h" Text="Channels / talkgroups" />
+            <ListBox Grid.Row="1" ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedChannel}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ChannelViewModel">
+                  <Grid ColumnDefinitions="110,*,140,Auto">
+                    <TextBlock Text="{Binding Identifier}" FontFamily="monospace" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" />
+                    <TextBlock Grid.Column="2" Text="{Binding ServiceType}" Opacity="0.6" />
+                    <TextBlock Grid.Column="3" Text="⊘" IsVisible="{Binding Avoid}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,6,0,0">
+              <TextBox PlaceholderText="Frequency (MHz) or TGID" Text="{Binding NewFrequencyOrTgid}" Width="190" Margin="0,0,6,6" />
+              <Button Content="+ Add" Command="{Binding AddChannelCommand}" />
+              <Button Content="Delete" Command="{Binding DeleteChannelCommand}" />
+            </StackPanel>
+
+            <Border Grid.Row="3" BorderThickness="1" BorderBrush="Gray" CornerRadius="4" Padding="10"
+                    IsVisible="{Binding SelectedChannel, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Grid DataContext="{Binding SelectedChannel}" x:DataType="vm:ChannelViewModel"
+                    ColumnDefinitions="100,*,100,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Classes="label" Text="Name" />
+                <TextBox Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Name}" Margin="0,0,0,6" MaxLength="64" />
+
+                <TextBlock Grid.Row="1" Classes="label" Text="Freq / TGID" />
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Identifier, UpdateSourceTrigger=LostFocus}" Margin="0,0,12,6" />
+                <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="Mode" />
+                <ComboBox Grid.Row="1" Grid.Column="3" SelectedItem="{Binding Modulation}" Margin="0,0,0,6"
+                          ItemsSource="{Binding ModeOptions}" HorizontalAlignment="Stretch" />
+
+                <TextBlock Grid.Row="2" Classes="label" Text="Tone / NAC" IsVisible="{Binding IsConventional}" />
+                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Tone, UpdateSourceTrigger=LostFocus}" PlaceholderText="e.g. 100.0, D023, NAC 293"
+                         IsVisible="{Binding IsConventional}" Margin="0,0,12,6" />
+                <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="Service" />
+                <ComboBox Grid.Row="2" Grid.Column="3" SelectedItem="{Binding ServiceType}" Margin="0,0,0,6"
+                          ItemsSource="{Binding ServiceTypeOptions}" HorizontalAlignment="Stretch" />
+
+                <TextBlock Grid.Row="3" Classes="label" Text="Delay" />
+                <ComboBox Grid.Row="3" Grid.Column="1" SelectedItem="{Binding Delay}"
+                          ItemsSource="{Binding DelayOptions}" Width="90" />
+                <StackPanel Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12">
+                  <ToggleButton IsChecked="{Binding Avoid}" Content="{Binding Avoid, Converter={x:Static conv:AvoidButtonTextConverter.Instance}}" VerticalAlignment="Center">
+                    <ToggleButton.Styles>
+                      <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                      </Style>
+                      <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#D7E3F0" />
+                      </Style>
+                      <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                      </Style>
+                    </ToggleButton.Styles>
+                  </ToggleButton>
+                  <ToggleButton IsChecked="{Binding Priority}" Content="{Binding Priority, Converter={x:Static conv:PriorityButtonTextConverter.Instance}}" VerticalAlignment="Center">
+                    <ToggleButton.Styles>
+                      <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                      </Style>
+                      <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#D7E3F0" />
+                      </Style>
+                      <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                      </Style>
+                    </ToggleButton.Styles>
+                  </ToggleButton>
+                  <TextBlock Classes="label" Text="Number tag" />
+                  <TextBox Text="{Binding NumberTag, UpdateSourceTrigger=LostFocus}" Width="60" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </Grid>
+        </Grid>
+      </DockPanel>
+</UserControl>

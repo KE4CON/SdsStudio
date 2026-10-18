@@ -42,6 +42,23 @@ public sealed class StationScanner
     /// <summary>This scanner's own sinks (its CSV file, when configured).</summary>
     internal IReadOnlyList<IHitSink> Sinks { get; }
 
+    /// <summary>
+    /// The live client while connected (null otherwise). For features beyond <see cref="StationCommand"/>
+    /// (waterfall, analyze, raw commands): ScannerClient serializes requests, so sharing it with the
+    /// polling loop is safe. Subscribe to its push events in <see cref="ClientConnected"/> — a new
+    /// client is created on every reconnect.
+    /// </summary>
+    public ScannerClient? Client => _client;
+
+    /// <summary>This scanner's hit logger (e.g. for <c>HitRecorder</c>, which needs hit start/end events).</summary>
+    public HitLogger HitLogger => _hitLogger;
+
+    /// <summary>Raised (on the polling thread) after each connect, once model/firmware are read.</summary>
+    public event Action<ScannerClient>? ClientConnected;
+
+    /// <summary>Raised (on the polling thread) after every successful GSI poll.</summary>
+    public event Action<ScannerInfo>? InfoPolled;
+
     private void Publish(Func<ScannerSnapshot, ScannerSnapshot> change)
     {
         lock (_stateLock)
@@ -91,6 +108,8 @@ public sealed class StationScanner
             catch (Exception ex) when (ex is not OperationCanceledException) { RecordError($"Identity: {ex.Message}"); }
             Publish(s => s with { Model = model.Length > 0 ? model : s.Model, Firmware = firmware.Length > 0 ? firmware : s.Firmware });
             _client = client;
+            try { ClientConnected?.Invoke(client); }
+            catch (Exception ex) { RecordError($"ClientConnected handler: {ex.Message}"); }
 
             var failures = 0;
             var interval = TimeSpan.FromMilliseconds(Math.Max(Config.PollIntervalMs, ScannerConfig.MinimumPollIntervalMs));
@@ -110,6 +129,8 @@ public sealed class StationScanner
                         ConnectedSince = s.ConnectedSince ?? DateTime.Now,
                     });
                     ObserveHit(info);
+                    try { InfoPolled?.Invoke(info); }
+                    catch (Exception ex) { RecordError($"InfoPolled handler: {ex.Message}"); }
                 }
                 catch (OperationCanceledException) when (stop.IsCancellationRequested) { break; }
                 catch (Exception ex)

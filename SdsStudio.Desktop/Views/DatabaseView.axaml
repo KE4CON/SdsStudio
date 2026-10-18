@@ -1,0 +1,7 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+             x:Class="SdsStudio.Desktop.Views.DatabaseView"
+             x:DataType="vm:DatabaseViewModel">
+  <TextBlock Text="Database browser (Phase 5) — coming soon." Margin="12" />
+</UserControl>

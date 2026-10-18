@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+             xmlns:proto="using:SdsStudio.Services"
+             x:Class="SdsStudio.Desktop.Views.LiveView"
+             x:DataType="vm:LiveViewModel">
+      <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+          <RadioButton Content="USB serial" IsChecked="{Binding !UseNetwork}" GroupName="conn" Margin="0,0,8,6" />
+          <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" Width="180" Margin="0,0,4,6" />
+          <Button Content="↻" Command="{Binding RefreshPortsCommand}" ToolTip.Tip="Refresh ports" />
+          <RadioButton Content="Network (SDS200)" IsChecked="{Binding UseNetwork}" GroupName="conn" Margin="12,0,8,6" />
+          <TextBox Text="{Binding Host}" Width="150" Margin="0,0,12,6" />
+          <TextBox Text="{Binding LogPath}" PlaceholderText="Hit log CSV (optional)" Width="200" Margin="0,0,12,6" />
+          <Button Content="Connect" Command="{Binding ConnectCommand}" Classes="accent" />
+          <Button Content="Disconnect" Command="{Binding DisconnectCommand}" IsEnabled="{Binding IsConnected}" />
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="0,6,0,0" />
+
+        <Grid ColumnDefinitions="420,12,*">
+          <StackPanel>
+            <Border CornerRadius="6" Padding="14" Background="#1E2A38">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Model}" Foreground="#9FB3C8" FontSize="11" />
+                <TextBlock Text="{Binding Mode}" Foreground="#9FB3C8" />
+                <TextBlock Text="{Binding SystemName}" Foreground="White" FontSize="16" />
+                <TextBlock Text="{Binding DepartmentName}" Foreground="#CFE0F0" />
+                <TextBlock Text="{Binding ChannelName}" Foreground="#FFD479" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding FrequencyText}" Foreground="White" FontFamily="monospace" />
+                <TextBlock Text="{Binding ServiceType}" Foreground="#9FB3C8" />
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+                  <ProgressBar Minimum="0" Maximum="4" Value="{Binding Signal}" Width="120" />
+                  <TextBlock Text="{Binding VolumeText}" Foreground="#9FB3C8" />
+                  <TextBlock Text="● RX" Foreground="#5BE37D" IsVisible="{Binding IsReceiving}" FontWeight="Bold" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding DisplayLines}" Margin="0,6,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Text="{Binding}" Foreground="#9FB3C8" FontFamily="monospace" FontSize="11" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Classes="h" Text="Control" />
+            <WrapPanel IsEnabled="{Binding IsConnected}">
+              <Button Content="Hold system" Command="{Binding HoldSystemCommand}" />
+              <Button Content="Hold department" Command="{Binding HoldDepartmentCommand}" />
+              <Button Content="Hold channel" Command="{Binding HoldChannelCommand}" />
+              <Button Content="Avoid channel (temp)" Command="{Binding AvoidChannelCommand}" />
+              <Button Content="Resume scan" Command="{Binding ScanCommand}" />
+            </WrapPanel>
+            <WrapPanel IsEnabled="{Binding IsConnected}">
+              <Button Content="◀ Knob" Command="{Binding KeyCommand}" CommandParameter="KnobLeft" />
+              <Button Content="Knob ▶" Command="{Binding KeyCommand}" CommandParameter="KnobRight" />
+              <Button Content="Knob push" Command="{Binding KeyCommand}" CommandParameter="KnobPush" />
+              <Button Content="Func" Command="{Binding KeyCommand}" CommandParameter="Func" />
+              <Button Content="Menu" Command="{Binding KeyCommand}" CommandParameter="Menu" />
+              <Button Content="Avoid key" Command="{Binding KeyCommand}" CommandParameter="Avoid" />
+              <Button Content="Replay" Command="{Binding KeyCommand}" CommandParameter="Replay" />
+            </WrapPanel>
+          </StackPanel>
+
+          <DockPanel Grid.Column="2">
+            <TextBlock DockPanel.Dock="Top" Classes="h" Text="Recent hits" />
+            <ListBox ItemsSource="{Binding Hits}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="proto:Hit">
+                  <Grid ColumnDefinitions="70,*,150,50">
+                    <TextBlock Text="{Binding Start, StringFormat='{}{0:HH:mm:ss}'}" FontFamily="monospace" />
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="{Binding Channel}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Department}" FontSize="11" Opacity="0.7" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding Frequency}" FontFamily="monospace" />
+                    <TextBlock Grid.Column="3" Text="{Binding Duration.TotalSeconds, StringFormat='{}{0:0}s'}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Grid>
+      </DockPanel>
+</UserControl>

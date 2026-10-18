@@ -38,6 +38,8 @@ public partial class LiveViewModel : ViewModelBase
     [ObservableProperty] public partial string VolumeText { get; set; } = "";
     [ObservableProperty] public partial bool IsReceiving { get; set; }
 
+    private readonly AppServices? _app;
+    public LiveViewModel(AppServices app) : this() => _app = app;
     public LiveViewModel() => RefreshPorts();
 
     [RelayCommand]

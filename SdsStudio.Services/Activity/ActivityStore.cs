@@ -257,6 +257,30 @@ public sealed class ActivityStore : IHitSink, IDisposable
     public Task SetRecordingPathAsync(long id, string? path, CancellationToken ct = default) =>
         ExecAsync("UPDATE hits SET recording_path = $v WHERE id = $id", ct, ("$v", path), ("$id", id));
 
+    /// <summary>
+    /// Attaches a recording to the stored row for <paramref name="hit"/> (matched on scanner id, start
+    /// time and channel — the newest match wins). The recorder only knows the Hit, not the row id,
+    /// because it saves its WAV after the hit was already inserted. Returns the row id, or null if no
+    /// row matched (e.g. the store was swapped while recording).
+    /// </summary>
+    public async Task<long?> AttachRecordingAsync(Hit hit, string path, CancellationToken ct = default)
+    {
+        await using var conn = await OpenAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            "SELECT id FROM hits WHERE scanner_id = $sid AND start_time = $start AND channel = $ch ORDER BY id DESC LIMIT 1";
+        cmd.Parameters.AddWithValue("$sid", hit.ScannerId);
+        cmd.Parameters.AddWithValue("$start", Fmt(hit.Start));
+        cmd.Parameters.AddWithValue("$ch", hit.Channel);
+        if (await cmd.ExecuteScalarAsync(ct) is not long id) return null;
+        await SetRecordingPathAsync(id, path, ct);
+        return id;
+    }
+
+    /// <summary>Attaches a transcript to whichever stored hit owns <paramref name="recordingPath"/>.</summary>
+    public Task AttachTranscriptByRecordingAsync(string recordingPath, string text, CancellationToken ct = default) =>
+        ExecAsync("UPDATE hits SET transcript = $v WHERE recording_path = $p", ct, ("$v", text), ("$p", recordingPath));
+
     /// <summary>Attaches a transcript to a stored hit (Phase 12).</summary>
     public Task SetTranscriptAsync(long id, string? text, CancellationToken ct = default) =>
         ExecAsync("UPDATE hits SET transcript = $v WHERE id = $id", ct, ("$v", text), ("$id", id));
