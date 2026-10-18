@@ -213,7 +213,7 @@
    "h1": "QuickKeyPlanner: The 0–99 Grid"
   },
   {
-   "p": "**What it does.** `QuickKeyPlanner` builds a `QuickKeyPlan` for one of three spaces — `ForFavoritesLists` (keys in `f_list.cfg`), `ForSystems` (systems in one list) and `ForDepartments` (departments and sites in one system). The plan has exactly 100 slots, each with its users and the scanner's on/off status for that key, plus the conflicts, the items with no key, the items with an invalid value, and `NextFreeKey`."
+   "p": "**What it does.** `QuickKeyPlanner` builds a `QuickKeyPlan` for one of three spaces — `ForFavoritesLists` (keys in `f_list.cfg`, on/off status from `profile.cfg`, which `ProgramViewModel` loads with the card and hands the planner through `IQuickKeyHost.Profile`), `ForSystems` (systems in one list) and `ForDepartments` (departments and sites in one system). The plan has exactly 100 slots, each with its users and the scanner's on/off status for that key, plus the conflicts, the items with no key, the items with an invalid value, and `NextFreeKey`."
   },
   {
    "p": "**Why it was built this way.** The three spaces are the File Specification's, and they match the remote-command spec's FQK, SQK and DQK commands, so a plan shows exactly what the scanner will do. A clash is shown, not forbidden: `Assign` writes the key even if it is taken, because a user moving items around must pass through a clash on the way to fixing it."
@@ -325,7 +325,7 @@
    "callout": {
     "kind": "note",
     "label": "Watch for",
-    "text": "The XML comment on `ProgramShortcut` still says \"the view turns each into a KeyBinding\"; the view actually looks shortcuts up with `FindShortcut` in the handler above. Opening a card again, or closing the app, discards every session's unsaved edits without a prompt — `AppServices.IsDirty` is maintained but nothing asks before throwing work away."
+    "text": "Shortcuts are looked up with `FindShortcut` in the view's KeyDown handler, never turned into KeyBindings (the `ProgramShortcut` comment says so). Opening a card again, or closing the app, drops every session — so both first go through the unsaved-changes prompt (Chapter 13), which names the dirty sessions and saves through the same `SaveCore` as **Save to card**."
    }
   },
   {

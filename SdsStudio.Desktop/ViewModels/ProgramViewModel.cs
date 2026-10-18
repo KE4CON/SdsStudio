@@ -31,6 +31,8 @@ public partial class ProgramViewModel : ViewModelBase
     /// <summary>f_list.cfg as loaded from the card; favorites-list quick keys are edited here.</summary>
     private FavoritesIndex? _index;
     private bool _indexDirty;
+    /// <summary>profile.cfg as loaded with the card (read only here: the planner shows which favorites-list keys are switched off).</summary>
+    private Core.Settings.ProfileConfig? _profile;
     /// <summary>Lists opened this session, by file name, each with its unsaved edits and undo history.</summary>
     private readonly Dictionary<string, ListSession> _sessions = new(StringComparer.OrdinalIgnoreCase);
     private ListSession? _session;
@@ -87,6 +89,14 @@ public partial class ProgramViewModel : ViewModelBase
         _session = null;
         _index = card.LoadIndex();
         _indexDirty = false;
+        var profileNote = "";
+        try { _profile = card.LoadProfile(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _profile = null; // only the planner's faded (switched-off) list keys depend on it
+            profileNote = $" (Couldn't read profile.cfg, so the Quick Keys planner can't show which favorites-list keys are switched off: {ex.Message})";
+            System.Diagnostics.Trace.WriteLine("Program tab:" + profileNote);
+        }
         _reloadingLists = true;
         try
         {
@@ -97,7 +107,7 @@ public partial class ProgramViewModel : ViewModelBase
         finally { _reloadingLists = false; }
         OpenSession(SelectedList);
         var info = card.ReadScannerInfo();
-        Status = $"{(info is { } i ? $"{i.Model} (firmware {i.Firmware}) — " : "")}{Lists.Count} favorites lists.";
+        Status = $"{(info is { } i ? $"{i.Model} (firmware {i.Firmware}) — " : "")}{Lists.Count} favorites lists.{profileNote}";
     }
 
     partial void OnSelectedListChanged(FavoritesListEntry? value)
@@ -328,9 +338,16 @@ public partial class ProgramViewModel : ViewModelBase
     /// changed). Validation errors in any list being saved block the whole save.
     /// </summary>
     [RelayCommand]
-    private void Save()
+    private void Save() => SaveCore();
+
+    /// <summary>
+    /// The one save path (Save to card and the unsaved-changes prompt both use it). Returns true
+    /// when nothing is left unsaved afterwards; false when validation errors blocked the save or
+    /// the card could not be written (<see cref="Status"/> says which).
+    /// </summary>
+    private bool SaveCore()
     {
-        if (_card is null) return;
+        if (_card is null) return true;
         Validate();
         foreach (var s in _sessions.Values) s.Recheck();
         var currentBlocks = _session is { Dirty: true } && Issues.Any(i => i.Severity == Severity.Error);
@@ -343,25 +360,36 @@ public partial class ProgramViewModel : ViewModelBase
             foreach (var i in others) Issues.Add(i);
             Status = "Not saved — fix the errors listed below first."
                      + (others.Count > 0 ? " Lines starting with [list name] are in other favorites lists you changed; open that list to fix them." : "");
-            return;
+            return false;
         }
         var saved = new List<string>();
-        foreach (var s in _sessions.Values.Where(s => s.Dirty))
+        try
         {
-            _card.SaveList(s.Entry, s.List);
-            s.MarkSaved();
-            saved.Add(s.Entry.FileName);
+            foreach (var s in _sessions.Values.Where(s => s.Dirty))
+            {
+                _card.SaveList(s.Entry, s.List);
+                s.MarkSaved();
+                saved.Add(s.Entry.FileName);
+            }
+            if (_indexDirty && _index is not null)
+            {
+                _card.SaveIndex(_index);
+                _indexDirty = false;
+                saved.Add("f_list.cfg");
+            }
         }
-        if (_indexDirty && _index is not null)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _card.SaveIndex(_index);
-            _indexDirty = false;
-            saved.Add("f_list.cfg");
+            RefreshDirty();
+            Status = $"Not saved — couldn't write to the card: {ex.Message}"
+                     + (saved.Count > 0 ? $" ({string.Join(", ", saved)} did save.)" : "");
+            return false;
         }
         RefreshDirty();
         Status = saved.Count == 0
             ? "Nothing to save — no changes."
             : $"Saved {string.Join(", ", saved)}. Backup of the previous lists: {_card.LastBackupPath}";
+        return !IsDirty;
     }
 
     public void ExportCsv(string path)

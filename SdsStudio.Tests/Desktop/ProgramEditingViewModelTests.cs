@@ -24,10 +24,14 @@ public sealed class ProgramEditingViewModelTests : IAsyncDisposable
     private string ListPath(string file) => Path.Combine(Favorites, file);
     private static string SampleText => EditingCloneClipboardTests.SampleText();
 
-    /// <summary>Copies the fixture card; with <paramref name="twoLists"/> a second list "Second" (f_000002.hpd, also quick key 1) is added.</summary>
-    private ProgramViewModel Open(bool twoLists = false)
+    /// <summary>
+    /// Copies the fixture card; with <paramref name="twoLists"/> a second list "Second" (f_000002.hpd, also quick key 1) is added;
+    /// with <paramref name="withProfile"/> the fixture profile.cfg goes in too ([QuickKeys]: key 0 On, keys 1-99 Off).
+    /// </summary>
+    private ProgramViewModel Open(bool twoLists = false, bool withProfile = false)
     {
         Directory.CreateDirectory(Favorites);
+        if (withProfile) File.Copy(HpdFileTests.Fixture("profile.cfg"), Path.Combine(_root, "card", SdCard.DataFolderName, "profile.cfg"));
         var flist = File.ReadAllText(HpdFileTests.Fixture("f_list.cfg"), HpdFile.FileEncoding);
         if (twoLists)
         {
@@ -276,6 +280,23 @@ public sealed class ProgramEditingViewModelTests : IAsyncDisposable
         Assert.True(vm.IsDirty);
     }
 
+    [Fact]
+    public async Task Import_that_adds_nothing_keeps_the_undo_history()
+    {
+        var vm = Open();
+        SelectTree(vm, "Fire");
+        vm.SelectedChannel!.Name = "X";
+        Assert.True(vm.CanUndo);
+        var notChirp = Path.Combine(_root, "not_chirp.csv");
+        File.WriteAllText(notChirp, "Name,Phone\r\nJim,555-0100\r\n");
+
+        await new ImportChirpViewModel(_t.App) { FilePath = notChirp }.ImportAsync(CancellationToken.None);
+
+        Assert.True(vm.CanUndo);
+        Assert.DoesNotContain(_editedBy, s => s is ImportChirpViewModel);
+        Assert.DoesNotContain("history was cleared", vm.Status);
+    }
+
     // ------------------------------------------------------------------ cut / copy / paste
 
     [Fact]
@@ -519,6 +540,167 @@ public sealed class ProgramEditingViewModelTests : IAsyncDisposable
         var saved = FavoritesIndex.Load(ListPath("f_list.cfg"));
         Assert.Equal(new[] { "1", "0" }, saved.Entries.Select(e => e.QuickKey));
         Assert.Equal(116, saved.Entries[1].Record.Fields.Count); // only the quick-key column changed
+    }
+
+    [Fact]
+    public void Favorites_list_scope_fades_keys_switched_off_in_profile_cfg()
+    {
+        // Regression: the planner never passed profile.cfg, so no favorites-list key ever showed as off.
+        var vm = Open(twoLists: true, withProfile: true);
+        var qk = vm.QuickKeys;
+        qk.SelectedScope = qk.Scopes.Single(s => s.Scope == QuickKeyScope.FavoritesList);
+        Assert.True(qk.Cells[1].IsUsed);
+        Assert.True(qk.Cells[1].IsSwitchedOff);          // F-Qkey_01 is Off in profile.cfg
+        Assert.Contains("Scanner status: Off.", qk.Cells[1].Tip);
+        Assert.False(qk.Cells[0].IsSwitchedOff);         // F-Qkey_00 is On
+        Assert.Contains("Scanner status: On.", qk.Cells[0].Tip);
+
+        // The system scope still reads its status from the list's own f_list.cfg S-Qkey columns (all On here).
+        qk.SelectedScope = qk.Scopes.Single(s => s.Scope == QuickKeyScope.System);
+        Assert.All(qk.Cells, c => Assert.False(c.IsSwitchedOff));
+    }
+
+    [Fact]
+    public void Favorites_list_scope_without_profile_cfg_shows_no_status()
+    {
+        var vm = Open();
+        var qk = vm.QuickKeys;
+        qk.SelectedScope = qk.Scopes.Single(s => s.Scope == QuickKeyScope.FavoritesList);
+        Assert.All(qk.Cells, c => Assert.False(c.IsSwitchedOff));
+        Assert.DoesNotContain("Scanner status", qk.Cells[1].Tip);
+    }
+
+    // ------------------------------------------------------------------ unsaved-changes prompt
+
+    private static Func<PendingChangesSummary, Task<PendingChangesChoice>> Answer(PendingChangesChoice choice, List<PendingChangesSummary> asked) =>
+        p => { asked.Add(p); return Task.FromResult(choice); };
+
+    [Fact]
+    public async Task No_unsaved_changes_means_no_prompt()
+    {
+        var vm = Open();
+        Assert.False(vm.PendingChanges().HasChanges);
+        var asked = new List<PendingChangesSummary>();
+        Assert.Equal(PendingChangesOutcome.Continue, await vm.ResolvePendingChangesAsync(Answer(PendingChangesChoice.Cancel, asked)));
+        Assert.Empty(asked);
+    }
+
+    [Fact]
+    public void Pending_changes_name_every_changed_list_and_f_list()
+    {
+        var vm = Open(twoLists: true);
+        SelectTree(vm, "Fire");
+        vm.SelectedChannel!.Name = "Edited in My Local";
+        vm.SelectedList = vm.Lists.Single(e => e.UserName == "Second");
+        SelectTree(vm, "Fire");
+        vm.SelectedChannel!.Name = "Edited in Second";
+
+        var pending = vm.PendingChanges();
+        Assert.Equal(new[] { "My Local", "Second" }, pending.ListNames);
+        Assert.False(pending.QuickKeysChanged);
+        Assert.Equal("You have unsaved changes in 2 favorites lists: My Local, Second. Save them to the card before continuing?", pending.Message);
+
+        var qk = vm.QuickKeys;
+        qk.SelectedScope = qk.Scopes.Single(s => s.Scope == QuickKeyScope.FavoritesList);
+        qk.SelectedItem = qk.Items.Single(i => i.Name == "Second");
+        qk.AssignNextFreeCommand.Execute(null);
+        Assert.Equal("You have unsaved changes in 2 favorites lists: My Local, Second, and in the favorites-list quick keys (f_list.cfg). Save them to the card before continuing?",
+            vm.PendingChanges().Message);
+    }
+
+    [Fact]
+    public void Pending_changes_include_edits_made_by_another_tab()
+    {
+        var vm = Open(twoLists: true);
+        Current(vm, _t).AddConventionalSystem("Added by Map");   // the Map tab edits the open list in place
+        _t.App.NotifyListEdited(new object());
+        Assert.Equal("You have unsaved changes in 1 favorites list: My Local. Save them to the card before continuing?", vm.PendingChanges().Message);
+    }
+
+    [Fact]
+    public void Pending_changes_for_f_list_quick_keys_alone()
+    {
+        var vm = Open(twoLists: true);
+        var qk = vm.QuickKeys;
+        qk.SelectedScope = qk.Scopes.Single(s => s.Scope == QuickKeyScope.FavoritesList);
+        qk.SelectedItem = qk.Items.Single(i => i.Name == "Second");
+        qk.AssignNextFreeCommand.Execute(null);
+        var pending = vm.PendingChanges();
+        Assert.Empty(pending.ListNames);
+        Assert.True(pending.QuickKeysChanged);
+        Assert.Equal("You have unsaved changes to the favorites-list quick keys (f_list.cfg). Save them to the card before continuing?", pending.Message);
+    }
+
+    [Fact]
+    public async Task Dont_save_continues_without_writing_and_cancel_keeps_the_changes()
+    {
+        var vm = Open();
+        var before = File.ReadAllText(ListPath("f_000001.hpd"));
+        SelectTree(vm, "Fire");
+        vm.SelectedChannel!.Name = "X";
+
+        var asked = new List<PendingChangesSummary>();
+        Assert.Equal(PendingChangesOutcome.Cancelled, await vm.ResolvePendingChangesAsync(Answer(PendingChangesChoice.Cancel, asked)));
+        Assert.Equal(new[] { "My Local" }, Assert.Single(asked).ListNames);
+        Assert.True(vm.IsDirty);
+        Assert.True(vm.CanUndo);                         // nothing touched
+        Assert.Equal("Cancelled — your unsaved changes are still here.", vm.Status);
+
+        Assert.Equal(PendingChangesOutcome.Continue, await vm.ResolvePendingChangesAsync(Answer(PendingChangesChoice.DontSave, asked)));
+        Assert.Equal(2, asked.Count);
+        Assert.Equal(before, File.ReadAllText(ListPath("f_000001.hpd")));  // card untouched
+
+        vm.LoadCard(Path.Combine(_root, "card"));        // what "Open SD card" does after Don't save
+        Assert.False(vm.IsDirty);
+        Assert.Equal("Fire Dispatch", Current(vm, _t).AllChannels().First().Channel.Name);
+    }
+
+    [Fact]
+    public async Task Save_goes_through_the_normal_save_path()
+    {
+        var vm = Open(twoLists: true);
+        SelectTree(vm, "Fire");
+        vm.SelectedChannel!.Name = "Saved by prompt";
+        var asked = new List<PendingChangesSummary>();
+
+        Assert.Equal(PendingChangesOutcome.Continue, await vm.ResolvePendingChangesAsync(Answer(PendingChangesChoice.Save, asked)));
+        Assert.Single(asked);
+        Assert.False(vm.IsDirty);
+        Assert.False(_t.App.IsDirty);
+        Assert.StartsWith("Saved f_000001.hpd.", vm.Status);
+        Assert.Contains("Saved by prompt", File.ReadAllText(ListPath("f_000001.hpd"), HpdFile.FileEncoding));
+        Assert.NotEmpty(Directory.GetDirectories(Path.Combine(_root, "card", SdCard.BackupFolderName))); // backed up first, as Save to card does
+        Assert.False(vm.PendingChanges().HasChanges);
+    }
+
+    [Fact]
+    public async Task Save_blocked_by_validation_errors_stays_put()
+    {
+        var vm = Open();
+        var before = File.ReadAllText(ListPath("f_000001.hpd"));
+        SelectTree(vm, "Fire");
+        vm.SelectedChannel!.Delay = "7"; // not a spec value: a validation error
+
+        Assert.False(await vm.SaveAllAsync());
+        Assert.Equal(PendingChangesOutcome.SaveBlocked,
+            await vm.ResolvePendingChangesAsync(Answer(PendingChangesChoice.Save, new List<PendingChangesSummary>())));
+        Assert.StartsWith("Not saved — fix the errors listed below first.", vm.Status);
+        Assert.True(vm.IsDirty);
+        Assert.Equal(before, File.ReadAllText(ListPath("f_000001.hpd")));
+    }
+
+    [Fact]
+    public async Task Save_that_cannot_write_the_card_is_reported_not_thrown()
+    {
+        var vm = Open();
+        SelectTree(vm, "Fire");
+        vm.SelectedChannel!.Name = "X";
+        Directory.Delete(Favorites, recursive: true);   // the card was pulled out
+        File.WriteAllText(Favorites, "");               // ...and something odd sits where the folder was
+
+        Assert.False(await vm.SaveAllAsync());
+        Assert.StartsWith("Not saved — couldn't write to the card:", vm.Status);
+        Assert.True(vm.IsDirty);
     }
 
     // ------------------------------------------------------------------ sort + number tags

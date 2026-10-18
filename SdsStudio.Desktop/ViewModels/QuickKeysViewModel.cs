@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SdsStudio.Core.Editing;
 using SdsStudio.Core.Favorites;
+using SdsStudio.Core.Settings;
 
 namespace SdsStudio.Desktop.ViewModels;
 
@@ -14,6 +15,12 @@ internal interface IQuickKeyHost
     FavoritesListEntry? Entry { get; }
     /// <summary>f_list.cfg (favorites-list quick keys).</summary>
     FavoritesIndex? Index { get; }
+    /// <summary>
+    /// The card's profile.cfg, read only for the favorites-list keys' on/off status
+    /// ([QuickKeys] F-Qkey_00..99). f_list.cfg's own S-Qkey columns are the SYSTEM keys' status
+    /// (see <see cref="QuickKeyPlanner"/>). Null when the card has no profile.cfg.
+    /// </summary>
+    ProfileConfig? Profile { get; }
     SystemNode? SelectedSystem { get; }
     IReadOnlyList<HpdNode> SelectedTreeNodes { get; }
     /// <summary>Runs a change to the open list as one undoable step.</summary>
@@ -200,7 +207,7 @@ public partial class QuickKeysViewModel : ObservableObject
         switch (SelectedScope.Scope)
         {
             case QuickKeyScope.FavoritesList:
-                if (_host.Index is { } index) return QuickKeyPlanner.ForFavoritesLists(index);
+                if (_host.Index is { } index) return QuickKeyPlanner.ForFavoritesLists(index, _host.Profile);
                 empty = "Open an SD card to plan favorites-list quick keys.";
                 return null;
             case QuickKeyScope.System:

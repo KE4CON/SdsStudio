@@ -14,11 +14,12 @@
     "Validate: checking before you save",
     "Save to card, and the automatic backup",
     "Putting a backup back",
+    "Unsaved changes: Save, Don't save or Cancel",
     "Spreadsheets: Import CSV… and Export CSV…",
     "Troubleshooting"
   ],
   "blocks": [
-    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "On the **Program** tab click **Open SD card…** and pick the scanner's card or its `BCDx36HP` folder. Pick a list on the left, a department in the middle, and a channel on the right; edit it in the box at the bottom right. Click **Validate** to check for mistakes, then **Save to card**. The first save backs up your old lists into `SdsStudio_backups` on the card. You can switch between lists freely — unsaved changes are kept, and **Save to card** saves every list you changed. Chapter 4 covers the editing tools: multi-select, Bulk Edit, cut, copy and paste, undo and the quick-key planner."}},
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "On the **Program** tab click **Open SD card…** and pick the scanner's card or its `BCDx36HP` folder. Pick a list on the left, a department in the middle, and a channel on the right; edit it in the box at the bottom right. Click **Validate** to check for mistakes, then **Save to card**. The first save backs up your old lists into `SdsStudio_backups` on the card. You can switch between lists freely — unsaved changes are kept, and **Save to card** saves every list you changed. If you open another card or close SDS Studio while changes are still unsaved, it asks first: **Save**, **Don't save** or **Cancel**. Chapter 4 covers the editing tools: multi-select, Bulk Edit, cut, copy and paste, undo and the quick-key planner."}},
 
     {"h1": "Before You Start: the Backup Habit"},
     {"p": "Think of the SD card as the only copy of your scanner's brain. SDS Studio protects it in three ways, but the first one is up to you."},
@@ -36,6 +37,7 @@
       "A folder window opens, titled **Select the scanner's SD card (or its BCDx36HP folder)**.",
       "Click the card once so it is highlighted. On Windows click **This PC** and then the scanner's drive (for example **E:**); on a Mac click the card under **Locations**; on Linux click it in the sidebar. To open your backup copy instead, go to that folder.",
       "Click the button that confirms the folder (**Select Folder** on Windows, **Open** on a Mac). You may choose either the top of the card or the `BCDx36HP` folder inside it.",
+      "If a card is already open and any favorites list has unsaved changes, a small **Unsaved changes** window asks what to do with them first — see **If You Have Unsaved Changes** later in this chapter. Click **Save** to keep them, **Don't save** to drop them, or **Cancel** to stay where you are without opening anything.",
       "The folder's path appears next to the buttons, and the status line names the scanner and counts the lists, for example **SDS100 (firmware 1.23.06) — 4 favorites lists.** The first list opens by itself."
     ]},
     {"p": "SDS Studio remembers the card. Next time you start it with the same card connected, it opens it again automatically."},
@@ -59,7 +61,7 @@
       "To open a list, click its name in the **Favorites lists** column. Its systems appear in the middle and the status line counts them, for example **My Local: 2 systems, 3 channels, 2 talkgroups.**",
       "To make a new list, type a name in the **Name for new item** box under the column (for example `Fox River Trip`) and click **New list**. If you leave the box empty it is called **New List 2** (or the next number)."
     ]},
-    {"callout": {"kind": "note", "label": "Switching lists keeps your changes.", "text": "Click from list to list as often as you like: each list you opened keeps its unsaved changes, its Undo history and what you had selected until you click **Save to card**, which saves them all. The status line reminds you with **(Unsaved changes from earlier in this session are kept.)** Only **Open SD card…** again, or closing SDS Studio, throws unsaved changes away — without asking."}},
+    {"callout": {"kind": "note", "label": "Switching lists keeps your changes.", "text": "Click from list to list as often as you like: each list you opened keeps its unsaved changes, its Undo history and what you had selected until you click **Save to card**, which saves them all. The status line reminds you with **(Unsaved changes from earlier in this session are kept.)** Only **Open SD card…** again, or closing SDS Studio, starts fresh from the card — and both ask first when anything is unsaved (see **If You Have Unsaved Changes** below)."}},
     {"callout": {"kind": "important", "label": "New list writes straight away.", "text": "**New list** creates the empty list file and adds it to the card's list index (`f_list.cfg`) immediately — you do not need to click **Save to card** for the new list to exist. Do this only on a card (or copy) you have backed up."}},
 
     {"h1": "Systems, Departments and Sites"},
@@ -115,9 +117,9 @@
         ["**Tone / NAC**", "Conventional channels only. A tone or code the scanner must hear before it plays the channel.", "A CTCSS tone such as `100.0`, a DCS code such as `D023`, or a P25 NAC such as `NAC 293`. Leave empty for none. It is shown in the card's own form afterwards, such as **Tone=C100.0**."],
         ["**Service**", "The category of the channel (Law Dispatch, Fire Dispatch, Ham, …). The scanner can mute whole categories.", "Pick from the list."],
         ["**Delay**", "Seconds the scanner waits after a transmission ends before moving on.", "**30, 10, 5, 4, 3, 2, 1, 0**, or **-5** and **-10**, which listen that many seconds and then move on even if the talking continues."],
+        ["**Number tag**", "A number (0–999) you can type on the scanner to jump straight to this channel.", "A number, or **Off** (or empty) for none. Its box is beside **Delay**. Takes effect when you leave the box. **Number tags ▾** can number a whole system at once (Chapter 4)."],
         ["**Avoid: ON/OFF**", "ON makes the scanner skip this channel.", "Click to switch."],
-        ["**Priority: ON/OFF**", "ON makes it a priority channel the scanner checks often.", "Click to switch."],
-        ["**Number tag**", "A number (0–999) you can type on the scanner to jump straight to this channel.", "A number, or **Off** (or empty) for none. Takes effect when you leave the box. **Number tags ▾** can number a whole system at once (Chapter 4)."]
+        ["**Priority: ON/OFF**", "ON makes it a priority channel the scanner checks often.", "Click to switch."]
       ]
     }},
 
@@ -151,6 +153,16 @@
       "Eject the card and unplug. Your old lists are back."
     ]},
 
+    {"h1": "If You Have Unsaved Changes: Save, Don't Save or Cancel"},
+    {"p": "Opening a card — a different one, or the same one again — and closing SDS Studio both start fresh from what is on the card. So whenever a favorites list still has changes you have not saved, SDS Studio stops and asks first. A small window titled **Unsaved changes** opens with the heading **Save your changes?** and names every list involved, in the order they appear on the left, for example:"},
+    {"callout": {"kind": "note", "label": "What the window says", "text": "**You have unsaved changes in 2 favorites lists: My Local, Weekend Trip. Save them to the card before continuing?** If you changed only favorites-list quick keys (Chapter 4), it says **You have unsaved changes to the favorites-list quick keys (f_list.cfg).** instead."}},
+    {"table": {"headers": ["Button", "What happens"], "widths": [1.9, 4.6], "rows": [["**Save** (blue; pressing **Enter** picks it)", "Saves every changed list exactly as **Save to card** does — checks for errors first, makes the backup, writes the files and deletes `app_data.cfg` — and then carries on: the other card opens, or SDS Studio closes."], ["**Don't save**", "Carries on without saving. The unsaved changes are thrown away and the card keeps what was last saved. This cannot be undone."], ["**Cancel** (or **Esc**, or closing the small window)", "Nothing else happens: no card is opened, or SDS Studio stays open, and every change is still there, unsaved. The status line says **Cancelled — your unsaved changes are still here.**"]]}},
+    {"p": "With **Open SD card…** the question comes after you pick the folder, so closing the folder window without picking anything never asks. When nothing is unsaved, the window does not appear at all."},
+    {"h2": "When Save Is Blocked"},
+    {"p": "**Save** in this window follows the same rules as **Save to card**, so an error in any changed list stops it (and so does a card that cannot be written to, for example one that was unplugged). A second window titled **Not saved** then explains, for example **Your changes were not saved, so SDS Studio did not close. Nothing was lost — your changes are still there.** (or **…did not open the other card.**), followed by the reason, such as **Not saved — fix the errors listed below first.**"},
+    {"steps": ["Click **OK**. SDS Studio stays open on the **Program** tab, with the problems listed above the status line.", "Fix each **Error** line. A line starting with a list name in brackets, such as **[Weekend Trip]**, is in that list: click the list to fix it.", "Click **Save to card**, then open the other card or close SDS Studio again. This time nothing is unsaved, so nobody asks.", "If you really want to drop the changes instead, close again and choose **Don't save**."]},
+    {"callout": {"kind": "important", "label": "What the question covers.", "text": "It covers the favorites lists and `f_list.cfg`, including changes made on the **Map** and **Database** tabs, by imports, and by naming units on **Activity** — those all edit the list that is open on the Program tab. Changes on the **Scanner Settings** tab are separate and are **not** covered: save them on that tab with its own **Save to card** before you close SDS Studio or open another card."}},
+
     {"h1": "Spreadsheets: Import CSV… and Export CSV…"},
     {"p": "A **CSV** (comma-separated values) file is a simple spreadsheet that Excel, Numbers, LibreOffice and Google Sheets can open. **Export CSV…** saves every channel and talkgroup of the open list to one; **Import CSV…** adds rows from one."},
     {"table": {
@@ -179,7 +191,10 @@
       "**… is listed in f_list.cfg but missing.** — The card's index names a list file that is not there. Do not save. Compare with your backup copy and restore if needed.",
       "**Save to card stays faded.** — Nothing has changed yet, or no card is open.",
       "**Not saved — fix the errors listed below first.** — Fix each **Error** line and save again. Warnings can stay. A line starting with a list name in brackets, such as **[Weekend Trip]**, is in that list: click the list to fix it.",
-      "**My changes disappeared.** — You clicked **Open SD card…** again, or closed SDS Studio, before saving; both throw changes away without asking. (Switching lists does not.) Make them again and save. If you only just made the mistake, try **Undo** first.",
+      "**My changes disappeared.** — **Don't save** was chosen in the **Unsaved changes** window when a card was opened or SDS Studio was closed. That cannot be undone: make the changes again and save. (Switching lists never loses changes. If you only just made a mistake inside a list, try **Undo**.)",
+      "**A window asks “Save your changes?” although I did not edit anything.** — Another tab changed the open list: the **Map** tab moved a site, the **Database** tab added systems, an import added channels, or **Activity** named a unit. Click **Save** to keep that change or **Don't save** to drop it.",
+      "**Not saved … so SDS Studio did not close (or did not open the other card).** — An error in a changed list, or a card that could not be written, blocked the save. Click **OK**, fix the **Error** lines on the Program tab, click **Save to card**, and try again — or choose **Don't save** if you want to drop the changes.",
+      "**I changed Scanner Settings and they were not saved when I closed.** — The unsaved-changes question covers favorites lists only. Save Scanner Settings on their own tab before closing.",
       "**I typed a frequency and it went back to the old value.** — SDS Studio could not read it. Type digits and one dot, such as `460.0250`.",
       "**Select a system first. / Select a trunked system first. / Select a department (or site) first.** — Click the right kind of line in the middle column before the button.",
       "**Enter a frequency in MHz, e.g. 154.4150 / Enter a TGID.** — The **Frequency (MHz) or TGID** box is empty or unreadable.",

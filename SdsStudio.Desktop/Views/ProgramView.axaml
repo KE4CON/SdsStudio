@@ -49,8 +49,8 @@
     <!-- Quick-key grid cells -->
     <Style Selector="Button.qk">
       <Setter Property="Margin" Value="1" />
-      <Setter Property="Padding" Value="5,2" />
-      <Setter Property="Height" Value="35" />
+      <Setter Property="Padding" Value="5,1" />
+      <Setter Property="Height" Value="29" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Left" />
       <Setter Property="VerticalContentAlignment" Value="Top" />
@@ -81,6 +81,11 @@
       <Setter Property="FontSize" Value="15" />
       <Setter Property="MinHeight" Value="34" />
       <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <!-- Planner lists: compact rows so the lists and buttons fit under the grid at the default window size. -->
+    <Style Selector="ListBox.compact ListBoxItem">
+      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="MinHeight" Value="0" />
     </Style>
     <Style Selector="Border.swatch">
       <Setter Property="Width" Value="14" />
@@ -277,7 +282,7 @@
                   <!-- One item selected: the editor -->
                   <Border BorderThickness="1" BorderBrush="Gray" CornerRadius="4" Padding="10" IsVisible="{Binding ShowChannelEditor}">
                     <Grid DataContext="{Binding SelectedChannel}" x:DataType="vm:ChannelViewModel"
-                          ColumnDefinitions="100,*,100,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                          ColumnDefinitions="100,*,100,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                       <TextBlock Classes="label" Text="Name" />
                       <TextBox Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" Margin="0,0,0,6" MaxLength="64" />
 
@@ -295,9 +300,14 @@
                                 ItemsSource="{Binding ServiceTypeOptions}" HorizontalAlignment="Stretch" />
 
                       <TextBlock Grid.Row="3" Classes="label" Text="Delay" />
-                      <ComboBox Grid.Row="3" Grid.Column="1" SelectedItem="{Binding Delay}"
+                      <ComboBox Grid.Row="3" Grid.Column="1" SelectedItem="{Binding Delay}" Margin="0,0,0,6"
                                 ItemsSource="{Binding DelayOptions}" Width="90" />
-                      <WrapPanel Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" ItemSpacing="12" LineSpacing="4">
+                      <!-- Number tag has its own label/box pair so it never wraps under the toggles. -->
+                      <TextBlock Grid.Row="3" Grid.Column="2" Classes="label" Text="Number tag" />
+                      <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding NumberTag, UpdateSourceTrigger=LostFocus}" Width="70"
+                               HorizontalAlignment="Left" Margin="0,0,0,6" />
+
+                      <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="12">
                         <ToggleButton IsChecked="{Binding Avoid}" Content="{Binding Avoid, Converter={x:Static conv:AvoidButtonTextConverter.Instance}}" VerticalAlignment="Center">
                           <ToggleButton.Styles>
                             <Style Selector="ToggleButton:checked /template/ ContentPresenter">
@@ -324,9 +334,7 @@
                             </Style>
                           </ToggleButton.Styles>
                         </ToggleButton>
-                        <TextBlock Classes="label" Text="Number tag" />
-                        <TextBox Text="{Binding NumberTag, UpdateSourceTrigger=LostFocus}" Width="60" />
-                      </WrapPanel>
+                      </StackPanel>
                     </Grid>
                   </Border>
 
@@ -380,8 +388,8 @@
 
             <TabItem Header="Quick Keys">
               <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0">
-                <StackPanel DataContext="{Binding QuickKeys}" x:DataType="vm:QuickKeysViewModel" Spacing="6">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel DataContext="{Binding QuickKeys}" x:DataType="vm:QuickKeysViewModel" Spacing="4">
+                  <WrapPanel ItemSpacing="8" LineSpacing="4">
                     <TextBlock Classes="label" Text="Quick-key space" />
                     <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding SelectedScope}" MinWidth="340">
                       <ComboBox.ItemTemplate>
@@ -390,11 +398,11 @@
                         </DataTemplate>
                       </ComboBox.ItemTemplate>
                     </ComboBox>
-                  </StackPanel>
+                    <TextBlock Classes="title" Text="{Binding Title}" IsVisible="{Binding HasPlan}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                  </WrapPanel>
                   <TextBlock Text="{Binding EmptyMessage}" IsVisible="{Binding !HasPlan}" TextWrapping="Wrap" Margin="0,12" FontSize="14" />
 
-                  <StackPanel IsVisible="{Binding HasPlan}" Spacing="6">
-                    <TextBlock Classes="title" Text="{Binding Title}" />
+                  <StackPanel IsVisible="{Binding HasPlan}" Spacing="4">
                     <TextBlock Classes="note" Text="{Binding Summary}" />
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <Border Classes="swatch" Background="#552E6DA4" /><TextBlock Classes="note" Text="in use" Margin="0,0,10,0" />
@@ -416,8 +424,8 @@
                                   Command="{Binding $parent[ItemsControl].((vm:QuickKeysViewModel)DataContext).SelectCellCommand}"
                                   CommandParameter="{Binding}" ToolTip.Tip="{Binding Tip}">
                             <StackPanel>
-                              <TextBlock Text="{Binding KeyText}" FontWeight="SemiBold" FontSize="12" />
-                              <TextBlock Text="{Binding Caption}" FontSize="10" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding KeyText}" FontWeight="SemiBold" FontSize="12" LineHeight="14" />
+                              <TextBlock Text="{Binding Caption}" FontSize="10" LineHeight="11" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                           </Button>
                         </DataTemplate>
@@ -447,7 +455,7 @@
                     <Grid ColumnDefinitions="*,12,*">
                       <StackPanel>
                         <TextBlock Classes="h" Text="Used by the selected key" Margin="0,0,0,2" />
-                        <ListBox ItemsSource="{Binding SelectedKeyUsers}" SelectedItem="{Binding SelectedItem}" MaxHeight="150"
+                        <ListBox Classes="compact" ItemsSource="{Binding SelectedKeyUsers}" SelectedItem="{Binding SelectedItem}" MaxHeight="96"
                                  AutoScrollToSelectedItem="False">
                           <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:QuickKeyItemViewModel">
@@ -458,7 +466,7 @@
                       </StackPanel>
                       <StackPanel Grid.Column="2">
                         <TextBlock Classes="h" Text="Everything in this space" Margin="0,0,0,2" />
-                        <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" MaxHeight="150"
+                        <ListBox Classes="compact" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" MaxHeight="96"
                                  AutoScrollToSelectedItem="False">
                           <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:QuickKeyItemViewModel">
@@ -472,7 +480,7 @@
                       </StackPanel>
                     </Grid>
 
-                    <WrapPanel Margin="0,4,0,0">
+                    <WrapPanel Margin="0,2,0,0">
                       <TextBlock Classes="label" Text="Items selected in the tree:" Margin="0,0,8,6" />
                       <Button Content="Turn their keys off" Command="{Binding SelectedTreeItemsOffCommand}" />
                       <Button Content="Give each a free key" Command="{Binding SelectedTreeItemsNextFreeCommand}"

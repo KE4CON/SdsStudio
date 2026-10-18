@@ -167,6 +167,29 @@ public class ImportChirpViewModelTests
         Assert.Equal("11", ch["SIMPLEX"].FuncTagId);
     }
 
+    // Regression: a CHIRP import that added nothing still announced a list change (clearing the
+    // Program tab's undo history) and left an empty system/department behind.
+    [Fact]
+    public async Task Import_that_adds_nothing_does_not_announce_a_change()
+    {
+        await using var t = TempApp.Create();
+        var list = t.OpenEmptyList();
+        var before = list.ToString();
+        var edits = 0;
+        t.App.ListEdited += _ => edits++;
+        var notChirp = Path.Combine(t.Dir, "not_chirp.csv");
+        File.WriteAllText(notChirp, "Name,Phone\r\nJim,555-0100\r\n");
+
+        var vm = new ImportChirpViewModel(t.App) { FilePath = notChirp };
+        await vm.ImportAsync(CancellationToken.None);
+
+        Assert.Equal(0, edits);
+        Assert.False(t.App.IsDirty);
+        Assert.Equal(before, list.ToString());          // no empty "CHIRP Import" system left behind
+        Assert.Equal(0, vm.Report!.Report.Added);       // the report still explains why
+        Assert.StartsWith("Nothing was added", vm.Status);
+    }
+
     [Fact]
     public async Task Typed_department_name_is_not_overwritten_by_a_new_file()
     {
@@ -213,6 +236,29 @@ public class ImportIcs205ViewModelTests
         Assert.Equal("line 4", skip.LineText);
         Assert.Contains("trunked", skip.Message);
         Assert.True(t.App.IsDirty);
+    }
+
+    [Fact]
+    public async Task Import_of_only_talkgroup_rows_does_not_announce_a_change()
+    {
+        await using var t = TempApp.Create();
+        var list = t.OpenEmptyList();
+        var before = list.ToString();
+        var edits = 0;
+        t.App.ListEdited += _ => edits++;
+        var csvPath = Path.Combine(t.Dir, "talkgroups_only.csv");
+        File.WriteAllText(csvPath,
+            "Zone Grp.,Ch #,Function,Channel Name/Trunked Radio System Talkgroup,Assignment,RX Freq N or W,RX Tone/NAC,TX Freq N or W,TX Tone/NAC,Mode,Remarks\r\n" +
+            "Command,1,Command,FIRE CMD,Command,STARCOM21,,,,D,talkgroup\r\n");
+
+        var vm = new ImportIcs205ViewModel(t.App) { FilePath = csvPath };
+        await vm.ImportAsync(CancellationToken.None);
+
+        Assert.Equal(0, vm.Report!.Report.Added);
+        Assert.Single(vm.Report.Rows, r => r.IsSkipped);
+        Assert.Equal(0, edits);
+        Assert.False(t.App.IsDirty);
+        Assert.Equal(before, list.ToString());
     }
 
     [Fact]

@@ -91,8 +91,10 @@ public partial class ImportChirpViewModel : ViewModelBase
 
         var system = string.IsNullOrWhiteSpace(SystemName) ? DefaultSystemName : SystemName.Trim();
         var dept = string.IsNullOrWhiteSpace(DepartmentName) ? Path.GetFileNameWithoutExtension(FilePath) : DepartmentName.Trim();
+        var before = list.ToString();
         var report = ChirpCsvImporter.Import(list, system, dept, csv, BuildOptions());
-        _app.NotifyListEdited(this);
+        // Announce only a real change: the announcement clears the Program tab's undo history.
+        if (!string.Equals(list.ToString(), before, StringComparison.Ordinal)) _app.NotifyListEdited(this);
         Report = new ImportReportViewModel(report, Path.GetFileName(FilePath));
         Status = report.Added > 0
             ? $"Done. The channels are in \"{system}\" → \"{dept}\". Review them on the Program tab, then Save to card."

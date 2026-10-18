@@ -24,7 +24,7 @@
   <!-- Each tab is its own view + view-model (Views/*View.axaml, ViewModels/*ViewModel.cs), all
        sharing one AppServices. Add a tab here and in MainViewModel; nothing else needs to change. -->
   <TabControl x:Name="Tabs" Padding="8">
-    <TabItem Header="Program">
+    <TabItem x:Name="ProgramTab" Header="Program">
       <views:ProgramView DataContext="{Binding Program}" />
     </TabItem>
     <TabItem Header="Database">

@@ -41,7 +41,7 @@
                   IsEnabled="{Binding !UseNetwork}" PlaceholderText="No ports found" />
         <Button Content="↻" Command="{Binding RefreshPortsCommand}" ToolTip.Tip="Refresh the list of serial ports" />
         <RadioButton Content="Network (SDS200)" IsChecked="{Binding UseNetwork}" GroupName="conn" Margin="10,0,8,6"
-                     ToolTip.Tip="SDS200 on your home network (Ethernet). Type its IP address, shown on the scanner under Settings → Network." />
+                     ToolTip.Tip="SDS200 on your home network (Ethernet). Type its IP address, shown in the scanner's network settings menu (see your scanner's manual)." />
         <TextBox Text="{Binding Host}" Width="150" Margin="0,0,10,6" PlaceholderText="e.g. 192.168.1.50"
                  IsEnabled="{Binding UseNetwork}" />
         <Button Content="Connect" Command="{Binding ConnectCommand}" Classes="accent" />

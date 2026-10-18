@@ -140,9 +140,25 @@ public static class ChirpCsvImporter
     }
 
     /// <summary>Imports into system/department by name, creating either if missing.</summary>
+    /// <remarks>
+    /// When nothing is added, a system or department created for the import is removed again, so
+    /// an import that brings in nothing leaves the list exactly as it was.
+    /// </remarks>
     public static ImportReport Import(FavoritesList list, string systemName, string departmentName, string csv,
-        ChirpImportOptions? options = null) =>
-        Import(ImportTargets.GetOrCreateDepartment(list, systemName, departmentName), csv, options);
+        ChirpImportOptions? options = null)
+    {
+        var systemsBefore = list.ConventionalSystems.ToHashSet();
+        var departmentsBefore = list.ConventionalSystems.SelectMany(s => s.Groups).ToHashSet();
+        var dept = ImportTargets.GetOrCreateDepartment(list, systemName, departmentName);
+        var system = list.ConventionalSystems.First(s => s.Groups.Contains(dept));
+        var report = Import(dept, csv, options);
+        if (report.Added == 0)
+        {
+            if (!systemsBefore.Contains(system)) list.Remove(system);
+            else if (!departmentsBefore.Contains(dept)) list.Remove(dept);
+        }
+        return report;
+    }
 
     /// <summary>
     /// The scanner's receive squelch for a CHIRP memory. Rules follow CHIRP's own

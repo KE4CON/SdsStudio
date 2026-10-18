@@ -3543,8 +3543,10 @@ var tab = System.Array.IndexOf(args, "--tab"); // DEV-ONLY, see below
 var card = args.Where((a, i) => !a.StartsWith("--") && (live < 0 || i != live + 1) && (tab < 0 || i != tab + 1)).FirstOrDefault();
 card ??= services.Settings.Load().LastCardPath is { Length: > 0 } last && Directory.Exists(last) ? last : null;
 if (card is not null) vm.Program.LoadCard(card);
-// Cancel the first shutdown request, finish disposing (bounded), then shut down for real.
-var shutdown = new ShutdownCoordinator(services.DisposeAsync, () => desktop.Shutdown());
+// Cancel the first shutdown request, ask about unsaved favorites-list changes (Cancel keeps
+// the app running), finish disposing (bounded), then shut down for real.
+var shutdown = new ShutdownCoordinator(services.DisposeAsync, () => desktop.Shutdown(),
+    confirmAsync: window.ConfirmExitAsync);
 desktop.ShutdownRequested += shutdown.OnShutdownRequested;
 ```
 
@@ -3553,7 +3555,7 @@ The lines after this excerpt handle `--live <address>` (switch to the Live tab a
 
 ## ShutdownCoordinator: Waiting for Cleanup
 
-**What it does.** `ShutdownCoordinator` (in `SdsStudio.Desktop/ShutdownCoordinator.cs`) makes closing the window wait for `AppServices.DisposeAsync` — closing the scanner connection, flushing queued hits to the activity store, publishing the MQTT "offline" message and stopping audio — for at most ten seconds (`DefaultTimeout`).
+**What it does.** `ShutdownCoordinator` (in `SdsStudio.Desktop/ShutdownCoordinator.cs`) first runs an optional confirm step — the unsaved-changes prompt — and then makes closing the window wait for `AppServices.DisposeAsync` — closing the scanner connection, flushing queued hits to the activity store, publishing the MQTT "offline" message and stopping audio — for at most ten seconds (`DefaultTimeout`).
 
 **Why it was built this way.** Avalonia raises `ShutdownRequested` synchronously. An `async` handler there is never awaited, so the process could exit half-way through disposal and lose the last hits — the gap an earlier edition of this chapter warned about. The standard fix is to refuse the first request, clean up, and then shut down for real:
 
@@ -3564,19 +3566,27 @@ public void OnShutdownRequested(object? sender, CancelEventArgs e)
     {
         case State.Done:
             return;                 // cleanup finished: let this (our own) shutdown through
+        case State.Confirming:
         case State.Disposing:
-            e.Cancel = true;        // a second click while cleaning up: keep waiting
+            e.Cancel = true;        // a second click while asking or cleaning up: keep waiting
             return;
         default:
             e.Cancel = true;
-            _state = State.Disposing;
+            _state = State.Confirming;
             Completion = RunAsync();
             return;
     }
 }
 ```
 
-**How it works.** `RunAsync` awaits the cleanup with `WaitAsync(timeout)`, logs a timeout or failure instead of throwing, sets the state to `Done` in a `finally` block, and calls the shutdown action — which raises `ShutdownRequested` again, and this time it is let through. A second click while cleanup is running is simply cancelled again, so it can never loop. `Completion` exposes the run so tests can await it.
+**How it works.** `RunAsync` first awaits `confirmAsync` when one was given. If it answers false (the user chose **Cancel**, or **Save** was blocked) — or throws, which is logged — the state goes back to `Idle`, nothing is disposed and the app keeps running; the next request asks again. Otherwise it sets `Disposing`, awaits the cleanup with `WaitAsync(timeout)`, logs a timeout or failure instead of throwing, sets the state to `Done` in a `finally` block, and calls the shutdown action — which raises `ShutdownRequested` again, and this time it is let through. A second click while cleanup is running is simply cancelled again, so it can never loop. `Completion` exposes the run so tests can await it.
+
+
+### The Unsaved-Changes Prompt
+
+**What it does.** Before a card is reopened or the app exits, favorites lists with unsaved edits are named and the user picks **Save**, **Don't save** or **Cancel**. **Why it was built this way.** Each list's in-memory session lives only until `LoadCard` or exit, so both used to drop unsaved work silently. The decision is view-model logic so it can be tested without a window: `ProgramViewModel.PendingChanges()` rechecks every session (other tabs edit lists in place) and returns a `PendingChangesSummary` whose `Message` is the prompt's text; `ResolvePendingChangesAsync(ask)` asks only when something is unsaved and maps the answer to a `PendingChangesOutcome` — **Save** runs `SaveAllAsync()`, the same `SaveCore` that **Save to card** uses, so validation errors (or an unwritable card) give `SaveBlocked`.
+
+**How it works.** The view supplies `ask`: `UnsavedChangesWindow.ConfirmAsync` shows the dialog and, on `SaveBlocked`, a **Not saved** notice with the status line's reason. `ProgramView.OpenCard_Click` calls it after the folder is picked. `MainWindow.OnClosing` cancels the close, calls `ConfirmExitAsync` and closes again only on a yes; the same method is the coordinator's `confirmAsync`, and a `_exitConfirmed` flag makes sure the user is asked once whether the window's close or an app-level shutdown request (macOS Quit, logging out) comes first. Scanner Settings keeps its own unsaved state and is not covered.
 
 
 ## AppServices: The Composition Root
@@ -3741,7 +3751,7 @@ private void OnListEditedElsewhere(object? sender)
 
 **How it works.** `ListEdited` may be raised from a background continuation (an import awaits a file or a web call), so the handler goes through `OnUiThread`, which runs at once on the UI thread — or directly in tests, which have no Avalonia application — and otherwise posts. `IsDirty` is then recomputed by comparing each list's text with what was last saved, so an import that changed nothing does not leave the list falsely unsaved.
 
-> **Every in-place edit must announce itself** — New code that changes `AppServices.CurrentList` without calling `NotifyListEdited(this)` leaves the Program tab's tree stale and — worse — its Undo history intact, so the next Undo silently reverts that change. One rough edge today: the CHIRP and ICS 205 importers call `NotifyListEdited` even when nothing was added, which clears the Program tab's Undo history for no reason.
+> **Every in-place edit must announce itself** — New code that changes `AppServices.CurrentList` without calling `NotifyListEdited(this)` leaves the Program tab's tree stale and — worse — its Undo history intact, so the next Undo silently reverts that change. The other half of the rule: announce only a real change, because the announcement clears the Program tab's Undo history. The CHIRP and ICS 205 import view-models compare `list.ToString()` before and after the import and call `NotifyListEdited` only when the text differs; `ChirpCsvImporter` also removes the system or department it created when nothing was added, so an import that adds nothing leaves the list byte-for-byte unchanged.
 
 
 ## The Import Windows
@@ -4023,7 +4033,7 @@ public static BulkEditResult Apply(IEnumerable<ChannelNode> items, BulkField fie
 
 ## QuickKeyPlanner: The 0–99 Grid
 
-**What it does.** `QuickKeyPlanner` builds a `QuickKeyPlan` for one of three spaces — `ForFavoritesLists` (keys in `f_list.cfg`), `ForSystems` (systems in one list) and `ForDepartments` (departments and sites in one system). The plan has exactly 100 slots, each with its users and the scanner's on/off status for that key, plus the conflicts, the items with no key, the items with an invalid value, and `NextFreeKey`.
+**What it does.** `QuickKeyPlanner` builds a `QuickKeyPlan` for one of three spaces — `ForFavoritesLists` (keys in `f_list.cfg`, on/off status from `profile.cfg`, which `ProgramViewModel` loads with the card and hands the planner through `IQuickKeyHost.Profile`), `ForSystems` (systems in one list) and `ForDepartments` (departments and sites in one system). The plan has exactly 100 slots, each with its users and the scanner's on/off status for that key, plus the conflicts, the items with no key, the items with an invalid value, and `NextFreeKey`.
 
 **Why it was built this way.** The three spaces are the File Specification's, and they match the remote-command spec's FQK, SQK and DQK commands, so a plan shows exactly what the scanner will do. A clash is shown, not forbidden: `Assign` writes the key even if it is taken, because a user moving items around must pass through a clash on the way to fixing it.
 
@@ -4114,7 +4124,7 @@ private void OnKeyDown(object? sender, KeyEventArgs e)
 }
 ```
 
-> **Watch for** — The XML comment on `ProgramShortcut` still says "the view turns each into a KeyBinding"; the view actually looks shortcuts up with `FindShortcut` in the handler above. Opening a card again, or closing the app, discards every session's unsaved edits without a prompt — `AppServices.IsDirty` is maintained but nothing asks before throwing work away.
+> **Watch for** — Shortcuts are looked up with `FindShortcut` in the view's KeyDown handler, never turned into KeyBindings (the `ProgramShortcut` comment says so). Opening a card again, or closing the app, drops every session — so both first go through the unsaved-changes prompt (Chapter 13), which names the dirty sessions and saves through the same `SaveCore` as **Save to card**.
 
 
 ## Testing the Editing Tools

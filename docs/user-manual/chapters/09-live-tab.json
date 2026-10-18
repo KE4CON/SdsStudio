@@ -22,7 +22,7 @@
     {"h1": "Before You Connect"},
     {"bullets": [
       "**USB:** plug in the scanner's USB cable. When the scanner asks, choose **Serial** (not Mass Storage). If it does not ask, set it in the scanner's menu (**Settings → USB mode → Serial**).",
-      "**Network (SDS200 only):** connect the SDS200's Ethernet port to your home network and find its address on the scanner under **Settings → Network**.",
+      "**Network (SDS200 only):** connect the SDS200's Ethernet port to your home network and find its address in the scanner's network settings menu (see your scanner's manual).",
       "**Close other scanner programs** such as Sentinel or ProScan. Only one program can use the serial port at a time.",
       "The Installation Guide, Chapter 6, covers cables, drivers and finding the port name in detail."
     ]},

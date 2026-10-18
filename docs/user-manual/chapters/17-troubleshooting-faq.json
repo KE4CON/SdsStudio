@@ -40,7 +40,11 @@
         ["**… is listed in f_list.cfg but missing.**", "Do not save. Compare with your backup and restore."],
         ["**Save to card** is faded", "Nothing has changed, or no card is open."],
         ["**Not saved — fix the errors listed below first.**", "Fix each **Error**; warnings may stay. A line starting with **[list name]** is in another list you changed — click that list to fix it."],
-        ["My edits vanished", "You clicked **Open SD card…** again or closed SDS Studio before saving — both discard unsaved edits without asking. Switching lists does not. If it just happened inside a list, try **Undo**."],
+        ["My edits vanished", "**Don't save** was chosen in the **Unsaved changes** window when a card was opened or SDS Studio was closed; that cannot be undone. Switching lists never loses edits. If it just happened inside a list, try **Undo**."],
+        ["A window asks **Save your changes?** when I open a card or close SDS Studio", "Normal: a favorites list (or `f_list.cfg`) has unsaved changes, and the window names them. **Save** saves them like **Save to card** and carries on; **Don't save** drops them; **Cancel** stays put with nothing lost (Chapter 3)."],
+        ["It asks about changes I never made", "Another tab changed the open list — the **Map** tab moved a site, the **Database** tab added systems, an import added channels, or **Activity** named a unit. **Save** keeps that change; **Don't save** drops it."],
+        ["**Not saved** … **so SDS Studio did not close** (or **did not open the other card**)", "An error in a changed list, or a card that could not be written, blocked the save. Click **OK**, fix the **Error** lines on the Program tab, click **Save to card**, and try again — or choose **Don't save** to drop the changes."],
+        ["Scanner Settings changes were lost when I closed", "The unsaved-changes question covers favorites lists only. Click **Save to card** on the **Scanner Settings** tab before closing."],
         ["A frequency I typed reverted", "It could not be read. Type digits and one dot, such as `154.4150`, then press **Tab**."],
         ["The scanner still shows old programming", "Eject the card before unplugging, then restart the scanner."],
         ["The scanner rebuilt something on start-up", "Normal: SDS Studio deletes `app_data.cfg` after saving, as Uniden requires."]
@@ -61,6 +65,7 @@
         ["**Ctrl+Z** undid typing instead of my edit", "The cursor was in a text box. Click the tree or channel list first."],
         ["Undo stopped working after I used the Map, Database or an import", "That cleared the list's Undo history on purpose; the status line says so. Fix mistakes by hand, or reopen the card to start over from what is saved."],
         ["The Quick Keys grid shows a red cell", "Two items share that key. Click it, pick one item under **Used by the selected key**, and click **Next free key**."],
+        ["No key is ever faded in **Favorites lists (f_list.cfg)**", "The card has no `profile.cfg` yet, which is where the scanner records which list keys are switched off. Turn the scanner on with the card in once, then reopen the card."],
         ["**Numbering … would reach …; the highest number tag is 999.**", "Use a smaller **First number** or **Step**."]
       ]
     }},
@@ -74,7 +79,7 @@
         ["Database search is slow", "Choose one state in **Search in** instead of **All states (slower)**."],
         ["Systems added on Database or Map did not reach the scanner", "Click **Save to card** on **Program**."],
         ["The map is only a grid", "No internet, or **Download map tiles** is OFF in Preferences (takes effect after restarting)."],
-        ["An import added nothing", "Read each **Skipped** line in the **Import report**."],
+        ["An import added nothing", "Read each **Skipped** line in the **Import report**. Nothing in the list changed (no empty system is left behind), so its **Undo** history is kept and nothing needs saving."],
         ["RadioReference rejects the sign-in", "Use your user name (not email), check the app key, and confirm your Premium Subscription is active."]
       ]
     }},

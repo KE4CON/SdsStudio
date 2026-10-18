@@ -120,7 +120,7 @@ card (or its BCDx36HP folder)**, and confirm. The status line names the model an
   DmrOneFrequency, Nxdn, NxdnOneFrequency**.
 - **Delete** (both) deletes every selected item, with no confirmation — **Undo** brings them back.
 - **Switching lists keeps unsaved changes** (and each list's undo history and selection); **Save to
-  card** saves every changed list. Reopening the card or closing the app discards them without asking.
+  card** saves every changed list.
 - The second toolbar row (**Undo** … **Unavoid**) and the **Quick Keys** inner tab are Chapter 4.
 - **New list** writes the new empty list and `f_list.cfg` to the card immediately.
 
@@ -134,8 +134,8 @@ card (or its BCDx36HP folder)**, and confirm. The status line names the model an
 | **Tone / NAC** | Conventional only: `100.0`, `D023`, `NAC 293`, or empty; shown in file form (**Tone=C100.0**) |
 | **Service** | Service type (Law Dispatch, Fire Dispatch, Ham, …) |
 | **Delay** | 30, 10, 5, 4, 3, 2, 1, 0, -5, -10 seconds |
-| **Avoid: ON/OFF**, **Priority: ON/OFF** | Skip it / check it often |
-| **Number tag** | 0–999, or Off/empty |
+| **Number tag** (beside **Delay**) | 0–999, or Off/empty |
+| **Avoid: ON/OFF**, **Priority: ON/OFF** (row below) | Skip it / check it often |
 
 **Validate** lists problems worst-first above the status line. **Errors** (block saving): bad
 frequency, mode, tone/NAC, TGID for the system type, trunked system without sites, site without
@@ -148,6 +148,17 @@ time) backs up to `SdsStudio_backups/favorites_lists_YYYYMMDD_HHMMSS`, writes ev
 (and `f_list.cfg` if favorites-list quick keys changed), deletes `app_data.cfg`, and reports the
 backup folder. Eject the card before unplugging. To restore: rename `favorites_lists`
 to `favorites_lists_broken`, copy the backup folder into `BCDx36HP`, rename it `favorites_lists`.
+
+**Unsaved changes prompt.** Opening a card (**Open SD card…**, asked after you pick the folder) or
+closing SDS Studio while any favorites list is unsaved opens the **Unsaved changes** window: **Save
+your changes?** — *You have unsaved changes in 2 favorites lists: My Local, Weekend Trip. Save them
+to the card before continuing?* (or *…to the favorites-list quick keys (f_list.cfg).*).
+**Save** (Enter) = the normal **Save to card**, then carry on; **Don't save** = drop the changes and
+carry on; **Cancel** (Esc, or closing the window) = stay, nothing lost (**Cancelled — your unsaved
+changes are still here.**). If **Save** is blocked by errors or an unwritable card, a **Not saved**
+window explains (*…so SDS Studio did not close. Nothing was lost…*), **OK** returns to the Program tab
+with the problems listed. Covers favorites lists and `f_list.cfg` (including Map, Database, import
+and Activity edits) — **not** Scanner Settings, which has its own **Save to card**.
 
 **CSV spreadsheets.** Columns: **Type, System, SystemType, Department, Name, Frequency, TGID,
 Modulation, Tone, ServiceType, Delay, Avoid, NumberTag, Priority**. Import creates conventional
@@ -199,13 +210,16 @@ second SDS Studio window can paste them). Talkgroup IDs that don't suit the new 
 editor field, Bulk Edit, cut, paste, sort, renumber, avoid, quick keys, Import CSV…). Up to 100
 steps per list; each list keeps its own history while you switch lists; saving keeps it. Status:
 **Undone: …** / **Redone: …**. **Edits made by the Map, Database or Activity tab or an import
-window clear that list's history** (the status line says so). Favorites-list quick keys
+window clear that list's history** (the status line says so); an import that adds nothing changes
+nothing and keeps the history. Favorites-list quick keys
 (`f_list.cfg`) are not covered by Undo.
 
 **Quick Keys tab** (beside **Channels**). **Quick-key space**: **Favorites lists (f_list.cfg)**,
 **Systems in this favorites list** (default), **Departments and sites in the selected system**.
 A 10×10 grid of keys 0–99: blue = in use, red = conflict (**2 items!**), orange border = selected,
-faded = switched off on the scanner; summary such as **1 of 100 keys used · 0 item(s) with no key ·
+faded = switched off on the scanner (status from `profile.cfg` for favorites lists — none faded if the
+card has no `profile.cfg` yet — from `f_list.cfg` for systems, from the system's own status line for
+departments; hover a cell for **Scanner status: On./Off.**); summary such as **1 of 100 keys used · 0 item(s) with no key ·
 1 conflict(s) · next free key: 0**; red conflict box. Click a key, pick an item in **Used by the
 selected key** or **Everything in this space**, then **Move '…' to key …**, **Next free key** or
 **Turn key off**. **Items selected in the tree:** **Turn their keys off**, **Give each a free key**
@@ -224,7 +238,8 @@ or the channel list.
 
 **Save to card** writes every changed list (plus `f_list.cfg` when favorites-list quick keys
 changed); errors in any of them block the save, and lines from other lists start with
-**[list name]**. **Open SD card…** again, or closing the app, discards unsaved edits without asking.
+**[list name]**. **Open SD card…** again, or closing the app, first asks **Save** / **Don't save** /
+**Cancel** when anything is unsaved (Chapter 3).
 
 ---
 

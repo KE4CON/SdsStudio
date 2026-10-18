@@ -21,6 +21,7 @@
       "rows": [
         ["**Tab** / **Shift+Tab**", "Move to the next or previous box or button. Also __commits__ the Program tab's frequency, tone and number-tag boxes, which take effect when you leave them."],
         ["**Space** or **Enter**", "Press the focused button, or switch the focused toggle button."],
+        ["**Enter** / **Esc** in the **Unsaved changes** window", "**Enter** chooses **Save** (unless you moved to another button with **Tab**); **Esc** chooses **Cancel**, which keeps everything as it was."],
         ["**Up** / **Down** arrows", "Move through a list, or change the choice in a focused drop-down list."],
         ["**Ctrl+C**, **Ctrl+V**, **Ctrl+X**, **Ctrl+A** (Command on a Mac)", "Copy, paste, cut and select all inside a text box. On the Program tab, outside a text box, they act on list items (see below)."],
         ["**Ctrl+Z** (Command+Z on a Mac)", "Inside a text box: undo typing. On the Program tab, outside a text box: undo the last list edit (see below)."]
