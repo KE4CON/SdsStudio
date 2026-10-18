@@ -142,6 +142,12 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
 - QSH frequency units (assumed 100 Hz, inferred from the spec's `AVD,AFREQ,4060000` example).
 - Large GSI replies over UDP: reassembly works on split datagrams; no retransmission.
 - SDS200 RTSP audio URL, codec, and port (Phase 12) — to be confirmed against the real radio.
+- profile.cfg layouts where the spec's tables are garbled (Phase 8, flagged in code comments):
+  DisplayOption column map (highest risk), Backlight reserve-column count, GlobalSetting columns
+  15/16 names, LimitSearch `SrchId=` numbering base, 32 tone-out limit (inferred from app_data),
+  CustomBroadcastScreen units (assumed Hz), how empty IfxFreqs/AvoidFreqs slots are written,
+  `SDS200` ProductName string, `DiscoveryTrunk` vs `TrunkDiscovery` keyword (both read; writes
+  `TrunkDiscovery`), Battery alert units, and the defaults used for new discovery sessions.
 
 ## NuGet Packages (list here BEFORE adding — see "What NOT to do")
 - Avalonia 12.x (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter),
