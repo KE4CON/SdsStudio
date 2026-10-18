@@ -1,0 +1,113 @@
+{
+  "order": 8,
+  "title": "Updating and Uninstalling",
+  "subtitle": "Find out when a new version is out, install it over the old one, go back to an older version, or remove SDS Studio completely.",
+  "in_this_chapter": [
+    "The quick version",
+    "Is there a new version?",
+    "Updating on Windows",
+    "Updating on a Mac",
+    "Updating on Linux and the Raspberry Pi station",
+    "Going back to an earlier version",
+    "Uninstalling on Windows",
+    "Uninstalling on a Mac",
+    "Uninstalling on Linux and the Raspberry Pi",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "To update, **run the same one-command setup again** — it always fetches the newest release and installs it over the old one. Your settings, activity history, and (on a Pi) your station's access token are kept. To remove SDS Studio, use the normal way for your computer: **Settings → Apps** on Windows, drag to the **Trash** on a Mac, `sudo apt remove sdsstudio` on Debian/Ubuntu/Raspberry Pi OS. Your SD card is never touched by updating or uninstalling."}},
+
+    {"h1": "Is There a New Version?"},
+    {"p": "New versions are published on the releases page, **https://github.com/KE4CON/SdsStudio/releases**. The newest is at the top, with notes on what changed. You can also ask the command-line tool, which checks for you (it only tells you; it never downloads or installs anything by itself):"},
+    {"table": {
+      "headers": ["Computer", "Type this"],
+      "widths": [1.8, 4.7],
+      "rows": [
+        ["Windows (PowerShell)", "`& \"C:\\Program Files\\SDS Studio\\sds.exe\" check-update`"],
+        ["Mac (if you added `sds`)", "`sds check-update`"],
+        ["Mac (if you did not)", "`\"/Applications/SDS Studio.app/Contents/MacOS/sds\" check-update`"],
+        ["Linux / Raspberry Pi", "`sds check-update`"]
+      ]
+    }},
+    {"p": "It answers either **SDS Studio 1.0.0 — no newer release found (or GitHub couldn't be reached).** (with your current version number), or **SDS Studio 1.1.0 is available:** followed by the release page's address."},
+
+    {"h1": "Updating on Windows"},
+    {"steps": [
+      "Close SDS Studio if it is open.",
+      "Open **PowerShell** and paste the same command you used to install (Chapter 2): `irm https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-windows.ps1 | iex`",
+      "Press **Enter** at each question, and click **Yes** when Windows asks for permission.",
+      "When you see **All done**, the new version is installed in the same place. Your shortcuts and settings are unchanged."
+    ]},
+    {"p": "By hand: download the newer `SdsStudio-v…-windows-x64-Setup.exe` from the releases page and run it exactly as in Chapter 2. It installs over the old version."},
+
+    {"h1": "Updating on a Mac"},
+    {"steps": [
+      "Open **Terminal** and paste the same command as before (Chapter 3): `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-macos.sh | bash`",
+      "It asks **SDS Studio is already installed. Replace it with v1.1.0? (your settings are kept) [Y/n]** (with the new version number). Press **Return**.",
+      "If SDS Studio is open, the setup closes it before replacing it. Answer the remaining questions with **Return**.",
+      "If the new version is unsigned, macOS may ask you to approve it again the first time; follow Chapter 3's 'The First Time You Open SDS Studio'."
+    ]},
+    {"p": "By hand: download the new `.dmg`, open it, and drag **SDS Studio** onto **Applications**. When Finder asks whether to replace the existing item, click **Replace**."},
+
+    {"h1": "Updating on Linux and the Raspberry Pi Station"},
+    {"steps": [
+      "Close the SDS Studio desktop app if it is open.",
+      "In a terminal, paste the same command as before: `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash`",
+      "It downloads and installs the newest package over the old one.",
+      "**Station server only:** when it asks **Settings already exist in /etc/sdsstudio/server.json. Keep them (and the same access token)? [Y/n]**, press **Enter**. Your scanners and token stay the same, so phones keep working without retyping anything. The station restarts on the new version and the setup prints its address again."
+    ]},
+    {"p": "By hand: download the newer `.deb` or `.rpm` and install it with the same command as in Chapter 4 (for example `sudo apt install ./sdsstudio_1.1.0_arm64.deb`). If the station server was running, installing the new package restarts it for you."},
+
+    {"h1": "Going Back to an Earlier Version"},
+    {"p": "If a new version gives you trouble, every setup command can install a particular older release. Use the real version number you want from the releases page — shown here with 1.0.0:"},
+    {"p": "**Windows** (PowerShell):"},
+    {"code": "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-windows.ps1))) -Version 1.0.0"},
+    {"p": "**Mac** (Terminal):"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-macos.sh | bash -s -- --version 1.0.0"},
+    {"p": "**Linux or Raspberry Pi** (terminal):"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 1.0.0"},
+    {"callout": {"kind": "note", "label": "Linux: installing an older package.", "text": "If your package tool refuses because a newer version is already installed, remove SDS Studio first (`sudo apt remove sdsstudio`, which keeps your station settings), then run the command again."}},
+
+    {"h1": "Uninstalling on Windows"},
+    {"steps": [
+      "Close SDS Studio.",
+      "Click **Start → Settings → Apps → Installed apps** (on Windows 10: **Start → Settings → Apps → Apps & features**).",
+      "Find **SDS Studio** in the list. On Windows 11, click the **…** button at its right; on Windows 10, click the entry. Click **Uninstall**, then **Uninstall** again to confirm.",
+      "Click **Yes** when Windows asks for permission.",
+      "The SDS Studio uninstaller opens. Click **Uninstall**, wait a moment, then click **Close**."
+    ]},
+    {"p": "Or: click **Start**, open the **SDS Studio** folder, and click **Uninstall**. The uninstaller removes `C:\\Program Files\\SDS Studio`, the Start-menu folder, and the Desktop shortcut."},
+    {"p": "Your settings and history are **kept** on purpose, so a reinstall picks up where you left off. To remove them too, open **File Explorer**, type `%APPDATA%` in the address bar, press **Enter**, and delete the **SdsStudio** folder; then do the same with `%LOCALAPPDATA%` (recordings). Back them up first if you might want them."},
+
+    {"h1": "Uninstalling on a Mac"},
+    {"steps": [
+      "Quit SDS Studio (**SDS Studio → Quit SDS Studio**, or **Command + Q**).",
+      "Open **Finder → Applications**, drag **SDS Studio** to the **Trash**, and empty the Trash.",
+      "If you added the `sds` command during setup, remove it in Terminal: `sudo rm /usr/local/bin/sds` (type your Mac password when asked)."
+    ]},
+    {"p": "To remove your settings and history too: in Finder choose **Go → Go to Folder…**, type `~/Library/Application Support`, press **Return**, and drag the **SdsStudio** folder to the Trash."},
+
+    {"h1": "Uninstalling on Linux and the Raspberry Pi"},
+    {"table": {
+      "headers": ["To do this", "Debian / Ubuntu / Raspberry Pi OS", "Fedora / RHEL", "openSUSE"],
+      "widths": [1.7, 1.8, 1.5, 1.5],
+      "rows": [
+        ["Remove the program, keep the station settings in `/etc/sdsstudio`", "`sudo apt remove sdsstudio`", "(not available — see note)", "(not available — see note)"],
+        ["Remove the program **and** the station settings", "`sudo apt purge sdsstudio`", "`sudo dnf remove sdsstudio`", "`sudo zypper remove sdsstudio`"]
+      ]
+    }},
+    {"p": "Removing the package stops the station server and switches it off first. On Fedora, RHEL, and openSUSE, removing the package always deletes `/etc/sdsstudio` (including the token); copy `/etc/sdsstudio/server.json` somewhere safe first if you may reinstall."},
+    {"callout": {"kind": "important", "label": "Your station's hit history is kept.", "text": "Removing the package never deletes the station's activity history in `/var/lib/sdsstudio`. If you want it gone, back it up first (Chapter 9), then delete it with `sudo rm -r /var/lib/sdsstudio`. Your own desktop-app settings in `~/.config/SdsStudio` are also kept; delete that folder if you want a completely clean slate."}},
+    {"p": "If you used a portable `.zip` on any computer, just delete the folder you unpacked."},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**The setup says it installed, but SDS Studio still shows the old version.** — Close every SDS Studio window and start it again. On Windows, make sure you are not running a portable copy from another folder.",
+      "**Windows: \"The installer stopped (code …)\" while updating.** — SDS Studio was probably still running. Close it and run the setup again; click **Yes** at the Windows permission box.",
+      "**Mac: the updated app will not open.** — Approve it once more as in Chapter 3.",
+      "**Pi: my phone asks for the token again after updating.** — You answered `n` to 'Keep them?', which makes a new token. See the new one with `sudo cat /etc/sdsstudio/server.json`.",
+      "**Pi: the station did not come back after updating.** — Check `sudo journalctl -u sdsstudio-server -n 50` and Chapter 5's troubleshooting.",
+      "**`sds check-update` says no newer release, but the releases page shows one.** — It cannot see releases marked 'pre-release' or still being prepared, and it reports 'no newer release' when it cannot reach GitHub. Check the releases page directly."
+    ]}
+  ]
+}

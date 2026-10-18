@@ -1,0 +1,170 @@
+{
+  "order": 3,
+  "title": "Installing on macOS",
+  "subtitle": "One command in Terminal, or a disk image you drag into Applications — Apple Silicon and Intel Macs, macOS 12 or newer.",
+  "in_this_chapter": [
+    "The quick version",
+    "Apple Silicon or Intel?",
+    "Step 1: Open Terminal",
+    "Step 2: Paste the setup command",
+    "Step 3: Answer the questions",
+    "The first time you open SDS Studio (unsigned builds)",
+    "By hand: the .dmg disk image",
+    "By hand: the portable .zip",
+    "Audio on a Mac: installing SoX",
+    "Options for the setup command",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Open **Terminal**, paste `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-macos.sh | bash`, and press **Return**. Do **not** put `sudo` in front. Press **Return** at each question to accept the default. SDS Studio lands in your **Applications** folder and opens. If macOS says it cannot be opened, approve it once (this chapter shows exactly how) and it opens normally from then on."}},
+
+    {"h1": "Apple Silicon or Intel?"},
+    {"p": "There are two Mac downloads. The one-command setup works out which one you need by itself, so you only need this if you install by hand."},
+    {"steps": [
+      "Click the **Apple menu** (the apple at the top-left of the screen).",
+      "Choose **About This Mac**.",
+      "If the window says **Chip: Apple M1** (or M2, M3, M4…), you have **Apple Silicon** — use the file ending in **`macos-arm64.dmg`**.",
+      "If it says **Processor:** followed by an **Intel** model, you have an **Intel** Mac — use the file ending in **`macos-x64.dmg`**.",
+      "While you are there, check the **macOS** version line. SDS Studio needs **macOS 12 (Monterey) or newer**."
+    ]},
+
+    {"h1": "Step 1: Open Terminal"},
+    {"p": "**Terminal** is a built-in Mac app where you can type commands. You will paste one line into it."},
+    {"steps": [
+      "Press **Command (⌘) + Space** together. The **Spotlight** search bar appears in the middle of the screen.",
+      "Type `Terminal`.",
+      "Press **Return**. A window opens with a line ending in `%` or `$` — for example `jim@Jims-MacBook ~ %`. This is the **prompt**: Terminal is waiting for you to type."
+    ]},
+    {"screenshot": "Spotlight search with 'Terminal' typed and the Terminal app highlighted, next to a new Terminal window showing the jim@Jims-MacBook ~ % prompt"},
+
+    {"h1": "Step 2: Paste the Setup Command"},
+    {"p": "Copy this whole line exactly as shown (select it and press **Command + C**):"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-macos.sh | bash"},
+    {"steps": [
+      "Click inside the Terminal window.",
+      "Press **Command + V** to paste. The command appears after the prompt.",
+      "Press **Return**."
+    ]},
+    {"callout": {"kind": "important", "label": "Do not add sudo.", "text": "The Mac setup must run as you, not as the administrator. If you type `sudo` in front, it stops with **Please run this WITHOUT sudo**. It asks for your Mac password by itself only if it needs it (for the optional command-line tool)."}},
+    {"p": "You will see it check your Mac and find the newest release:"},
+    {"code": [
+      "SDS Studio setup for macOS — Uniden SDS100 / SDS200 programming and control",
+      "",
+      "==> Checking this Mac",
+      "  OK: macOS 15.1 on Apple Silicon",
+      "",
+      "==> Finding the latest SDS Studio",
+      "  OK: SDS Studio v1.0.0 (SdsStudio-v1.0.0-macos-arm64.dmg)"
+    ]},
+    {"p": "Your own macOS version and chip will show instead of the example above."},
+
+    {"h1": "Step 3: Answer the Questions"},
+    {"p": "Each question shows its default in capitals in square brackets: `[Y/n]` means **Yes**, `[y/N]` means **No**. **Press Return** to accept each default."},
+    {"table": {
+      "headers": ["The question you see", "Default", "What it means"],
+      "widths": [2.7, 0.8, 3.0],
+      "rows": [
+        ["`Install SDS Studio v1.0.0 into /Applications? [Y/n]`", "Yes", "Put SDS Studio in your Applications folder. If you are not allowed to write there, it uses your personal Applications folder instead and tells you so."],
+        ["`SDS Studio is already installed. Replace it with v1.0.0? (your settings are kept) [Y/n]`", "Yes", "Shown instead of the question above when SDS Studio is already there — this is how you update. Your settings are not touched."],
+        ["`Also add the \"sds\" command-line tool to Terminal? (asks for your Mac password) [y/N]`", "No", "Optional. Type `y` and press Return if you want to type `sds` commands in Terminal. It asks for your Mac login password; as you type it, nothing appears on the screen — that is normal. Press Return when done."],
+        ["`Open SDS Studio now? [Y/n]`", "Yes", "Start SDS Studio as soon as it is installed."]
+      ]
+    }},
+    {"p": "In between, the setup downloads, checks, and installs:"},
+    {"code": [
+      "==> Downloading",
+      "  OK: Download checked (SHA-256)",
+      "",
+      "==> Installing",
+      "  OK: SDS Studio is in /Applications",
+      "",
+      "==> All done",
+      "  Find SDS Studio in Launchpad or your Applications folder.",
+      "  Installation Guide and help: https://github.com/KE4CON/SdsStudio"
+    ]},
+    {"p": "**Download checked (SHA-256)** means the file matched the fingerprint published with the release. If SDS Studio was running, the setup closes it before replacing it. You can close Terminal when you see **All done**."},
+
+    {"h1": "The First Time You Open SDS Studio (Unsigned Builds)"},
+    {"p": "Apple **signing and notarization** is a seal that tells your Mac who made a program. SDS Studio's Mac builds are set up to be signed automatically once the project's Apple Developer account is active; until then, the Mac downloads are **unsigned**. It is the identical program either way. macOS just asks you to approve it once."},
+    {"p": "If SDS Studio opens normally, skip this section. If macOS shows a message that **SDS Studio** cannot be opened because Apple cannot check it for malicious software, do this:"},
+    {"h2": "On macOS 12, 13, or 14"},
+    {"steps": [
+      "Click **OK** (or **Done**) to close the message.",
+      "Open **Finder** and click **Applications** in the left sidebar.",
+      "Find **SDS Studio**. **Right-click** it (or hold **Control** and click it) and choose **Open**.",
+      "The message appears again, this time with an **Open** button. Click **Open**.",
+      "SDS Studio starts. macOS remembers your choice; from now on it opens with a normal double-click."
+    ]},
+    {"h2": "On macOS 15 (Sequoia) or newer"},
+    {"p": "Apple removed the right-click shortcut in macOS 15. Use System Settings instead:"},
+    {"steps": [
+      "Click **Done** to close the message. (Do not click **Move to Trash**.)",
+      "Click the **Apple menu** → **System Settings**.",
+      "Click **Privacy & Security** in the left sidebar.",
+      "Scroll down to the **Security** section. You will see a line saying **SDS Studio** was blocked, with an **Open Anyway** button. Click **Open Anyway**.",
+      "macOS asks you to confirm and may ask for your Mac password. Confirm.",
+      "SDS Studio starts. From now on it opens with a normal double-click."
+    ]},
+    {"screenshot": "System Settings > Privacy & Security, scrolled to the Security section, showing the message that SDS Studio was blocked and the Open Anyway button"},
+    {"callout": {"kind": "tip", "label": "The Open Anyway button only appears after you try once.", "text": "If you do not see **Open Anyway** in Privacy & Security, double-click SDS Studio in Applications first (so macOS blocks it and records that), then go back to **Privacy & Security**."}},
+    {"callout": {"kind": "note", "label": "If you used the one-command setup.", "text": "Because the setup downloads the file itself rather than through a web browser, you may never see this message at all. Either way is fine."}},
+
+    {"h1": "By Hand: the .dmg Disk Image"},
+    {"p": "Use this if you would rather not paste a command."},
+    {"steps": [
+      "In your web browser, go to **https://github.com/KE4CON/SdsStudio/releases**.",
+      "Under the newest release, open **Assets**.",
+      "Click **`SdsStudio-v1.0.0-macos-arm64.dmg`** for an Apple Silicon Mac, or **`SdsStudio-v1.0.0-macos-x64.dmg`** for an Intel Mac (see 'Apple Silicon or Intel?' above). It downloads to your **Downloads** folder.",
+      "Open **Downloads** and double-click the `.dmg` file. A window named **SDS Studio** opens, showing the **SDS Studio** app and an **Applications** folder shortcut.",
+      "Drag **SDS Studio** onto the **Applications** shortcut. Wait for the copy to finish.",
+      "Close the window. In Finder's sidebar, click the eject arrow next to **SDS Studio** to put the disk image away.",
+      "Open **Applications** and double-click **SDS Studio**. The first time, follow 'The First Time You Open SDS Studio' above."
+    ]},
+    {"screenshot": "The SDS Studio disk image window with the SDS Studio app icon on the left and the Applications folder shortcut on the right, and an arrow showing the drag"},
+    {"callout": {"kind": "important", "label": "Run it from Applications, not from the disk image.", "text": "Always drag SDS Studio into Applications first. Running it straight from the disk image window works poorly and disappears when the disk image is ejected."}},
+
+    {"h1": "By Hand: the Portable .zip"},
+    {"p": "The Mac `.zip` downloads (`SdsStudio-v1.0.0-macos-arm64.zip` and `SdsStudio-v1.0.0-macos-x64.zip`) hold the bare program files rather than a ready-made app, and are meant for people who are comfortable in Terminal. **Most people should use the setup command or the `.dmg` instead.** If you do use one: double-click the `.zip` in Downloads to unpack it into a folder named `osx-arm64` (or `osx-x64`), then in Terminal clear the download flag and start the program with these two commands (shown for Apple Silicon; use `osx-x64` on an Intel Mac):"},
+    {"code": [
+      "xattr -dr com.apple.quarantine ~/Downloads/osx-arm64",
+      "~/Downloads/osx-arm64/SdsStudio"
+    ]},
+
+    {"h1": "Audio on a Mac: Installing SoX"},
+    {"p": "SDS Studio can play an SDS200's audio over your network (Chapter 6). On a Mac it plays sound through a small free program called **SoX**. You only need it for audio; programming and live control work without it."},
+    {"steps": [
+      "If you do not already have **Homebrew** (a free tool that installs programs like SoX), follow the one-line instructions at **https://brew.sh** first.",
+      "In Terminal, type `brew install sox` and press **Return**.",
+      "Wait for it to finish. Nothing else is needed; SDS Studio finds SoX by itself."
+    ]},
+    {"p": "If audio is needed and SoX is missing, SDS Studio says: **Could not start SoX 'play' for macOS audio output. Install SoX with 'brew install sox'.**"},
+
+    {"h1": "Options for the Setup Command"},
+    {"p": "To pass an option, add `-s --` after `bash` and then the option. For example, to accept every default without asking:"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-macos.sh | bash -s -- --yes"},
+    {"table": {
+      "headers": ["Option", "What it does"],
+      "widths": [1.6, 4.9],
+      "rows": [
+        ["`--yes`", "Accept every default without asking."],
+        ["`--dry-run`", "Show what would be done; change nothing."],
+        ["`--version 1.2.0`", "Install that release instead of the newest. Use the real version number you want."],
+        ["`--help`", "Show the help text and stop."]
+      ]
+    }},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**\"Please run this WITHOUT sudo.\"** — Paste the command again exactly as shown, without `sudo` in front.",
+      "**\"SDS Studio needs macOS 12 (Monterey) or newer. This Mac has macOS 11.7.\"** — Update macOS through **System Settings → General → Software Update** (or **System Preferences → Software Update** on older systems) if your Mac allows it.",
+      "**\"Could not reach GitHub.\"** — Check that a web page opens in your browser, then try again. If it keeps failing, use the `.dmg` by hand.",
+      "**\"The download is damaged (checksum mismatch).\"** — Run the command again for a fresh download.",
+      "**\"Release v1.0.0 has no macOS arm64 disk image.\"** — The newest release is missing the Mac file. Check the releases page, or install an earlier release with `--version`.",
+      "**\"cannot be opened because Apple cannot check it\"** — This is the unsigned-build message. Follow 'The First Time You Open SDS Studio' above.",
+      "**\"SDS Studio is damaged and can't be opened. You should move it to the Trash.\"** — Do not move it to the Trash. Click **Cancel**. This message can appear for an unsigned app that was downloaded through a web browser. Open **Terminal** and paste this line, which removes the 'downloaded from the internet' flag from SDS Studio only: `xattr -dr com.apple.quarantine \"/Applications/SDS Studio.app\"` — press **Return**, then open SDS Studio again. (Installing with the one-command setup avoids this.)",
+      "**(macOS 15 or newer) When connecting to an SDS200, macOS asks to let SDS Studio find and connect to devices on your local network.** — Click **Allow**. If you clicked **Don't Allow** by mistake, turn it on in **System Settings → Privacy & Security → Local Network** (switch **SDS Studio** on).",
+      "**The password prompt shows nothing as I type.** — That is normal in Terminal. Type your Mac password and press Return."
+    ]},
+    {"p": "With SDS Studio installed, go to **Chapter 6** to connect your scanner."}
+  ]
+}

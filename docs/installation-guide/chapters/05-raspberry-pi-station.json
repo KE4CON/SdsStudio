@@ -1,0 +1,246 @@
+{
+  "order": 5,
+  "title": "Raspberry Pi Station",
+  "subtitle": "Turn a Raspberry Pi into a quiet station beside your scanner, and watch and control it from your phone or tablet.",
+  "in_this_chapter": [
+    "The quick version",
+    "What the station is",
+    "What you need",
+    "Step 1: Put 64-bit Raspberry Pi OS on the Pi",
+    "Step 2: Connect the scanner to the Pi",
+    "Step 3: Run the one-command setup",
+    "Step 4: Every question, explained",
+    "Step 5: Open the station on your phone",
+    "Keeping the station running",
+    "Changing the settings by hand (fallback)",
+    "Keeping it safe",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Put **Raspberry Pi OS (64-bit)** on the Pi. Plug the scanner into the Pi's USB port and choose **Serial Port** on the scanner's screen (or connect an SDS200 to your network). On the Pi, run `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash` and press **Enter** at every question. At the end it prints an address such as `http://192.168.1.50:8536` and an **access token**. Open that address on your phone, type the token, tap **Connect**. Done — and it starts again by itself every time the Pi restarts."}},
+
+    {"h1": "What the Station Is"},
+    {"p": "The **station server** is a small program that runs on a Raspberry Pi with no screen, keyboard, or mouse. It stays connected to one or more scanners and serves a simple web page. Any phone, tablet, or computer **on the same home network** can open that page in its web browser to see what each scanner is hearing, see recent hits, and control the scanner. Nothing needs to be installed on the phone."},
+    {"p": "Every transmission the station hears is also saved on the Pi in a small database (`/var/lib/sdsstudio/activity.db`), so you have a record even when no phone is looking."},
+    {"screenshot": "The station's web page on a phone: the 'SDS Studio Station' header with a green connection pill, one card per scanner showing system, department and channel, and the 'Recent hits' list below. (A real capture of this page exists in the project at docs/internal/web-remote-preview.png.)"},
+    {"callout": {"kind": "note", "label": "Jargon, in plain words.", "text": "A **server** is just a program that waits for other devices to connect to it. An **access token** is a long password made of random letters and numbers; the station refuses anyone who does not know it. A **port** (here **8536**) is a numbered door on the Pi that the web page comes through."}},
+
+    {"h1": "What You Need"},
+    {"bullets": [
+      "**A Raspberry Pi 4 or Pi 5** with at least **2 GB** of memory (4 GB is comfortable; a Pi 5 with 8 GB if you plan to use speech-to-text transcripts), and its proper power supply.",
+      "**A 32 GB or larger microSD card** for the Pi (an **A2**-rated card is faster), or an SSD.",
+      "**Your scanner**: an SDS100 or SDS200 on the Pi's USB port with its USB cable, and/or an SDS200 on your network with an Ethernet cable.",
+      "**Your home network**: the Pi connected by Ethernet cable or Wi-Fi, and your phone on the same network.",
+      "**Another computer** to prepare the Pi's microSD card (once)."
+    ]},
+
+    {"h1": "Step 1: Put 64-bit Raspberry Pi OS on the Pi"},
+    {"p": "If your Pi already runs **Raspberry Pi OS (64-bit)**, skip to Step 2. To check, type `uname -m` in a terminal on the Pi: `aarch64` means 64-bit is running. (If the Pi was set up long ago, Step 3's setup also double-checks this and tells you plainly if the system is the 32-bit kind.)"},
+    {"steps": [
+      "On your other computer, download and install **Raspberry Pi Imager** from **https://www.raspberrypi.com/software/**.",
+      "Put the Pi's microSD card in the computer (a USB card reader works).",
+      "Open Raspberry Pi Imager. Choose your Pi model, then for the operating system choose **Raspberry Pi OS (64-bit)** — or **Raspberry Pi OS Lite (64-bit)** if the Pi will never have a screen. Then choose your microSD card.",
+      "When Imager offers to customize the system, use it: set the **hostname** (the Pi's name on your network — this guide uses `raspberrypi`), create a **username and password** (this guide uses the username `pi`), enter your **Wi-Fi** name and password if you are not using a network cable, and turn on **SSH** so you can type commands on the Pi from your other computer.",
+      "Write the card, put it in the Pi, and power the Pi on. Give it a few minutes the first time."
+    ]},
+    {"callout": {"kind": "important", "label": "It must be a 64-bit system.", "text": "The 32-bit Raspberry Pi OS will not work, even on a Pi 4 or Pi 5. Look for **(64-bit)** in the name when you choose it in Imager."}},
+    {"h2": "Typing commands on the Pi"},
+    {"p": "If the Pi has a screen and keyboard, open **Terminal** from its menu. If it has no screen, use **SSH** from your other computer: open PowerShell (Windows) or Terminal (Mac or Linux) and type the following, using **your own** username and hostname from Imager (shown here with `pi` and `raspberrypi`):"},
+    {"code": "ssh pi@raspberrypi.local"},
+    {"p": "The first time, it asks `Are you sure you want to continue connecting (yes/no/[fingerprint])?` — type `yes` and press **Enter**. Then type the Pi password you set in Imager (nothing shows as you type) and press **Enter**. The prompt changes to something like `pi@raspberrypi:~ $`. Every command from here on is typed there."},
+
+    {"h1": "Step 2: Connect the Scanner to the Pi"},
+    {"p": "Do this **before** Step 3, so the setup finds the scanner by itself."},
+    {"bullets": [
+      "**SDS100 or SDS200 over USB:** turn the scanner on and plug its USB cable into one of the Pi's USB ports. The scanner's screen shows **USB Cable Detected — Select USB mode — Mass Storage=\"E\" / Serial Port=\".\"**. Press the scanner's **. / no** key to choose **Serial Port**. (If you press **E / yes** by mistake you get Mass Storage instead — unplug the cable, plug it back in, and press **. / no** this time.)",
+      "**SDS200 over your network:** connect the SDS200's Ethernet jack to your router or network switch, and find its IP address (Chapter 6, 'Finding the SDS200's address'). Write it down — for example `192.168.1.60`."
+    ]},
+    {"p": "You can do both: the station runs several scanners at once."},
+
+    {"h1": "Step 3: Run the One-Command Setup"},
+    {"p": "On the Pi, paste this line and press **Enter**:"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash"},
+    {"p": "If it asks for a password, type the Pi password (nothing shows as you type) and press **Enter**. The first part runs by itself:"},
+    {"code": [
+      "SDS Studio setup — Uniden SDS100 / SDS200 programming and control",
+      "",
+      "==> Checking this computer",
+      "  OK: Processor: aarch64 (arm64), packages: .deb, model: Raspberry Pi 5 Model B Rev 1.0",
+      "",
+      "==> Downloading SDS Studio",
+      "  Release v1.0.0: sdsstudio_1.0.0_arm64.deb",
+      "  OK: Download checked (SHA-256)",
+      "  OK: Downloaded sdsstudio_1.0.0_arm64.deb",
+      "",
+      "==> Installing SDS Studio",
+      "  ...",
+      "  OK: SDS Studio installed in /opt/sdsstudio  (commands: sdsstudio, sds)",
+      "",
+      "==> Allowing USB scanner access",
+      "  OK: Added pi to the dialout group — log out and back in (or restart) for this to take effect"
+    ]},
+    {"p": "The install step prints a page of messages from the Pi's package tool and can take a few minutes on a Pi. Your model line will match your own Pi."},
+
+    {"h1": "Step 4: Every Question, Explained"},
+    {"p": "Now the setup asks about the station. Each question shows its default in square brackets; capital letter = default. **Pressing Enter at every question gives a working station.** Here is each one in the order you will see it."},
+    {"h2": "1. Set up the station server?"},
+    {"code": [
+      "==> Station server (phone/tablet web remote)",
+      "  The station server lets a phone or tablet on your network see and control the scanner.",
+      "  Set up the station server on this computer? [Y/n]:"
+    ]},
+    {"p": "Press **Enter** (Yes). On a Raspberry Pi, or any computer without a desktop, the default is Yes; on a desktop PC it is No."},
+    {"h2": "2. Keep the existing settings? (only when running the setup a second time)"},
+    {"code": "  Settings already exist in /etc/sdsstudio/server.json. Keep them (and the same access token)? [Y/n]:"},
+    {"p": "Press **Enter** to keep everything as it was, including the token your phone already knows — the setup restarts the station and prints the address again. Type `n` to start the questions over (for example, to add a scanner). A new token is made, so your phone will ask for it again."},
+    {"h2": "3. Web remote port"},
+    {"code": "  Web remote port [8536]:"},
+    {"p": "Press **Enter** to use **8536**. Only change it if another program on the Pi already uses 8536; any number from 1024 to 65535 is accepted."},
+    {"h2": "4. Create a random access token?"},
+    {"code": "  Create a random access token (the password your phone uses)? [Y/n]:"},
+    {"p": "Press **Enter**. The setup makes a strong random token (about 43 letters, numbers, `-` and `_`). If you type `n`, it asks `Type the access token to use (at least 12 characters, no spaces)` — choose something long; 16 characters or more avoids a 'short token' warning from the station."},
+    {"h2": "5. Scanners on USB"},
+    {"code": [
+      "  Scanners — the server can run one or more SDS100/SDS200 scanners.",
+      "  (USB: set the scanner's USB mode to \"Serial Port\" when it asks after plugging in.)",
+      "  Use the USB scanner on /dev/serial/by-id/usb-…-if00 ? [Y/n]:",
+      "    Name for this scanner [SDS100]:"
+    ]},
+    {"p": "The setup lists every USB serial device it finds. The long name after `/dev/serial/by-id/` comes from the device itself, so yours will look different; this kind of name stays the same when the Pi restarts. For a device made by Uniden the default is **Yes** — press **Enter**. For anything else (a GPS receiver, a radio) the default is **No**. Then it asks for a friendly name to show on your phone: press **Enter** to accept the suggestion, or type your own, such as `Kitchen SDS100`."},
+    {"p": "If nothing is plugged in (or the scanner is in Mass Storage mode) you will see `NOTE: No USB scanner found right now. Plug it in (Serial Port mode) and run this setup again to add it`."},
+    {"h2": "6. An SDS200 on your network"},
+    {"code": [
+      "  Add an SDS200 by its network IP address? Type the address, e.g. 192.168.1.60 (Enter = no more) []:",
+      "    Name for this scanner [SDS200]:"
+    ]},
+    {"p": "If you have an SDS200 on the network, type **its real address** (the one you wrote down in Step 2 — for example `192.168.1.60`) and press **Enter**, then press **Enter** again to accept the name **SDS200** or type your own. The question repeats so you can add another; when you have no more, just press **Enter** on an empty line. If you have no network scanner, press **Enter** straight away."},
+    {"p": "Afterward it reports how many it added, for example `OK: 2 scanner(s) added`, and `OK: Settings saved to /etc/sdsstudio/server.json (only the server can read it)`."},
+    {"callout": {"kind": "warning", "label": "Add at least one scanner.", "text": "The station will not start with no scanners. If you see `NOTE: No scanners added yet.`, the station fails to start at the end. Connect a scanner (Step 2) and run the setup again, answering `n` to 'Keep them?' so it asks about scanners again."}},
+    {"h2": "7. The firewall (only if one is switched on)"},
+    {"code": "  The ufw firewall is on. Allow port 8536 so phones on your network can connect? [Y/n]:"},
+    {"p": "Press **Enter**. Raspberry Pi OS does not switch on a firewall by default, so most people never see this question."},
+    {"h2": "8. The result: your phone address and token"},
+    {"code": [
+      "  OK: Station server is running and will start automatically after every restart",
+      "",
+      "  On your phone or tablet (on the same Wi-Fi/network), open:",
+      "      http://192.168.1.50:8536",
+      "      http://raspberrypi.local:8536   (also works on most phones)",
+      "",
+      "  Access token: q3Jx…(about 43 characters)…",
+      "  Enter it when the page asks. Write it down — it is also stored in /etc/sdsstudio/server.json",
+      "  (see it again with:  sudo cat /etc/sdsstudio/server.json).",
+      "",
+      "  Keep the station server on your home network or VPN — do not forward this port on your router.",
+      "",
+      "==> All done"
+    ]},
+    {"p": "Your own Pi's address and your own token appear here. **Write both down** (or copy them into a note). The address `http://192.168.1.50:8536` above is only an example; use the one your setup printed."},
+
+    {"h1": "Step 5: Open the Station on Your Phone"},
+    {"steps": [
+      "Make sure the phone is on the **same Wi-Fi network** as the Pi (not on cellular data).",
+      "Open the phone's web browser (Safari, Chrome, or similar).",
+      "Type the address your setup printed into the address bar — for example `http://192.168.1.50:8536` — and go to it. Type the `http://` and the `:8536` too.",
+      "A dark page titled **SDS Studio Station** appears with a box headed **Access token needed**.",
+      "Tap the **Access token** box, type the token exactly (it is case-sensitive), and tap **Connect**.",
+      "The box disappears. Within a second or two you see one card per scanner and a **Recent hits** list (it says **Nothing heard yet.** until the first transmission)."
+    ]},
+    {"screenshot": "The 'Access token needed' box on a phone, with the Access token field and the amber Connect button"},
+    {"p": "The phone remembers the token, so next time the page opens straight to your scanners. Add it to your home screen or bookmarks for one-tap access."},
+    {"callout": {"kind": "tip", "label": "Avoid typing a 43-character token on a phone.", "text": "You can put the token in the address once: add `/?token=` and then the token to the end of the address, for example `http://192.168.1.50:8536/?token=q3Jx…` with your whole real token. The page saves the token and removes it from the address bar. A handy way is to email or message that full link to yourself from the computer you used for SSH. Delete the message afterward — anyone with that link can control your station."}},
+    {"callout": {"kind": "note", "label": "The page mentions --generate-token.", "text": "The **Access token needed** box says the token was made with `--generate-token`. If you used the one-command setup, the setup made it for you instead — it is the same kind of token, and the one the setup printed is the right one."}},
+
+    {"h1": "Keeping the Station Running"},
+    {"p": "The station is a normal Linux **service**: it starts by itself every time the Pi powers up, and restarts itself if it ever stops unexpectedly. These commands manage it (type them on the Pi):"},
+    {"table": {
+      "headers": ["To do this", "Type this"],
+      "widths": [2.4, 4.1],
+      "rows": [
+        ["See whether it is running", "`systemctl status sdsstudio-server` (look for **active (running)**; press **q** to get the prompt back)"],
+        ["See its latest messages (including errors and the addresses it is serving)", "`sudo journalctl -u sdsstudio-server -n 50`"],
+        ["Restart it (after changing settings)", "`sudo systemctl restart sdsstudio-server`"],
+        ["Stop it until the next restart", "`sudo systemctl stop sdsstudio-server`"],
+        ["Turn it off permanently", "`sudo systemctl disable --now sdsstudio-server`"],
+        ["Turn it back on", "`sudo systemctl enable --now sdsstudio-server`"],
+        ["See the token again", "`sudo cat /etc/sdsstudio/server.json`"],
+        ["Add or change scanners, or make a new token", "Run the one-command setup again and answer `n` to 'Keep them?'"]
+      ]
+    }},
+    {"p": "When it starts, the station writes lines like these to its messages, which you can see with the `journalctl` command above:"},
+    {"code": [
+      "Activity database: /var/lib/sdsstudio/activity.db",
+      "SDS Studio station: 2 scanner(s): SDS100 (Serial /dev/serial/by-id/usb-…), SDS200 (UDP 192.168.1.60:50536)",
+      "Open the web remote on your phone or tablet at:",
+      "  http://192.168.1.50:8536/",
+      "The page asks for the access token the first time."
+    ]},
+    {"callout": {"kind": "tip", "label": "Give the Pi a fixed address.", "text": "Your router may give the Pi a different address after a power cut, and then the bookmark stops working. Most routers have a setting called **DHCP reservation** (or **static lease**) that always gives the Pi the same address — check your router's instructions. The `http://raspberrypi.local:8536` form keeps working either way on most phones."}},
+
+    {"h1": "Changing the Settings by Hand (Fallback)"},
+    {"p": "The setup writes everything for you, so most people never open this file. It is `/etc/sdsstudio/server.json`. An example of the same layout is installed at `/usr/share/doc/sdsstudio/server.example.json`. To edit it:"},
+    {"steps": [
+      "Type `sudo nano /etc/sdsstudio/server.json` and press **Enter**. The file opens in the **nano** text editor.",
+      "Make your change. Use the arrow keys to move; type normally to edit.",
+      "Press **Ctrl + O**, then **Enter** to save. Press **Ctrl + X** to leave nano.",
+      "Restart the station: `sudo systemctl restart sdsstudio-server`.",
+      "Check it started: `sudo journalctl -u sdsstudio-server -n 50`. If the file has a mistake, the message says exactly which line or setting is wrong."
+    ]},
+    {"p": "A file written by the setup looks like this (your token and scanners will differ):"},
+    {"code": [
+      "{",
+      "  \"port\": 8536,",
+      "  \"bind\": \"0.0.0.0\",",
+      "  \"token\": \"q3Jx…your token…\",",
+      "  \"activityDb\": \"/var/lib/sdsstudio/activity.db\",",
+      "  \"scanners\": [",
+      "    { \"id\": \"usb1\", \"name\": \"SDS100\", \"serial\": \"/dev/serial/by-id/usb-…\" },",
+      "    { \"id\": \"net2\", \"name\": \"SDS200\", \"udp\": \"192.168.1.60\", \"udpPort\": 50536 }",
+      "  ]",
+      "}"
+    ]},
+    {"table": {
+      "headers": ["Setting", "What it means"],
+      "widths": [1.5, 5.0],
+      "rows": [
+        ["`port`", "The web page's port number. Default **8536**."],
+        ["`bind`", "Which network the station listens on. `0.0.0.0` means every network the Pi is on (needed for phones). `127.0.0.1` means only the Pi itself."],
+        ["`https`", "Optional. Add `\"https\": true,` to serve the page over an encrypted connection with a certificate the station makes itself. The phone's browser shows a one-time warning about it; choose to continue. Your address then starts with `https://`."],
+        ["`token`", "The access token. **Required** — the station refuses to start without one. Shorter than 16 characters works but logs a warning."],
+        ["`activityDb`", "Where every hit is recorded."],
+        ["`scanners`", "One entry per scanner, inside the square brackets, separated by commas."],
+        ["`id`", "A short label used in web addresses: 1 to 32 letters, digits, `-` or `_`, and different for every scanner."],
+        ["`name`", "The friendly name shown on your phone."],
+        ["`serial`", "For a USB scanner: its port, such as `/dev/ttyACM0` or a `/dev/serial/by-id/…` name. Give **either** `serial` **or** `udp`, never both."],
+        ["`udp` and `udpPort`", "For an SDS200 on the network: its IP address, and the port **50536** (the SDS200's network-control port)."],
+        ["`pollIntervalMs`", "Optional. How often the station asks the scanner what it is doing, in thousandths of a second. Default **250** (four times a second)."],
+        ["`hitsCsv`", "Optional. A file to also write this scanner's hits to as a spreadsheet-friendly CSV, for example `/var/lib/sdsstudio/sds100-hits.csv`."]
+      ]
+    }},
+    {"callout": {"kind": "important", "label": "Spelling counts.", "text": "The station rejects any setting name it does not know (for example `udpport` instead of `udpPort`) instead of silently ignoring it, and tells you which one in its messages. That is deliberate: a typo should never leave a scanner quietly unconnected."}},
+    {"p": "To make a fresh token by hand, type `sdsstudio-server --generate-token`. It prints a new random token; paste it between the quotes after `\"token\":` in the file, save, and restart the station."},
+
+    {"h1": "Keeping It Safe"},
+    {"callout": {"kind": "warning", "label": "Never open the station to the internet.", "text": "Keep the station on your home network, or reach it from outside only through a **VPN** (a private, encrypted tunnel into your home network). Do **not** set up **port forwarding** on your router for port 8536, and never forward the SDS200's network port 50536 — the scanner's own network control has no password at all."}},
+    {"bullets": [
+      "Treat the access token like a password. Anyone who has it can control your scanners from your network.",
+      "The settings file is readable only by the station itself and the administrator; leave it that way.",
+      "If you think someone else has your token, run the setup again, answer `n` to 'Keep them?', and let it make a new one."
+    ]},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**\"WARNING: The station server did not start.\"** — Type `sudo journalctl -u sdsstudio-server -n 50` and read the last lines. The most common messages are below.",
+      "**\"No scanners are configured.\"** — You did not add a scanner. Connect one (Step 2) and run the setup again, answering `n` to 'Keep them?'.",
+      "**\"can't listen on 0.0.0.0:8536 — Is another copy already running? Pick another port with --port.\"** — Another program uses port 8536. Run the setup again and choose a different port, such as `8537`.",
+      "**\"Problems in /etc/sdsstudio/server.json\"** or **\"Couldn't read the config file\"** — A hand edit broke the file. The lines below the message say what is wrong (a missing comma, a misspelled setting, a scanner with both `serial` and `udp`). Fix it, or run the setup again to rewrite it.",
+      "**\"NOTE: This SDS Studio release does not include the station server yet — skipping this part.\"** — The release you installed has no station server. Install a newer release later and run the setup again.",
+      "**The phone says the site cannot be reached.** — Check the phone is on the same Wi-Fi (not cellular), that you typed `http://` and `:8536`, and that the station is running (`systemctl status sdsstudio-server`). If `raspberrypi.local` does not work on your phone, use the number address instead.",
+      "**\"That token wasn't accepted. Check it and try again.\"** — The token is wrong; it is case-sensitive. See it with `sudo cat /etc/sdsstudio/server.json`. If you re-ran the setup and answered `n` to 'Keep them?', the token changed.",
+      "**A scanner's card on the phone shows an error, or never shows any activity.** — For USB: check the scanner is on and in **Serial Port** mode (unplug and replug the cable, and press **. / no**). For a network SDS200: check its address has not changed (see Chapter 6).",
+      "**The USB scanner was not offered during setup.** — It was probably in Mass Storage mode, or off. Fix that and run the setup again.",
+      "**\"ERROR: Your Raspberry Pi OS is the 32-bit version\"** — Reinstall the Pi with **Raspberry Pi OS (64-bit)** (Step 1)."
+    ]},
+    {"p": "Chapter 9 has more fixes, plus how to back up the station's hit log."}
+  ]
+}
