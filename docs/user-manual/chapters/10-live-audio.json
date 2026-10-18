@@ -24,7 +24,7 @@
 
     {"h1": "Before You Start"},
     {"bullets": [
-      "The SDS200 must be on your network, and you should know its address (shown on the scanner under **Settings → Network**).",
+      "The SDS200 must be on your network, and you should know its address (shown in the scanner's network settings menu — see your scanner's manual).",
       "**Mac:** install the free **SoX** program first. **Linux and Raspberry Pi:** the `aplay` program must be installed. **Windows:** nothing extra. The Installation Guide covers each.",
       "**Only one program can listen at a time.** Close ProScan, Sentinel's audio, a web player, or another copy of SDS Studio first.",
       "For recording, also click **Connect** at the top of the Live tab, so SDS Studio knows when each transmission starts and ends."

@@ -151,6 +151,8 @@
       "widths": [1.8, 3.7, 1.0],
       "rows": [
         ["**Select the scanner's SD card (or its BCDx36HP folder)**", "Your computer's folder picker", "3"],
+        ["**Unsaved changes** (also appears when you close SDS Studio)", "Heading **Save your changes?**, the names of the unsaved favorites lists, **Save**, **Don't save**, **Cancel**", "3"],
+        ["**Not saved** (after **Save** in that window was blocked)", "The reason, **OK**", "3"],
         ["**Import channels from CSV** / **Export channels to CSV**", "Your computer's file picker", "3"],
         ["**Import from CHIRP**", "**CHIRP file**, **Browse…**, **System name**, **Department name**, **Service type**, **Use transmit tone to receive: ON/OFF**, **Skipped channels → Avoid: ON/OFF**, **Import**, **Close**, **Import report**", "6"],
         ["**Import ICS 205**", "**ICS 205 file**, **Browse…**, **System name**, **Department if blank**, **Import**, **Close**, **Import report**", "6"],

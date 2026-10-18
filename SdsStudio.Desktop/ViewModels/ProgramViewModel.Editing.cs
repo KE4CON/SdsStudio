@@ -9,7 +9,10 @@ using SdsStudio.Core.Validation;
 
 namespace SdsStudio.Desktop.ViewModels;
 
-/// <summary>A keyboard shortcut of the Program tab: the view turns each into a KeyBinding.</summary>
+/// <summary>
+/// A keyboard shortcut of the Program tab. The view's KeyDown handler looks each key press up with
+/// <see cref="ProgramViewModel.FindShortcut"/> (not KeyBindings — see ProgramView.OnKeyDown for why).
+/// </summary>
 public sealed record ProgramShortcut(string Name, Key Key, KeyModifiers Modifiers, ICommand Command);
 
 /// <summary>Where the selection sat, as index paths, so it can be found again after undo/redo rebuilds the list.</summary>
@@ -642,6 +645,7 @@ public partial class ProgramViewModel : IQuickKeyHost
     FavoritesList? IQuickKeyHost.List => _list;
     FavoritesListEntry? IQuickKeyHost.Entry => _session?.Entry;
     FavoritesIndex? IQuickKeyHost.Index => _index;
+    Core.Settings.ProfileConfig? IQuickKeyHost.Profile => _profile;
     SystemNode? IQuickKeyHost.SelectedSystem => SelectedNode?.System;
     IReadOnlyList<HpdNode> IQuickKeyHost.SelectedTreeNodes => _selectedNodes.Select(n => n.Node).ToList();
 

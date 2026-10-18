@@ -70,8 +70,10 @@
     "var card = args.Where((a, i) => !a.StartsWith(\"--\") && (live < 0 || i != live + 1) && (tab < 0 || i != tab + 1)).FirstOrDefault();",
     "card ??= services.Settings.Load().LastCardPath is { Length: > 0 } last && Directory.Exists(last) ? last : null;",
     "if (card is not null) vm.Program.LoadCard(card);",
-    "// Cancel the first shutdown request, finish disposing (bounded), then shut down for real.",
-    "var shutdown = new ShutdownCoordinator(services.DisposeAsync, () => desktop.Shutdown());",
+    "// Cancel the first shutdown request, ask about unsaved favorites-list changes (Cancel keeps",
+    "// the app running), finish disposing (bounded), then shut down for real.",
+    "var shutdown = new ShutdownCoordinator(services.DisposeAsync, () => desktop.Shutdown(),",
+    "    confirmAsync: window.ConfirmExitAsync);",
     "desktop.ShutdownRequested += shutdown.OnShutdownRequested;"
    ]
   },
@@ -82,7 +84,7 @@
    "h1": "ShutdownCoordinator: Waiting for Cleanup"
   },
   {
-   "p": "**What it does.** `ShutdownCoordinator` (in `SdsStudio.Desktop/ShutdownCoordinator.cs`) makes closing the window wait for `AppServices.DisposeAsync` — closing the scanner connection, flushing queued hits to the activity store, publishing the MQTT \"offline\" message and stopping audio — for at most ten seconds (`DefaultTimeout`)."
+   "p": "**What it does.** `ShutdownCoordinator` (in `SdsStudio.Desktop/ShutdownCoordinator.cs`) first runs an optional confirm step — the unsaved-changes prompt — and then makes closing the window wait for `AppServices.DisposeAsync` — closing the scanner connection, flushing queued hits to the activity store, publishing the MQTT \"offline\" message and stopping audio — for at most ten seconds (`DefaultTimeout`)."
   },
   {
    "p": "**Why it was built this way.** Avalonia raises `ShutdownRequested` synchronously. An `async` handler there is never awaited, so the process could exit half-way through disposal and lose the last hits — the gap an earlier edition of this chapter warned about. The standard fix is to refuse the first request, clean up, and then shut down for real:"
@@ -95,12 +97,13 @@
     "    {",
     "        case State.Done:",
     "            return;                 // cleanup finished: let this (our own) shutdown through",
+    "        case State.Confirming:",
     "        case State.Disposing:",
-    "            e.Cancel = true;        // a second click while cleaning up: keep waiting",
+    "            e.Cancel = true;        // a second click while asking or cleaning up: keep waiting",
     "            return;",
     "        default:",
     "            e.Cancel = true;",
-    "            _state = State.Disposing;",
+    "            _state = State.Confirming;",
     "            Completion = RunAsync();",
     "            return;",
     "    }",
@@ -108,8 +111,11 @@
    ]
   },
   {
-   "p": "**How it works.** `RunAsync` awaits the cleanup with `WaitAsync(timeout)`, logs a timeout or failure instead of throwing, sets the state to `Done` in a `finally` block, and calls the shutdown action — which raises `ShutdownRequested` again, and this time it is let through. A second click while cleanup is running is simply cancelled again, so it can never loop. `Completion` exposes the run so tests can await it."
+   "p": "**How it works.** `RunAsync` first awaits `confirmAsync` when one was given. If it answers false (the user chose **Cancel**, or **Save** was blocked) — or throws, which is logged — the state goes back to `Idle`, nothing is disposed and the app keeps running; the next request asks again. Otherwise it sets `Disposing`, awaits the cleanup with `WaitAsync(timeout)`, logs a timeout or failure instead of throwing, sets the state to `Done` in a `finally` block, and calls the shutdown action — which raises `ShutdownRequested` again, and this time it is let through. A second click while cleanup is running is simply cancelled again, so it can never loop. `Completion` exposes the run so tests can await it."
   },
+  {"h2": "The Unsaved-Changes Prompt"},
+  {"p": "**What it does.** Before a card is reopened or the app exits, favorites lists with unsaved edits are named and the user picks **Save**, **Don't save** or **Cancel**. **Why it was built this way.** Each list's in-memory session lives only until `LoadCard` or exit, so both used to drop unsaved work silently. The decision is view-model logic so it can be tested without a window: `ProgramViewModel.PendingChanges()` rechecks every session (other tabs edit lists in place) and returns a `PendingChangesSummary` whose `Message` is the prompt's text; `ResolvePendingChangesAsync(ask)` asks only when something is unsaved and maps the answer to a `PendingChangesOutcome` — **Save** runs `SaveAllAsync()`, the same `SaveCore` that **Save to card** uses, so validation errors (or an unwritable card) give `SaveBlocked`."},
+  {"p": "**How it works.** The view supplies `ask`: `UnsavedChangesWindow.ConfirmAsync` shows the dialog and, on `SaveBlocked`, a **Not saved** notice with the status line's reason. `ProgramView.OpenCard_Click` calls it after the folder is picked. `MainWindow.OnClosing` cancels the close, calls `ConfirmExitAsync` and closes again only on a yes; the same method is the coordinator's `confirmAsync`, and a `_exitConfirmed` flag makes sure the user is asked once whether the window's close or an app-level shutdown request (macOS Quit, logging out) comes first. Scanner Settings keeps its own unsaved state and is not covered."},
   {
    "h1": "AppServices: The Composition Root"
   },
@@ -376,7 +382,7 @@
    "callout": {
     "kind": "warning",
     "label": "Every in-place edit must announce itself",
-    "text": "New code that changes `AppServices.CurrentList` without calling `NotifyListEdited(this)` leaves the Program tab's tree stale and — worse — its Undo history intact, so the next Undo silently reverts that change. One rough edge today: the CHIRP and ICS 205 importers call `NotifyListEdited` even when nothing was added, which clears the Program tab's Undo history for no reason."
+    "text": "New code that changes `AppServices.CurrentList` without calling `NotifyListEdited(this)` leaves the Program tab's tree stale and — worse — its Undo history intact, so the next Undo silently reverts that change. The other half of the rule: announce only a real change, because the announcement clears the Program tab's Undo history. The CHIRP and ICS 205 import view-models compare `list.ToString()` before and after the import and call `NotifyListEdited` only when the text differs; `ChirpCsvImporter` also removes the system or department it created when nothing was added, so an import that adds nothing leaves the list byte-for-byte unchanged."
    }
   },
   {

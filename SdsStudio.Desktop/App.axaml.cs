@@ -31,8 +31,10 @@ public partial class App : Application
             var card = args.Where((a, i) => !a.StartsWith("--") && (live < 0 || i != live + 1) && (tab < 0 || i != tab + 1)).FirstOrDefault();
             card ??= services.Settings.Load().LastCardPath is { Length: > 0 } last && Directory.Exists(last) ? last : null;
             if (card is not null) vm.Program.LoadCard(card);
-            // Cancel the first shutdown request, finish disposing (bounded), then shut down for real.
-            var shutdown = new ShutdownCoordinator(services.DisposeAsync, () => desktop.Shutdown());
+            // Cancel the first shutdown request, ask about unsaved favorites-list changes (Cancel keeps
+            // the app running), finish disposing (bounded), then shut down for real.
+            var shutdown = new ShutdownCoordinator(services.DisposeAsync, () => desktop.Shutdown(),
+                confirmAsync: window.ConfirmExitAsync);
             desktop.ShutdownRequested += shutdown.OnShutdownRequested;
             // DEV-ONLY (screenshots): --tab <header> opens that tab, e.g. --tab Activity.
             if (tab >= 0 && tab + 1 < args.Length)

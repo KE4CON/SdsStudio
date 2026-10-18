@@ -51,8 +51,10 @@ public partial class ImportIcs205ViewModel : ViewModelBase
         {
             DefaultDepartment = string.IsNullOrWhiteSpace(DefaultDepartment) ? new Ics205ImportOptions().DefaultDepartment : DefaultDepartment.Trim(),
         };
+        var before = list.ToString();
         var report = Ics205.Import(list, system, csv, options);
-        _app.NotifyListEdited(this);
+        // Announce only a real change: the announcement clears the Program tab's undo history.
+        if (!string.Equals(list.ToString(), before, StringComparison.Ordinal)) _app.NotifyListEdited(this);
         Report = new ImportReportViewModel(report, Path.GetFileName(FilePath));
         Status = report.Added > 0
             ? $"Done. The channels are in the \"{system}\" system, one department per Zone/Group. Review them on the Program tab, then Save to card."

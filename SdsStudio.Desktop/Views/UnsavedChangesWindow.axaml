@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SdsStudio.Desktop.Views.UnsavedChangesWindow"
+        Title="Unsaved changes" Width="500" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <!-- Two uses: the Save / Don't save / Cancel question (Ask), and a one-button notice when
+       Save was blocked (Notice). The view-model decides; this window only shows and answers. -->
+  <StackPanel Margin="18,16,18,12">
+    <TextBlock x:Name="Heading" Classes="h" FontSize="15" Margin="0,0,0,8" Text="Save your changes?" />
+    <TextBlock x:Name="MessageText" TextWrapping="Wrap" Margin="0,0,0,8" />
+    <TextBlock x:Name="DetailText" TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,8" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+      <Button x:Name="SaveButton" Content="Save" Classes="accent" IsDefault="True" Click="Save_Click"
+              ToolTip.Tip="Save every changed favorites list to the card (the same as Save to card), then continue." />
+      <Button x:Name="DontSaveButton" Content="Don't save" Click="DontSave_Click"
+              ToolTip.Tip="Continue without saving. The unsaved changes are lost; the card keeps what was last saved." />
+      <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Click="Cancel_Click"
+              ToolTip.Tip="Go back to SDS Studio with your changes still there, unsaved." />
+      <Button x:Name="OkButton" Content="OK" Classes="accent" IsVisible="False" Click="Cancel_Click" />
+    </StackPanel>
+  </StackPanel>
+</Window>

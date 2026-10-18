@@ -107,7 +107,10 @@ public partial class ProgramView : UserControl
             Title = "Select the scanner's SD card (or its BCDx36HP folder)",
             AllowMultiple = false,
         });
-        if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path) Vm.LoadCard(path);
+        if (folders.Count == 0 || folders[0].TryGetLocalPath() is not { } path) return;
+        // Opening a card replaces every list opened this session: ask before unsaved edits are dropped.
+        if (TopLevel.GetTopLevel(this) is Window owner && !await UnsavedChangesWindow.ConfirmAsync(owner, Vm, "open the other card")) return;
+        Vm.LoadCard(path);
     }
 
     private static readonly FilePickerFileType Csv = new("CSV") { Patterns = new[] { "*.csv" } };

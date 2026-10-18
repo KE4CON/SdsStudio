@@ -129,6 +129,25 @@ public class ChirpCsvImporterTests
         var report = ChirpCsvImporter.Import(list, "S", "D", "a,b,c\r\n1,2,3\r\n");
         Assert.Equal(0, report.Added);
         Assert.Single(report.Skipped);
+        Assert.Empty(list.ConventionalSystems); // the system made for the import is removed again
+    }
+
+    [Fact]
+    public void Import_that_adds_nothing_leaves_the_list_byte_for_byte_unchanged()
+    {
+        var list = FavoritesList.CreateNew();
+        var existing = list.AddConventionalSystem("Repeaters");
+        existing.AddGroup("Kept, even though empty");
+        var before = list.ToString();
+
+        ChirpCsvImporter.Import(list, "Repeaters", "New dept", "a,b\r\n1,2\r\n");          // new department in an existing system
+        Assert.Equal(before, list.ToString());
+        ChirpCsvImporter.Import(list, "Repeaters", "Kept, even though empty", "a,b\r\n1,2\r\n"); // existing department: kept
+        Assert.Equal(before, list.ToString());
+
+        var added = ChirpCsvImporter.Import(list, "Repeaters", "New dept", "Location,Name,Frequency\r\n0,W9ABC,146.940000\r\n");
+        Assert.Equal(1, added.Added);
+        Assert.Equal(new[] { "Kept, even though empty", "New dept" }, existing.Groups.Select(g => g.Name));
     }
 }
 
