@@ -2,9 +2,15 @@
 using SdsStudio.Core.Csv;
 using SdsStudio.Core.Diff;
 using SdsStudio.Core.Favorites;
+using SdsStudio.Core.Import;
+using SdsStudio.Core.Settings;
 using SdsStudio.Core.Validation;
 using SdsStudio.Protocol;
 using SdsStudio.Services;
+using SdsStudio.Services.Activity;
+using SdsStudio.Services.Live;
+using SdsStudio.Services.Settings;
+using SdsStudio.Services.Updates;
 
 return await Cli.RunAsync(args);
 
@@ -21,15 +27,26 @@ static class Cli
           sds export    <file.hpd> <out.csv>           Channels and talkgroups to CSV
           sds import    <in.csv> <file.hpd>            Add CSV rows to a list (backs up first)
           sds new-list  <card> "<name>"                Create an empty favorites list
+          sds profile   <card>                         Show and check the scanner's own settings (profile.cfg)
 
-        Live control (serial: --serial /dev/ttyACM0 | COM3; network SDS200: --udp 192.168.1.50)
+        Import / export
+          sds import-chirp  <in.csv> <file.hpd> [--system "Ham Radio"] [--dept "Repeaters"]
+          sds import-ics205 <in.csv> <file.hpd> [--system "Incident"]
+          sds export-ics205 <file.hpd> <out.csv | out.html> [--incident "Name"]
+
+        Live control (serial: --serial /dev/ttyACM0 | COM3; network SDS200: --udp 192.168.1.50 [--udp-port 50536])
           sds ports                                    List serial ports
           sds status   <conn>                          Model, firmware and what it's doing now
-          sds monitor  <conn> [--log hits.csv]         Live display + hit log (Ctrl+C to stop)
+          sds monitor  <conn> [--log hits.csv]         Live display; every hit saved to the activity database,
+                                                       alerts/Home Assistant per your saved settings (Ctrl+C to stop)
           sds key      <conn> <Key> [press|long|hold]  Press a key, e.g. Avoid, KnobPush, D5
           sds hold     <conn> <SYS|DEPT|CFREQ|TGID> <index>
           sds scan     <conn>                          Resume scanning
           sds raw      <conn> "<command>"              Send any command, e.g. "GLT,FL"
+
+        Activity and app
+          sds report   [--days 7]                      Busiest channels and busiest hours from the activity database
+          sds check-update                             Is a newer SDS Studio release available?
         """;
 
     public static async Task<int> RunAsync(string[] args)
@@ -46,9 +63,15 @@ static class Cli
                 "export" => Export(Arg(args, 1), Arg(args, 2)),
                 "import" => Import(Arg(args, 1), Arg(args, 2)),
                 "new-list" => NewList(Arg(args, 1), Arg(args, 2)),
+                "profile" => Profile(Arg(args, 1)),
+                "import-chirp" => ImportChirp(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? "Ham Radio", Option(args, "--dept")),
+                "import-ics205" => ImportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? "Incident"),
+                "export-ics205" => ExportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--incident") ?? ""),
+                "report" => await Report(int.TryParse(Option(args, "--days"), out var d) ? d : 7),
+                "check-update" => await CheckUpdate(),
                 "ports" => Ports(),
                 "status" => await WithScanner(args, Status),
-                "monitor" => await WithScanner(args, c => Monitor(c, Option(args, "--log"))),
+                "monitor" => await Monitor(args),
                 "key" => await WithScanner(args, c => Key(c, Positional(args, 0), Positional(args, 1, "press"))),
                 "hold" => await WithScanner(args, async c => { await c.HoldAsync(Positional(args, 0).ToUpperInvariant(), Positional(args, 1)); return 0; }),
                 "scan" => await WithScanner(args, async c => { await c.ScanAsync(); return 0; }),
@@ -203,7 +226,7 @@ static class Cli
     {
         IScannerTransport transport =
             Option(args, "--serial") is { } port ? new SerialScannerTransport(port) :
-            Option(args, "--udp") is { } host ? new UdpScannerTransport(host) :
+            Option(args, "--udp") is { } host ? new UdpScannerTransport(host, UdpPort(args)) :
             throw new ArgumentException("Give a connection: --serial <port> or --udp <SDS200 address>.");
         await using var client = new ScannerClient(transport);
         await client.OpenAsync();
@@ -223,26 +246,130 @@ static class Cli
         return 0;
     }
 
-    static async Task<int> Monitor(ScannerClient c, string? logPath)
+    /// <summary>
+    /// Live monitor through the same LiveSession the desktop uses: every hit lands in the SQLite
+    /// activity database (the record), and saved alert / Home Assistant settings apply.
+    /// </summary>
+    static async Task<int> Monitor(string[] args)
     {
-        var logger = new HitLogger { CsvPath = logPath };
-        logger.HitStarted += i => Console.WriteLine($"{DateTime.Now:HH:mm:ss}  ▶ {i.System?.Name} / {i.Department?.Name} / {i.ChannelLabel}  {i.Frequency}{(i.Tgid.Length > 0 ? " TG " + i.Tgid : "")}");
-        logger.HitEnded += h => Console.WriteLine($"{h.End:HH:mm:ss}  ■ {h.Channel}  {h.Duration.TotalSeconds:0}s");
-
-        using var stop = new CancellationTokenSource();
-        Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
-        Console.WriteLine($"Monitoring {c.Description}{(logPath is null ? "" : $", logging hits to {logPath}")}. Ctrl+C to stop.");
-
-        // Poll GSI: works on every firmware and transport. (PSI push is available via ScannerClient.StartPushAsync.)
-        while (!stop.IsCancellationRequested)
+        var store = new SettingsStore();
+        var settings = store.Load();
+        var connection = new ConnectionSettings
         {
-            try { logger.Observe(await c.GetScannerInfoAsync(stop.Token)); }
-            catch (TimeoutException) { Console.WriteLine("(no reply — retrying)"); }
-            catch (OperationCanceledException) { break; }
-            try { await Task.Delay(250, stop.Token); } catch (OperationCanceledException) { break; }
-        }
-        logger.Close();
+            UseNetwork = Option(args, "--udp") is not null,
+            Host = Option(args, "--udp") ?? "",
+            UdpPort = UdpPort(args),
+            SerialPort = Option(args, "--serial") ?? "",
+            HitLogCsv = Option(args, "--log") ?? "",
+        };
+        if (!connection.UseNetwork && connection.SerialPort.Length == 0)
+            throw new ArgumentException("Give a connection: --serial <port> or --udp <SDS200 address>.");
+
+        await using var session = new LiveSession(settings, store.LoadSecrets());
+        await session.LoadAlertRulesAsync();
+        session.ProblemReported += m => Console.WriteLine($"  ! {m}");
+        session.Alerts.Alerted += a => Console.WriteLine($"  * Alert: {a.Title}");
+        string? lastStatus = null;
+        session.StateChanged += s =>
+        {
+            var line = $"{s.Status}{(s.LastError is { Length: > 0 } e ? " — " + e : "")}";
+            if (line != lastStatus) { lastStatus = line; Console.WriteLine($"{DateTime.Now:HH:mm:ss}  [{line}]"); }
+        };
+        session.HitLogged += h => Console.WriteLine(
+            $"{h.Hit.End:HH:mm:ss}  ■ {h.Hit.System} / {h.Hit.Department} / {h.Hit.Channel}  {h.Hit.Frequency}" +
+            $"{(h.Hit.Tgid.Length > 0 ? " TG " + h.Hit.Tgid : "")}  {h.Hit.Duration.TotalSeconds:0}s");
+
+        await session.ConnectAsync(connection);
+        Console.WriteLine($"Monitoring {(connection.UseNetwork ? connection.Host : connection.SerialPort)}. " +
+                          $"Hits are saved to {settings.Activity.ResolveDatabasePath()}. Ctrl+C to stop.");
+        var stop = new TaskCompletionSource();
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.TrySetResult(); };
+        await stop.Task;
+        await session.DisconnectAsync();
         Console.WriteLine("Stopped.");
+        return 0;
+    }
+
+    // ---- scanner settings, import/export, activity, updates -------------------------------------
+
+    static int Profile(string cardPath)
+    {
+        var card = SdCard.Open(cardPath);
+        if (card.LoadProfile() is not { } profile)
+        {
+            Console.WriteLine($"No profile.cfg at {card.ProfilePath}. The scanner writes it the first time it starts with this card.");
+            return 0;
+        }
+        var model = card.ReadScannerModel();
+        Console.WriteLine($"Model: {model}   File: {card.ProfilePath}");
+        if (profile.Global is { } g)
+            Console.WriteLine($"Volume {g.Volume}  Squelch {g.Squelch}  Priority scan {g.PriorityScanMode}  Close Call {g.CloseCallMode}");
+        if (profile.CurrentLocation is { } loc) Console.WriteLine($"Location {loc.Latitude}, {loc.Longitude}  range {loc.RangeMiles} mi");
+        Console.WriteLine($"Custom search ranges: {profile.CustomSearches.Count}   Tone-out channels: {profile.ToneOuts.Count}");
+        var issues = SettingsValidator.Validate(profile, model);
+        foreach (var i in issues.OrderByDescending(i => i.Severity)) Console.WriteLine($"   {i}");
+        Console.WriteLine($"{issues.Count(i => i.Severity == Severity.Error)} error(s), {issues.Count(i => i.Severity == Severity.Warning)} warning(s).");
+        return issues.Any(i => i.Severity == Severity.Error) ? 1 : 0;
+    }
+
+    static int ImportChirp(string csv, string hpd, string system, string? dept)
+    {
+        var list = File.Exists(hpd) ? FavoritesList.Load(hpd) : FavoritesList.CreateNew();
+        var report = ChirpCsvImporter.Import(list, system, dept ?? Path.GetFileNameWithoutExtension(csv), File.ReadAllText(csv));
+        return FinishImport(hpd, list, report);
+    }
+
+    static int ImportIcs205(string csv, string hpd, string system)
+    {
+        var list = File.Exists(hpd) ? FavoritesList.Load(hpd) : FavoritesList.CreateNew();
+        var report = Ics205.Import(list, system, File.ReadAllText(csv));
+        return FinishImport(hpd, list, report);
+    }
+
+    static int FinishImport(string hpd, FavoritesList list, ImportReport report)
+    {
+        foreach (var issue in report.Issues) Console.WriteLine($"  {issue}");
+        var backup = SaveWithBackup(hpd, list);
+        Console.WriteLine($"{report}. Saved {hpd}.{(backup is null ? "" : $" Previous version: {backup}")}");
+        return 0;
+    }
+
+    static int ExportIcs205(string hpd, string output, string incident)
+    {
+        var list = FavoritesList.Load(hpd);
+        var text = output.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || output.EndsWith(".htm", StringComparison.OrdinalIgnoreCase)
+            ? Ics205.ExportHtml(list, new Ics205Header { IncidentName = incident, DatePrepared = DateTime.Now.ToString("MM/dd/yyyy"), TimePrepared = DateTime.Now.ToString("HH:mm") })
+            : Ics205.ExportCsv(list);
+        File.WriteAllText(output, text);
+        Console.WriteLine($"Wrote {output} ({list.AllChannels().Count()} conventional channels).");
+        return 0;
+    }
+
+    static async Task<int> Report(int days)
+    {
+        var settings = new SettingsStore().Load();
+        var path = settings.Activity.ResolveDatabasePath();
+        if (!File.Exists(path)) { Console.WriteLine($"No activity database yet at {path}. Run 'sds monitor' or the desktop Live tab first."); return 0; }
+        using var store = new ActivityStore(path);
+        var to = DateTime.Now; var from = to.AddDays(-days);
+        Console.WriteLine($"Activity, last {days} day(s) — {path}\n");
+        Console.WriteLine("Busiest channels / talkgroups (by talk time):");
+        foreach (var c in await store.TopChannelsAsync(from, to, ActivityOrder.Airtime, 15))
+            Console.WriteLine($"  {c.Airtime,10:hh\\:mm\\:ss}  {c.Hits,6} hits  {c.System} / {c.Channel}");
+        Console.WriteLine("\nBy hour of day:");
+        var hours = await store.ActivityByHourAsync(from, to);
+        var max = Math.Max(1, hours.Max(h => (int?)h.Hits) ?? 1);
+        foreach (var h in hours.Where(h => h.Hits > 0)) Console.WriteLine($"  {h.Hour:00}:00  {new string('#', h.Hits * 40 / max),-40} {h.Hits}");
+        return 0;
+    }
+
+    static async Task<int> CheckUpdate()
+    {
+        var current = typeof(Cli).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        using var http = new HttpClient();
+        var info = await new UpdateChecker(http).CheckAsync(current);
+        Console.WriteLine(info is null ? $"SDS Studio {current} — no newer release found (or GitHub couldn't be reached)."
+                                       : $"SDS Studio {info.Version} is available: {info.Url}");
         return 0;
     }
 
@@ -263,6 +390,10 @@ static class Cli
     }
 
     // ---- args -------------------------------------------------------------------------------
+
+    static int UdpPort(string[] a) =>
+        Option(a, "--udp-port") is { } p ? (int.TryParse(p, out var n) && n is > 0 and < 65536 ? n : throw new ArgumentException($"--udp-port '{p}' isn't a port number."))
+                                         : UdpScannerTransport.DefaultPort;
 
     static string Arg(string[] a, int i) => i < a.Length ? a[i] : throw new ArgumentException($"Missing argument.\n\n{Usage}");
 
