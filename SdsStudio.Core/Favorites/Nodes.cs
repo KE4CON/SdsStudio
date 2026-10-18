@@ -239,6 +239,12 @@ public sealed class ConventionalChannel : ChannelNode
     public bool Attenuator { get => OnOff(Record.Get(8)); set => Record.Set(8, value ? "On" : "Off"); }
     public string VolumeOffset { get => Record.Get(10); set => Record.Set(10, value); }
     public string AlertTone { get => Record.Get(11); set => Record.Set(11, value); }
+    /// <summary>Auto/1-15.</summary>
+    public string AlertVolume { get => Record.Get(12); set => Record.Set(12, value); }
+    /// <summary>Alert Light Color: Off/Blue/Red/Magenta/Green/Cyan/Yellow/White.</summary>
+    public string AlertColor { get => Record.Get(13); set => Record.Set(13, value); }
+    /// <summary>Alert Light Pattern: On/Slow Blink/Fast Blink.</summary>
+    public string AlertPattern { get => Record.Get(14); set => Record.Set(14, value); }
     public override string NumberTag { get => Record.Get(15); set => Record.Set(15, value); }
     public override bool Priority { get => OnOff(Record.Get(16)); set => Record.Set(16, value ? "On" : "Off"); }
 
@@ -263,6 +269,12 @@ public sealed class Talkgroup : ChannelNode
     public string AudioType { get => Record.Get(5); set => Record.Set(5, value); }
     public string VolumeOffset { get => Record.Get(8); set => Record.Set(8, value); }
     public string AlertTone { get => Record.Get(9); set => Record.Set(9, value); }
+    /// <summary>Auto/1-15.</summary>
+    public string AlertVolume { get => Record.Get(10); set => Record.Set(10, value); }
+    /// <summary>Alert Light Color: Off/Blue/Red/Magenta/Green/Cyan/Yellow/White.</summary>
+    public string AlertColor { get => Record.Get(11); set => Record.Set(11, value); }
+    /// <summary>Alert Light Pattern: On/Slow Blink/Fast Blink.</summary>
+    public string AlertPattern { get => Record.Get(12); set => Record.Set(12, value); }
     public override string NumberTag { get => Record.Get(13); set => Record.Set(13, value); }
     public override bool Priority { get => OnOff(Record.Get(14)); set => Record.Set(14, value ? "On" : "Off"); }
     /// <summary>1 / 2 / Any</summary>

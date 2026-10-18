@@ -161,6 +161,12 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   the circle, no antimeridian boxes); "statewide" inferred as state-listed with no AreaCounty;
   multi-state systems searched only in the queried state's file; ZIP lookup NOT implemented
   (ZipTable format not in the spec); real state-file column order unseen.
+- Editing (Phase 6): which quick-key group sites belong to (planned with the system's department
+  keys); channel number tags unique per system (inferred); alert-pattern spelling "Slow Blink"/
+  "Fast Blink" (spec text, no file example); service-type ids 5/10/18/19/27/28/35/36 are "non" on
+  the Service Type sheet — bulk edit rejects them while Validator accepts the spec's 1-37/208-218
+  range (deliberate: Validator mirrors the parameter range); C-Freq/TGID alert tone Off/1-9 vs the
+  Trunk record's 0. UI note: undo/redo rebuilds the list in place — re-read the tree on Changed.
 - Waterfall/analyze (Phase 13): GST field units/formats; GWF/PWF ON/OFF values (1/0 sent), FFT
   value range, and whether PWF start/stop is acknowledged; JPM WF_MODE index ("0" sent); analyze
   frequency units (assumed 100 Hz); band-scope span/step tables (garbled in the spec text);
