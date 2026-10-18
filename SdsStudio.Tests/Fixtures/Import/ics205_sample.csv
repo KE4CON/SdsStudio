@@ -1,0 +1,4 @@
+Zone/Grp,Ch #,Function,Channel Name/Trunked Radio System Talkgroup,Assignment,RX Freq N or W,RX Tone/NAC,TX Freq N or W,TX Tone/NAC,Mode,Remarks
+Command,1,Command,VCALL10,Command,155.7525 N,156.7,155.7525 N,156.7,A,
+Tac,2,Tactical,7TAC51,Div B,769.14375 N,$293,799.14375 N,$293,D,
+Tac,3,Tactical,SARA TG 1001,Div C,,,,,D,SARA Network

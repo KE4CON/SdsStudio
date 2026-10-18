@@ -1,0 +1,56 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        xmlns:views="using:SdsStudio.Desktop.Views"
+        x:Class="SdsStudio.Desktop.Views.ImportIcs205Window"
+        x:DataType="vm:ImportIcs205ViewModel"
+        Title="Import ICS 205" Width="760" Height="640" MinWidth="560" MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="TextBlock.explain">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Opacity" Value="0.8" />
+      <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="14">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Classes="h" Text="Import an ICS 205 radio plan" FontSize="16" Margin="0,0,0,2" />
+      <TextBlock Classes="explain"
+                 Text="An ICS 205 is the Incident Radio Communications Plan used by emergency management. Save its channel table as a .csv file (the columns are Zone/Grp, Ch #, Function, Channel Name, Assignment, RX Freq, RX Tone/NAC, TX Freq, TX Tone/NAC, Mode, Remarks) and choose it here. Each Zone/Group becomes a department; the RX frequency and RX tone are what the scanner listens to. Talkgroup rows with no frequency are listed as skipped." />
+      <TextBlock Text="{Binding TargetListText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom">
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+        <Button Content="Import" Classes="accent" Command="{Binding ImportCommand}" IsEnabled="{Binding HasList}" />
+        <Button Content="Close" Click="Close_Click" />
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,4,0,0" />
+    </StackPanel>
+
+    <Grid RowDefinitions="Auto,*">
+      <Grid ColumnDefinitions="150,*,Auto" RowDefinitions="Auto,Auto,Auto">
+        <TextBlock Classes="label" Text="ICS 205 file" />
+        <TextBox Grid.Column="1" Text="{Binding FilePath}" PlaceholderText="Click Browse… to choose the .csv file" Margin="0,0,6,6" />
+        <Button Grid.Column="2" Content="Browse…" Click="Browse_Click" />
+
+        <TextBlock Grid.Row="1" Classes="label" Text="System name" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SystemName}" Margin="0,0,6,6" MaxLength="64"
+                 ToolTip.Tip="The conventional system the channels go into (for example the incident name). Created if it doesn't exist." />
+
+        <TextBlock Grid.Row="2" Classes="label" Text="Department if blank" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding DefaultDepartment}" Margin="0,0,6,6" MaxLength="64"
+                 ToolTip.Tip="Rows with an empty Zone/Grp column go into this department." />
+      </Grid>
+
+      <ContentControl Grid.Row="1" Content="{Binding Report}" Margin="0,8,0,0">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:ImportReportViewModel"><views:ImportReportView /></DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </Grid>
+  </DockPanel>
+</Window>

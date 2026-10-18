@@ -1,0 +1,165 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        xmlns:views="using:SdsStudio.Desktop.Views"
+        xmlns:conv="using:SdsStudio.Desktop.Converters"
+        x:Class="SdsStudio.Desktop.Views.ImportRadioReferenceWindow"
+        x:DataType="vm:ImportRadioReferenceViewModel"
+        Title="Import from RadioReference" Width="1000" Height="800" MinWidth="760" MinHeight="560"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <!-- House rule: every ToggleButton gets all three selectors. -->
+    <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D7E3F0" />
+    </Style>
+    <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.explain">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="#B3261E" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="14">
+    <!-- Sign in + ZIP code -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,16,*">
+      <StackPanel>
+        <TextBlock Classes="h" Text="1. Sign in to RadioReference" Margin="0,0,0,4" />
+        <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto,Auto,Auto">
+          <TextBlock Classes="label" Text="Username" />
+          <TextBox Grid.Column="1" Text="{Binding Username}" Margin="0,0,0,6"
+                   PlaceholderText="Your RadioReference username (not your email)" />
+          <TextBlock Grid.Row="1" Classes="label" Text="Password" />
+          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Password}" PasswordChar="•" Margin="0,0,0,6" />
+          <TextBlock Grid.Row="2" Classes="label" Text="App key" />
+          <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding AppKey}" PasswordChar="•" Margin="0,0,0,6"
+                   ToolTip.Tip="The application key RadioReference gives you for using its database from a program." />
+          <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+            <ToggleButton IsChecked="{Binding RememberCredentials}"
+                          Content="{Binding RememberCredentials, Converter={x:Static conv:RrRememberButtonTextConverter.Instance}}"
+                          ToolTip.Tip="ON: the password and app key are kept in a private file on this computer (never in settings.json). OFF: they are used for this window only, and any saved copy is removed." />
+            <Button Content="Get an app key…" Click="GetAppKey_Click" Margin="0"
+                    ToolTip.Tip="Opens radioreference.com/account/api in your browser." />
+          </StackPanel>
+        </Grid>
+        <TextBlock Classes="explain" Margin="0,6,0,0"
+                   Text="{Binding Source={x:Static vm:ImportRadioReferenceViewModel.PremiumNote}}" />
+        <TextBlock Classes="explain" Text="No app key yet? Sign in at radioreference.com/account/api and request one there (free with Premium)." />
+      </StackPanel>
+
+      <StackPanel Grid.Column="2">
+        <TextBlock Classes="h" Text="2. Find your county" Margin="0,0,0,4" />
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Classes="label" Text="ZIP code" Margin="0,0,8,6" />
+          <TextBox Text="{Binding ZipCode}" Width="90" MaxLength="5" PlaceholderText="60098" Margin="0,0,6,6" />
+          <Button Content="Look up" Classes="accent" Command="{Binding LookUpCommand}" IsEnabled="{Binding !IsBusy}" />
+          <Button Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsBusy}" Margin="0,0,0,6">
+          <ProgressBar IsIndeterminate="True" Width="140" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding BusyText}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <TextBlock Classes="h" Text="Options" />
+        <WrapPanel>
+          <ToggleButton IsChecked="{Binding IncludeEncrypted}" Margin="0,0,6,6"
+                        Content="{Binding IncludeEncrypted, Converter={x:Static conv:RrIncludeEncryptedButtonTextConverter.Instance}}" />
+          <ToggleButton IsChecked="{Binding ApplyLocations}" Margin="0,0,6,6"
+                        Content="{Binding ApplyLocations, Converter={x:Static conv:RrApplyLocationsButtonTextConverter.Instance}}" />
+        </WrapPanel>
+        <TextBlock Classes="explain"
+                   Text="Encrypted talkgroups and frequencies can't be heard on a scanner, so they are left out unless you turn this on (then they come in set to Avoid). Copy locations puts RadioReference's map position and range on each department and site, so the scanner's location control can switch them on and off as you travel." />
+      </StackPanel>
+    </Grid>
+
+    <!-- Buttons, status, report -->
+    <StackPanel DockPanel.Dock="Bottom">
+      <TextBlock Text="{Binding TargetListText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,4" />
+      <StackPanel Orientation="Horizontal">
+        <Button Content="Import" Classes="accent" Command="{Binding ImportCommand}" IsEnabled="{Binding HasCounty}" />
+        <Button Content="Close" Click="Close_Click" />
+      </StackPanel>
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Classes.error="{Binding StatusIsError}" Margin="0,2,0,6" />
+      <ContentControl Content="{Binding Report}" MaxHeight="220">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:ImportReportViewModel"><views:ImportReportView /></DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </StackPanel>
+
+    <!-- 3. Choose -->
+    <DockPanel Margin="0,10,0,0">
+      <StackPanel DockPanel.Dock="Top">
+        <TextBlock Classes="h" Text="3. Choose what to import" Margin="0,0,0,2" />
+        <TextBlock Text="{Binding CountyTitle}" FontWeight="SemiBold" IsVisible="{Binding HasCounty}" />
+        <TextBlock Classes="explain" IsVisible="{Binding !HasCounty}"
+                   Text="Enter your ZIP code and click Look up. The county's trunked radio systems and conventional frequency categories will be listed here." />
+      </StackPanel>
+      <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding HasCounty}" Margin="0,6,0,0">
+        <Border BorderThickness="1" BorderBrush="Gray" CornerRadius="4" Padding="8">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Classes="h" Text="Trunked systems" Margin="0,0,0,4" />
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Systems}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RrSystemPick">
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,6">
+                      <ToggleButton IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanImport}" Width="100" VerticalAlignment="Top"
+                                    Content="{Binding IsSelected, Converter={x:Static conv:RrSystemPickButtonTextConverter.Instance}}" />
+                      <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.65" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+
+        <Border Grid.Column="2" BorderThickness="1" BorderBrush="Gray" CornerRadius="4" Padding="8">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+              <TextBlock Classes="h" Text="Conventional frequencies" Margin="0,0,0,4" />
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <TextBlock Classes="label" Text="Put them in system" Margin="0,0,8,6" />
+                <TextBox Text="{Binding ConventionalSystemName}" MinWidth="200" MaxLength="64" Margin="0,0,0,6"
+                         ToolTip.Tip="Each chosen category becomes a department of this conventional system." />
+              </StackPanel>
+            </StackPanel>
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Categories}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RrCategoryGroup">
+                    <StackPanel Margin="0,0,0,6">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                      <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RrSubcategoryPick">
+                            <Grid ColumnDefinitions="Auto,*" Margin="12,0,0,4">
+                              <ToggleButton IsChecked="{Binding IsSelected}" Width="100"
+                                            Content="{Binding IsSelected, Converter={x:Static conv:RrSubcategoryPickButtonTextConverter.Instance}}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </DockPanel>
+  </DockPanel>
+</Window>
