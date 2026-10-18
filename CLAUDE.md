@@ -159,6 +159,8 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   Sentinel-written file; the 64-char name limit comes from the remote-command spec.
 - Alerts (Phase 11): untested against a live ntfy server or MQTT broker; Home Assistant config is
   not re-sent on HA restart (relies on retained discovery messages).
+- Map (Phase 9): how the radio interprets `[Rectangle]` records / "Rectangles" location type;
+  mouse drag/pan/zoom only checked via unit-tested math, not real pointer input.
 - Rig link (Phase 15): Hamlib has no narrow-FM mode, so NFM tunes as FM with the rig's default
   passband.
 
@@ -172,8 +174,11 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
 - MQTTnet 5.2.0.1603 (Services, Phase 11 MQTT / Home Assistant). MQTTnet.Server is NOT added;
   an in-process broker test would need it (test project only).
 - PLANNED, add only when the phase starts: NAudio (Windows audio output, Phase 12);
-  Whisper.net + runtime (optional transcription, Phase 12); a map control only if it supports
-  Avalonia 12 (Phase 9 — otherwise a custom-drawn control, no package).
+  Whisper.net + runtime (optional transcription, Phase 12).
+- Map (Phase 9) — DECIDED 2026-10-18: custom-drawn MapControl, NO package. Mapsui.Avalonia12 5.1.0
+  exists but pins a PREVIEW SkiaSharp (3.119.4-preview) beside Avalonia's own and adds ~15
+  transitive packages. OSM tiles follow the OSM tile usage policy (identifying User-Agent, cache
+  headers honored with a 7-day floor, ETag revalidation, no prefetch, attribution always drawn).
 - ASP.NET Core (Phase 14) is a shared-framework reference, not a NuGet package.
 
 ## What NOT to do
