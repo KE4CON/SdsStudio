@@ -80,6 +80,13 @@ public sealed class SdCard
     /// <summary>True when the card has a HomePatrol database (HPDB/hpdb.cfg).</summary>
     public bool HasHpdb => Hpdb.HpdbCatalog.Exists(HpdbFolder);
 
+    /// <summary>The card's firmware folder (holds the scanner's ZIP and city tables).</summary>
+    public string FirmwareFolder => Path.Combine(DataRoot, "firmware");
+
+    /// <summary>The scanner's own ZIP-code table from this card, or null when the card has none.</summary>
+    public Geo.ZipTable? LoadZipTable() =>
+        Geo.ZipTable.FindFile(FirmwareFolder) is { } path ? Geo.ZipTable.Load(path) : null;
+
     /// <summary>
     /// Opens the card's HomePatrol database (reads hpdb.cfg; state files load on demand). Read-only.
     /// Throws <see cref="FileNotFoundException"/> when the card has no HPDB/hpdb.cfg.

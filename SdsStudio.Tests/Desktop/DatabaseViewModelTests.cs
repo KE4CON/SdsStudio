@@ -338,4 +338,37 @@ public sealed class DatabaseViewModelTests : IAsyncLifetime
         var sel = Assert.Single(vm.PickedSelections());
         Assert.Equal(new[] { "Regional Law" }, (sel.Items ?? []).Select(n => n.Name));
     }
+
+    [Fact]
+    public async Task Zip_code_fills_location_and_state_from_the_cards_zip_table()
+    {
+        var vm = new DatabaseViewModel(_app);
+        var card = MakeCard("zipcard");
+        Directory.CreateDirectory(card.FirmwareFolder);
+        File.WriteAllBytes(Path.Combine(card.FirmwareFolder, "ZipTable_V1_00_00.dat"),
+            SdsStudio.Tests.Core.ZipTableFixture.Build(SdsStudio.Tests.Core.ZipTableFixture.Sample));
+        _app.Card = card;
+        await Done(vm.LoadTask);
+
+        vm.ZipCode = "22222";
+        vm.UseZipCodeCommand.Execute(null);
+        Assert.Equal("41.500000", vm.Latitude);
+        Assert.Equal("-88.250000", vm.Longitude);
+        Assert.Equal("Samplestate (SS)", vm.LocationStateFilter?.Label);
+        Assert.Contains("ZIP 22222", vm.LocationSource);
+
+        vm.ZipCode = "99999";
+        vm.UseZipCodeCommand.Execute(null);
+        Assert.Contains("isn't in the scanner's ZIP table", vm.Status);
+        Assert.Equal("41.500000", vm.Latitude); // unchanged on a miss
+    }
+
+    [Fact]
+    public async Task Zip_code_without_a_table_on_the_card_explains()
+    {
+        var vm = await Loaded();
+        vm.ZipCode = "60098";
+        vm.UseZipCodeCommand.Execute(null);
+        Assert.Contains("no ZIP table", vm.Status);
+    }
 }

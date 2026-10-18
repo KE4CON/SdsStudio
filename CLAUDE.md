@@ -150,6 +150,10 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   `Avoid StateId= TrunkId= TGroupId=` rows. NOT in the spec, found on the card and now handled:
   StateId 0 `_MultipleStates` / `s_000000.hpd` holds every multi-state system (STARCOM21 lives
   there, not in Illinois' file), and `[AreaCounty] CountyId=0` marks a statewide system.
+- ZIP table (`firmware/ZipTable_V1_00_00.dat`, not described in the spec): 16-byte records — state,
+  ZIP (or Canadian FSA), big-endian lat/lon in 1/600000° offset +90/+360; 60098, 90210, 10001 and
+  98101 decode within a mile of public centroids. Jim's SDS200 has no GPS and its location is set
+  by ZIP on the radio, which leaves profile.cfg's CurrentLocation at 0/0 — "not stored", not a bug.
 - profile.cfg: ProductName is `SDS200`; 10 LimitSearch and 32 ToneOut records; Close Call alert
   pattern spelled `Slow Blink`.
 
@@ -174,8 +178,8 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
 - HPDB (Phase 5): LM/LM_Frequency kept raw (garbled in spec); dept-vs-site avoid rows; location
   rules (range 0 = point, 0/blank coords = no location, "Rectangles" falls back to the circle, no
   antimeridian boxes); a state-listed system with NO AreaCounty at all is still treated as
-  statewide (CountyId=0 is the real marker); ZIP lookup NOT implemented (ZipTable format not in the
-  spec). See "Verified on a real card" for what is now settled.
+  statewide (CountyId=0 is the real marker); the meaning of the two ASCII digits after a Canadian FSA
+  in ZipTable_*.dat (ignored). See "Verified on a real card" for what is now settled.
 - Editing (Phase 6): which quick-key group sites belong to (planned with the system's department
   keys); channel number tags unique per system (inferred); alert-pattern spelling "Slow Blink"/
   "Fast Blink" (spec text, no file example); service-type ids 5/10/18/19/27/28/35/36 are "non" on
