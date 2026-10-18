@@ -1,0 +1,107 @@
+{
+  "order": 1,
+  "title": "Before You Start",
+  "subtitle": "What SDS Studio is, which scanners and computers it works with, what you need, and the one safety rule.",
+  "in_this_chapter": [
+    "The quick version of the whole install",
+    "What SDS Studio is",
+    "The two scanners it supports",
+    "The three ways it talks to your scanner",
+    "What you need",
+    "Which computers it runs on",
+    "The one safety rule: keep a copy of your SD card",
+    "How to use this guide"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Open one window on your computer (**PowerShell** on Windows, **Terminal** on a Mac, Linux, or Raspberry Pi), paste **one command**, and press **Enter** at every question to accept the answer already filled in. The command downloads SDS Studio, checks the download, and installs it. Then plug your scanner in with its USB cable, choose **Mass Storage** on the scanner's screen, and click **Open SD card…** in SDS Studio. Before you change anything, copy the whole SD card to your computer. That is the whole job. Every step is spelled out below, click by click."}},
+
+    {"h1": "The Whole Install on One Page"},
+    {"p": "If you only read one part of this guide, read this one. Find your computer below, open the window named, paste the command underneath it, and press **Enter** (on a Mac, **Return**). Each chapter that follows explains that command in full, shows you exactly what you will see, and tells you what to do if something goes wrong."},
+    {"p": "**Windows 10 or 11** — open **PowerShell** and paste:"},
+    {"code": "irm https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-windows.ps1 | iex"},
+    {"p": "**Mac (macOS 12 or newer)** — open **Terminal** and paste:"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-macos.sh | bash"},
+    {"p": "**Linux PC or Raspberry Pi** — open **Terminal** and paste:"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash"},
+    {"callout": {"kind": "note", "label": "Prefer to click through an installer instead?", "text": "That works too. Every chapter also has a clearly marked **by hand** section: you download one file from the releases page and double-click it. The one-command way is recommended because it picks the right file for you and checks that the download is not damaged."}},
+
+    {"h1": "What SDS Studio Is"},
+    {"p": "SDS Studio is a free program for your computer that programs and controls a Uniden SDS100 or SDS200 scanner. It does two jobs that used to take two different programs:"},
+    {"bullets": [
+      "**Programming.** It opens the scanner's **microSD card** (the small memory card inside the scanner that holds all your favorites lists) and lets you add, change, and delete systems, departments, channels, and talkgroups. Before it saves anything, it checks your work for mistakes and makes a backup copy.",
+      "**Live control.** While the scanner is running, SDS Studio shows what it is hearing, lets you hold or skip a channel, press the scanner's keys from your computer, and keeps a log of every transmission it hears."
+    ]},
+    {"p": "There is also an optional **station server** for a Raspberry Pi. It sits next to the scanner with no screen or keyboard, and lets you watch and control the scanner from the web browser on your phone or tablet. Chapter 5 covers it."},
+    {"callout": {"kind": "note", "label": "Jargon, in plain words.", "text": "A **favorites list** is a named group of the things you want your scanner to listen to. The scanner's own word for one group of radio users (a police department, a fire department) is a **department**. A **channel** is one frequency; a **talkgroup** is one group of users on a digital trunked radio system. You do not need to understand any of this to install SDS Studio."}},
+
+    {"h1": "The Two Scanners It Supports"},
+    {"p": "SDS Studio supports exactly two scanners, and only these two. This is on purpose: these are the scanners that can be properly tested against real hardware, so what the program does to them is trustworthy."},
+    {"table": {
+      "headers": ["Scanner", "What it is", "How SDS Studio can reach it"],
+      "widths": [1.2, 2.2, 3.1],
+      "rows": [
+        ["Uniden **SDS100**", "The handheld model, with a built-in battery.", "SD card (programming) and USB cable (live control)."],
+        ["Uniden **SDS200**", "The desktop or mobile model, with a network (Ethernet) jack on the back.", "SD card (programming), USB cable (live control), and your home network (live control and audio)."]
+      ]
+    }},
+    {"callout": {"kind": "important", "label": "Other Uniden scanners are not supported.", "text": "Some other Uniden scanners (for example the SDS150, BCD436HP, and BCD536HP) use similar files, but SDS Studio has **not** been tested with them and does not claim to support them. Please do not use it on those scanners."}},
+
+    {"h1": "The Three Ways It Talks to Your Scanner"},
+    {"p": "You will hear about these three connections all through this guide. Chapter 6 covers each one in detail."},
+    {"table": {
+      "headers": ["Connection", "What it is for", "Which scanners"],
+      "widths": [1.6, 3.4, 1.5],
+      "rows": [
+        ["**SD card** (USB cable in **Mass Storage** mode, or a card reader)", "Programming: opening and saving your favorites lists. The card shows up on your computer like a USB thumb drive.", "SDS100 and SDS200"],
+        ["**USB serial** (USB cable in **Serial Port** mode)", "Live control: seeing what the scanner hears, holding channels, pressing keys.", "SDS100 and SDS200"],
+        ["**Network** (an Ethernet cable from the scanner to your router)", "Live control from anywhere in the house, plus listening to the scanner's audio.", "SDS200 only"]
+      ]
+    }},
+    {"callout": {"kind": "note", "label": "One cable, two jobs, one at a time.", "text": "Each time you plug in the USB cable, the scanner asks whether you want **Mass Storage** or **Serial Port**. Mass Storage is for programming the card; Serial Port is for live control. You cannot do both at the same moment over the USB cable. To switch, unplug the cable and plug it back in, and answer the question the other way."}},
+
+    {"h1": "What You Need"},
+    {"p": "Gather these before you begin. This is the shopping list; every item is explained in the chapters that follow."},
+    {"bullets": [
+      "**An SDS100 or SDS200 scanner**, with its microSD card inside (both scanners ship with one installed).",
+      "**The USB cable that came with the scanner.** The scanner end is a small **USB Mini-B** plug; the computer end is the standard flat **USB-A** plug. If your computer only has the small oval **USB-C** sockets, use a USB-C-to-USB-A adapter or a USB-C-to-Mini-B cable. Make sure it is a **data** cable — some cheap cables only charge.",
+      "**A computer** running Windows, macOS, or Linux, or a Raspberry Pi (see the next table).",
+      "**Free disk space.** The program carries its own copy of Microsoft's .NET runtime, so allow a few hundred megabytes for it, plus room for a full copy of your SD card (the card's size is the most it can take) and any audio recordings.",
+      "**An internet connection** while you install. After that, programming and live control work with no internet at all. (The **Map** tab downloads map pictures when you use it.)",
+      "**For an SDS200 on your network (optional):** an Ethernet cable from the back of the SDS200 to your router or network switch.",
+      "**For the phone/tablet station (optional):** a Raspberry Pi 4 or Pi 5 with at least 2 GB of memory and a 32 GB or larger microSD card (an **A2**-rated card is faster)."
+    ]},
+
+    {"h1": "Which Computers It Runs On"},
+    {"p": "SDS Studio is a 64-bit program. It does not run on 32-bit systems. Here is exactly what it supports."},
+    {"table": {
+      "headers": ["Computer", "Minimum version", "Notes"],
+      "widths": [1.3, 2.4, 2.8],
+      "rows": [
+        ["Windows", "Windows 10 or Windows 11, 64-bit", "Built for regular Intel/AMD PCs. Windows-on-ARM PCs run it through Windows' built-in x64 emulation."],
+        ["Mac", "macOS 12 (Monterey) or newer", "Separate downloads for **Apple Silicon** (M1, M2, M3, M4) and **Intel** Macs. The one-command setup picks the right one."],
+        ["Linux", "64-bit Debian, Ubuntu, Linux Mint, Fedora, RHEL, or openSUSE", "Intel/AMD (x86_64) or 64-bit ARM (aarch64)."],
+        ["Raspberry Pi", "Raspberry Pi OS **(64-bit)**", "Pi 4 or Pi 5. 2 GB of memory is the minimum; a Pi 5 with 8 GB is recommended if you will use speech-to-text transcripts."]
+      ]
+    }},
+    {"callout": {"kind": "warning", "label": "Raspberry Pi: it must be the 64-bit system.", "text": "The 32-bit version of Raspberry Pi OS will not run SDS Studio, even on a Pi 4 or Pi 5. The setup command checks this and stops with a clear message if it finds the 32-bit system. Chapter 5 shows how to install the 64-bit one."}},
+
+    {"h1": "The One Safety Rule: Keep a Copy of Your SD Card"},
+    {"p": "Your scanner's microSD card may hold hours of careful programming. It is your only working copy. SDS Studio is built around protecting it:"},
+    {"bullets": [
+      "**It never changes a file you have not edited.** Anything it does not understand is kept exactly as it was.",
+      "**It checks your work before saving.** If it finds an error, it refuses to save until you fix it.",
+      "**It backs up automatically before every save.** The first time you save after opening a card, it copies the whole `favorites_lists` folder into a new folder named `SdsStudio_backups` on the card, right beside the scanner's own `BCDx36HP` folder. Each backup gets the date and time in its name, for example `SdsStudio_backups/favorites_lists_20261018_143005`."
+    ]},
+    {"callout": {"kind": "warning", "label": "The automatic backup lives on the same card.", "text": "If the card itself is lost, damaged, or accidentally erased, the automatic backup goes with it. So before you change anything the first time, **copy the entire SD card to a folder on your computer** (Chapter 6 shows how). Do it again every so often. That copy is the backup that saves you if anything goes wrong."}},
+
+    {"h1": "How to Use This Guide"},
+    {"p": "Read Chapter 1 (this one), then go straight to the chapter for your computer: **Chapter 2** for Windows, **Chapter 3** for a Mac, **Chapter 4** for a Linux PC, or **Chapter 5** for a Raspberry Pi station. Then read **Chapter 6** to connect your scanner and **Chapter 7** to open your SD card for the first time. **Chapter 8** covers updating and removing SDS Studio, and **Chapter 9** is the troubleshooting chapter: if anything goes wrong, look there first."},
+    {"p": "Along the way you will see four kinds of colored boxes:"},
+    {"callout": {"kind": "important", "label": "IMPORTANT", "text": "Something you must not skip — usually a setting that has to match on both sides."}},
+    {"callout": {"kind": "note", "label": "NOTE", "text": "A helpful clarification, or a plain-words explanation of a technical term."}},
+    {"callout": {"kind": "tip", "label": "TIP", "text": "A shortcut, or a faster way once you are comfortable."}},
+    {"callout": {"kind": "warning", "label": "WARNING", "text": "Something that can lose your programming or expose your scanner to the internet if you get it wrong."}},
+    {"p": "Shaded boxes marked **SCREENSHOT** show where a picture of the screen will appear in the finished guide; each one describes exactly what it shows, so you can follow along before the pictures are added."},
+    {"callout": {"kind": "note", "label": "About the version numbers in this guide.", "text": "File names and messages in this guide use **1.0.0** (or **v1.0.0**) as the example version. Your copy will show whatever version is current when you download it — for example `SdsStudio-v1.2.0-windows-x64-Setup.exe` instead of `SdsStudio-v1.0.0-windows-x64-Setup.exe`. That is expected. The one-command setups always fetch the newest version for you."}}
+  ]
+}

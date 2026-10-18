@@ -1,0 +1,165 @@
+{
+  "order": 4,
+  "title": "Installing on Linux",
+  "subtitle": "One command in a terminal, or a .deb / .rpm package — Debian, Ubuntu, Mint, Fedora, RHEL, and openSUSE.",
+  "in_this_chapter": [
+    "The quick version",
+    "Step 1: Open a terminal",
+    "Step 2: Paste the setup command",
+    "Step 3: Answer the questions",
+    "Step 4: Log out and back in",
+    "What the setup installed",
+    "By hand: the .deb or .rpm package",
+    "By hand: the portable .zip",
+    "Audio on Linux",
+    "Options for the setup command",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Open a terminal, paste `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash`, press **Enter**, and type your password when asked. Press **Enter** at every question to accept the default. When it says **All done**, **log out and log back in** once so you are allowed to use the scanner's USB cable. Then find **SDS Studio** in your applications menu."}},
+    {"callout": {"kind": "note", "label": "Setting up a Raspberry Pi?", "text": "The same command installs SDS Studio on a Raspberry Pi. Chapter 5 walks through it for a Pi, including the phone/tablet **station server**, which this chapter only touches on. On a regular desktop PC you can skip the station server."}},
+
+    {"h1": "Step 1: Open a Terminal"},
+    {"p": "A **terminal** is a window where you type commands. On most Linux desktops, press **Ctrl + Alt + T**. If nothing happens, open your applications menu and search for **Terminal**. A window opens with a line ending in `$` — for example `jim@shack-pc:~$`. That is the **prompt**."},
+
+    {"h1": "Step 2: Paste the Setup Command"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash"},
+    {"steps": [
+      "Copy the line above.",
+      "In the terminal, paste it with **Ctrl + Shift + V** (plain Ctrl + V does not paste in most terminals), or right-click and choose **Paste**.",
+      "Press **Enter**.",
+      "Type your own login password when it asks `[sudo] password for jim:`. **Nothing appears as you type** — that is normal. Press **Enter**."
+    ]},
+    {"callout": {"kind": "note", "label": "Jargon, in plain words.", "text": "`curl` downloads the setup script; `sudo` runs it with administrator rights, which it needs to install a program for the whole computer. If your system says `curl: command not found`, install it first with `sudo apt install curl` (Debian, Ubuntu, Mint) or `sudo dnf install curl` (Fedora, RHEL), then paste the setup command again."}},
+    {"p": "The setup introduces itself and checks your computer:"},
+    {"code": [
+      "SDS Studio setup — Uniden SDS100 / SDS200 programming and control",
+      "",
+      "==> Checking this computer",
+      "  OK: Processor: x86_64 (amd64), packages: .deb",
+      "",
+      "==> Downloading SDS Studio",
+      "  Release v1.0.0: sdsstudio_1.0.0_amd64.deb",
+      "  OK: Download checked (SHA-256)",
+      "  OK: Downloaded sdsstudio_1.0.0_amd64.deb"
+    ]},
+    {"p": "On Fedora, RHEL, or openSUSE it says `packages: .rpm` and downloads a file like `sdsstudio-1.0.0-1.x86_64.rpm` instead. **Download checked (SHA-256)** means the file matched the fingerprint published with the release."},
+    {"p": "Then it installs the package. You will see your system's own package tool (`apt`, `dnf`, `zypper`, or `yum`) print a page of messages as it also installs the few system libraries SDS Studio needs. When it is done:"},
+    {"code": [
+      "==> Installing SDS Studio",
+      "  ...",
+      "  OK: SDS Studio installed in /opt/sdsstudio  (commands: sdsstudio, sds)",
+      "",
+      "==> Allowing USB scanner access",
+      "  OK: Added jim to the dialout group — log out and back in (or restart) for this to take effect"
+    ]},
+
+    {"h1": "Step 3: Answer the Questions"},
+    {"p": "On a desktop PC there is usually just one question:"},
+    {"code": [
+      "==> Station server (phone/tablet web remote)",
+      "  The station server lets a phone or tablet on your network see and control the scanner.",
+      "  Set up the station server on this computer? [y/N]:"
+    ]},
+    {"p": "`[y/N]` means the default is **No**. **Press Enter** to skip it. You will see `Skipped. Run this setup again any time to add it.` If you do want a phone/tablet station on this PC, type `y`, press **Enter**, and follow the prompts exactly as described in **Chapter 5, Step 4** — they are the same on any Linux computer."},
+    {"p": "Finally:"},
+    {"code": [
+      "==> All done",
+      "  Desktop app:  find \"SDS Studio\" in your applications menu, or type:  sdsstudio",
+      "  Command line: type  sds --help",
+      "  Installation Guide and help: https://github.com/KE4CON/SdsStudio"
+    ]},
+
+    {"h1": "Step 4: Log Out and Back In"},
+    {"p": "The setup added your account to a group called **dialout**. Only members of that group may use serial ports — which is how SDS Studio talks to the scanner over USB. Linux only applies a new group when you log in, so:"},
+    {"steps": [
+      "Save any open work.",
+      "Log out of your desktop (or restart the computer).",
+      "Log back in."
+    ]},
+    {"callout": {"kind": "important", "label": "Skipping this causes \"permission denied\".", "text": "If you try live control before logging out and back in, connecting fails with a message about **permission denied** on a port like `/dev/ttyACM0`. Logging out and back in once fixes it for good. To check, type `groups` in a terminal and press Enter: the list should include `dialout`."}},
+
+    {"h1": "What the Setup Installed"},
+    {"table": {
+      "headers": ["What", "Where"],
+      "widths": [2.6, 3.9],
+      "rows": [
+        ["The program files", "`/opt/sdsstudio/`"],
+        ["The desktop app command", "`sdsstudio` (in `/usr/bin`)"],
+        ["The command-line tool", "`sds` (in `/usr/bin`)"],
+        ["The station server command (on releases that include it)", "`sdsstudio-server` (in `/usr/bin`)"],
+        ["Applications-menu entry", "**SDS Studio**"],
+        ["USB access rule for Uniden scanners", "`/usr/lib/udev/rules.d/60-sdsstudio-uniden.rules`"],
+        ["Station server service (switched **off** until you set it up)", "`sdsstudio-server` (systemd)"],
+        ["Example station-server settings", "`/usr/share/doc/sdsstudio/server.example.json`"],
+        ["Your desktop-app settings (created the first time you run it)", "`~/.config/SdsStudio/` — for a user named jim, `/home/jim/.config/SdsStudio/`"]
+      ]
+    }},
+    {"p": "The package also creates a background user account named `sdsstudio` that can log in nowhere and is used only to run the station server. It is harmless if you never use the server."},
+
+    {"h1": "By Hand: the .deb or .rpm Package"},
+    {"p": "Use this if the setup command cannot reach the internet from this computer, or you prefer to install the package yourself."},
+    {"steps": [
+      "In your web browser, go to **https://github.com/KE4CON/SdsStudio/releases** and open **Assets** under the newest release.",
+      "Download the package for your system from the table below. It goes to your **Downloads** folder.",
+      "Open a terminal and type `cd ~/Downloads`, then press **Enter**.",
+      "Run the install command from the table, using the **exact name of the file you downloaded**. Tip: type the first few letters, such as `sdsstudio`, and press **Tab** — the terminal fills in the rest.",
+      "Add yourself to the dialout group: `sudo usermod -aG dialout $USER` (type it exactly like that; `$USER` fills in your own user name automatically).",
+      "Log out and back in, as in Step 4."
+    ]},
+    {"table": {
+      "headers": ["Your system", "Download", "Install command (example version 1.0.0)"],
+      "widths": [1.6, 2.2, 2.7],
+      "rows": [
+        ["Debian / Ubuntu / Mint, Intel or AMD PC", "`sdsstudio_1.0.0_amd64.deb`", "`sudo apt install ./sdsstudio_1.0.0_amd64.deb`"],
+        ["Debian / Ubuntu, 64-bit ARM", "`sdsstudio_1.0.0_arm64.deb`", "`sudo apt install ./sdsstudio_1.0.0_arm64.deb`"],
+        ["Fedora / RHEL, Intel or AMD PC", "`sdsstudio-1.0.0-1.x86_64.rpm`", "`sudo dnf install ./sdsstudio-1.0.0-1.x86_64.rpm`"],
+        ["Fedora / RHEL, 64-bit ARM", "`sdsstudio-1.0.0-1.aarch64.rpm`", "`sudo dnf install ./sdsstudio-1.0.0-1.aarch64.rpm`"],
+        ["openSUSE", "the `.rpm` above for your processor", "`sudo zypper install --allow-unsigned-rpm ./sdsstudio-1.0.0-1.x86_64.rpm`"]
+      ]
+    }},
+    {"callout": {"kind": "important", "label": "Keep the ./ in front of the file name.", "text": "The `./` tells `apt` and `dnf` that you mean a file in this folder, not a package to look up online. Without it they say they cannot find the package. Using `apt install` (rather than `dpkg -i`) also installs the libraries SDS Studio needs automatically."}},
+    {"callout": {"kind": "tip", "label": "Or let the setup script install a file you already have.", "text": "Save the setup script itself as a file — in a browser, open **https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh** and use **File → Save Page As…**, saving it as `sdsstudio-setup.sh` in the same folder as your package — then, in a terminal in that folder, run `sudo bash sdsstudio-setup.sh ./sdsstudio_1.0.0_amd64.deb`. It skips the download and does everything else — including the dialout group and the station-server questions."}},
+
+    {"h1": "By Hand: the Portable .zip"},
+    {"p": "The portable archives (`SdsStudio-v1.0.0-linux-x64.zip` and `SdsStudio-v1.0.0-linux-arm64.zip`) run without installing anything. They do not add a menu entry, the USB rule, or the dialout group, so you must add yourself to dialout by hand. Unpack and run (shown for an Intel/AMD PC):"},
+    {"code": [
+      "cd ~/Downloads",
+      "unzip SdsStudio-v1.0.0-linux-x64.zip",
+      "sudo usermod -aG dialout $USER",
+      "./linux-x64/SdsStudio"
+    ]},
+    {"p": "Log out and back in after the `usermod` line before using the USB cable for live control. On a 64-bit ARM computer the folder is `linux-arm64` instead of `linux-x64`."},
+
+    {"h1": "Audio on Linux"},
+    {"p": "To play an SDS200's network audio (Chapter 6), SDS Studio on Linux uses `aplay`, part of the standard **ALSA utilities**. Most desktops already have it. If audio is needed and it is missing, SDS Studio says **Could not start 'aplay' for audio output. Install ALSA utilities (for example 'sudo apt install alsa-utils').** — run that command (on Fedora: `sudo dnf install alsa-utils`)."},
+
+    {"h1": "Options for the Setup Command"},
+    {"p": "Add `-s --` after `bash` and then the option, for example:"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --dry-run"},
+    {"table": {
+      "headers": ["Option", "What it does"],
+      "widths": [1.8, 4.7],
+      "rows": [
+        ["`--yes`", "Accept every default without asking (unattended install)."],
+        ["`--dry-run`", "Show every step it would take, change nothing. It does not need your password in this mode."],
+        ["`--version 1.2.0`", "Install that release instead of the newest. Use the real version number you want."],
+        ["`--help`", "Show the help text and stop."]
+      ]
+    }},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**\"ERROR: This setup needs administrator rights.\"** — You left out `sudo`. Paste the command again exactly as shown in Step 2 — it must end with the words `sudo bash`.",
+      "**\"ERROR: This is a 32-bit system (armv7l).\"** or **\"Your Raspberry Pi OS is the 32-bit version\"** — SDS Studio needs a 64-bit system. See Chapter 5 for installing 64-bit Raspberry Pi OS.",
+      "**\"ERROR: Could not find apt, dnf, yum or zypper.\"** — Your Linux family is not one of the supported ones. Try the portable `.zip`.",
+      "**\"ERROR: Could not reach GitHub\"** — Check your internet connection. Or download the package by hand and install it as in 'By Hand: the .deb or .rpm Package' above. (The error message suggests `sudo bash sdsstudio-setup.sh` followed by the downloaded file's name — for example `sudo bash sdsstudio-setup.sh ./sdsstudio_1.0.0_amd64.deb` — which works too once you have saved the script as described in the tip above.)",
+      "**\"ERROR: The download is damaged (checksum mismatch).\"** — Run the command again.",
+      "**\"NOTE: apt-get update reported a problem; trying the install anyway.\"** — Usually harmless. If the install then fails, fix your system's software sources (run `sudo apt update` and read its message) and try again.",
+      "**\"Unable to locate package\" when installing by hand** — You forgot the `./` before the file name, or you are not in the folder that holds the file (`cd ~/Downloads` first).",
+      "**SDS Studio does not appear in the applications menu** — Log out and back in, or start it by typing `sdsstudio` in a terminal.",
+      "**\"Permission denied\" when connecting over USB** — You have not logged out and back in since being added to dialout. See Step 4."
+    ]},
+    {"p": "With SDS Studio installed, go to **Chapter 6** to connect your scanner."}
+  ]
+}

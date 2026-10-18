@@ -1,0 +1,167 @@
+{
+  "order": 2,
+  "title": "Installing on Windows",
+  "subtitle": "One command in PowerShell, or a Setup program you double-click — Windows 10 and Windows 11.",
+  "in_this_chapter": [
+    "The quick version",
+    "Step 1: Open PowerShell",
+    "Step 2: Paste the setup command",
+    "Step 3: Answer the questions",
+    "What the setup did",
+    "By hand: the Setup program",
+    "By hand: the portable .zip",
+    "The one-time security warnings (unsigned builds)",
+    "Options for the setup command",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Open **PowerShell**, paste `irm https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-windows.ps1 | iex`, and press **Enter**. Press **Enter** again at each question to accept the default. When Windows asks **Do you want to allow this app to make changes to your device?**, click **Yes**. SDS Studio is installed in `C:\\Program Files\\SDS Studio`, with a shortcut on your Desktop and in the Start menu."}},
+
+    {"h1": "Step 1: Open PowerShell"},
+    {"p": "**PowerShell** is a window built into every copy of Windows 10 and 11 where you can type commands. You do not need to know anything about it — you will paste one line into it."},
+    {"steps": [
+      "Click the **Start** button (the Windows logo at the bottom-left or bottom-center of the screen).",
+      "Type `PowerShell` on your keyboard. You do not need to click anywhere first; the search box fills in by itself.",
+      "In the list that appears, click **Windows PowerShell**. (If you see **Terminal** or **PowerShell 7** instead, either one works just as well.)",
+      "A window opens with a dark background and a line that ends in something like `PS C:\\Users\\Jim>` — with your own user name instead of Jim. This is the **prompt**: it means PowerShell is waiting for you to type."
+    ]},
+    {"screenshot": "The Windows Start menu with 'PowerShell' typed in the search box and 'Windows PowerShell' highlighted at the top of the results, next to a freshly opened PowerShell window showing the PS C:\\Users\\Jim> prompt"},
+    {"callout": {"kind": "note", "label": "You do not need 'Run as administrator'.", "text": "Open PowerShell the normal way. The setup asks Windows for permission itself at the one moment it needs it, and Windows shows you a Yes/No box at that point."}},
+
+    {"h1": "Step 2: Paste the Setup Command"},
+    {"p": "Copy this whole line exactly as shown. The easiest way is to select it in this guide and press **Ctrl+C**."},
+    {"code": "irm https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-windows.ps1 | iex"},
+    {"steps": [
+      "Click once inside the PowerShell window.",
+      "**Right-click** inside the window — in PowerShell, a right-click pastes. (Pressing **Ctrl+V** also works in newer versions.) The command appears after the prompt.",
+      "Press **Enter**."
+    ]},
+    {"p": "You will see the setup introduce itself and check your computer:"},
+    {"code": [
+      "SDS Studio setup for Windows - Uniden SDS100 / SDS200 programming and control",
+      "",
+      "==> Checking this PC",
+      "  OK: 64-bit Windows (AMD64)",
+      "",
+      "==> Finding the latest SDS Studio",
+      "  OK: SDS Studio v1.0.0 (SdsStudio-v1.0.0-windows-x64-Setup.exe)"
+    ]},
+    {"callout": {"kind": "note", "label": "Jargon, in plain words.", "text": "`irm` is short for **Invoke-RestMethod**: it downloads the setup script from GitHub. `iex` is short for **Invoke-Expression**: it runs what was downloaded. GitHub is the website where SDS Studio's code and releases are published. The script is plain text you can read first at the same address if you like."}},
+
+    {"h1": "Step 3: Answer the Questions"},
+    {"p": "The setup asks three questions. Each one shows its default answer in capitals inside square brackets — `[Y/n]` means the default is **Yes**. **Just press Enter** to accept the default for each one."},
+    {"table": {
+      "headers": ["The question you see", "Default", "What it means"],
+      "widths": [2.6, 0.8, 3.1],
+      "rows": [
+        ["`Download and install SDS Studio v1.0.0? [Y/n]`", "Yes", "Go ahead and download the installer. Type `n` and press Enter to stop without changing anything."],
+        ["`Install with the recommended settings, without the installer screens? [Y/n]`", "Yes", "Install quietly into `C:\\Program Files\\SDS Studio` without clicking through the installer's pages. Type `n` if you want to see the pages (for example, to choose a different folder)."],
+        ["`Open SDS Studio now? [Y/n]`", "Yes", "Start SDS Studio as soon as it is installed. (Only asked when you chose the quiet install.)"]
+      ]
+    }},
+    {"p": "Between the first and second questions the setup downloads the installer and checks it:"},
+    {"code": [
+      "==> Downloading",
+      "  OK: Downloaded 85 MB",
+      "  OK: Download checked (SHA-256)"
+    ]},
+    {"p": "The size you see will differ. **Download checked (SHA-256)** means the file matched the fingerprint published with the release, so it arrived complete and undamaged."},
+    {"p": "After the second question you will see `Windows will ask 'Do you want to allow this app to make changes to your device?' - click Yes.` and Windows dims the screen and shows a **User Account Control** box."},
+    {"steps": [
+      "Read the box. It names the installer, `SdsStudio-v1.0.0-windows-x64-Setup.exe`. If the build is signed it shows a verified publisher; if it is unsigned it says **Publisher: Unknown** and asks about an app **from an unknown publisher**. Both are expected — see 'The One-Time Security Warnings' below.",
+      "Click **Yes**.",
+      "Wait. A quiet install shows nothing while it works; this usually takes under a minute. Then PowerShell continues:"
+    ]},
+    {"code": [
+      "  OK: SDS Studio is installed in C:\\Program Files\\SDS Studio",
+      "  The command-line tool is C:\\Program Files\\SDS Studio\\sds.exe",
+      "",
+      "==> All done",
+      "  Start SDS Studio from the Start menu or the desktop shortcut.",
+      "  If Windows shows 'Windows protected your PC', click 'More info' and then 'Run anyway' (one time only).",
+      "  Installation Guide and help: https://github.com/KE4CON/SdsStudio"
+    ]},
+    {"screenshot": "The User Account Control box for SdsStudio-v1.0.0-windows-x64-Setup.exe with the Yes and No buttons, the Yes button highlighted"},
+    {"p": "If you answered Yes to **Open SDS Studio now?**, the SDS Studio window opens. You can close PowerShell now — type `exit` and press **Enter**, or click the **X** at the top-right."},
+
+    {"h1": "What the Setup Did"},
+    {"p": "So you know what is on your computer now:"},
+    {"table": {
+      "headers": ["What", "Where"],
+      "widths": [2.4, 4.1],
+      "rows": [
+        ["The program", "`C:\\Program Files\\SDS Studio\\SdsStudio.exe`"],
+        ["The command-line tool `sds`", "`C:\\Program Files\\SDS Studio\\sds.exe`"],
+        ["Start menu entries", "A folder named **SDS Studio** containing **SDS Studio** and **Uninstall**"],
+        ["Desktop shortcut", "**SDS Studio**"],
+        ["An entry in Windows' app list", "**Settings → Apps → Installed apps → SDS Studio**, used to uninstall"],
+        ["Your settings (created the first time you run it)", "`%APPDATA%\\SdsStudio` — for a user named Jim, `C:\\Users\\Jim\\AppData\\Roaming\\SdsStudio`"]
+      ]
+    }},
+    {"p": "The setup removes the temporary download folder when it finishes. Nothing else on your computer is changed."},
+
+    {"h1": "By Hand: the Setup Program"},
+    {"p": "Use this if you would rather not paste a command, or if the command cannot reach the internet from your computer. It installs exactly the same thing."},
+    {"steps": [
+      "In your web browser, go to **https://github.com/KE4CON/SdsStudio/releases**.",
+      "The newest release is at the top. Scroll down to the section headed **Assets** (click **Assets** to open it if the list is folded shut).",
+      "Click **`SdsStudio-v1.0.0-windows-x64-Setup.exe`** (your version number may be newer). Your browser downloads it, usually into your **Downloads** folder.",
+      "Open **File Explorer**, go to **Downloads**, and double-click **`SdsStudio-v1.0.0-windows-x64-Setup.exe`**.",
+      "If a blue box says **Windows protected your PC**, click **More info**, then click **Run anyway**. (Explained in the next section.)",
+      "When the **User Account Control** box asks whether to allow the app to make changes to your device, click **Yes**.",
+      "The **Welcome to SDS Studio 1.0.0 Setup** page appears. Click **Next**.",
+      "The **License Agreement** page shows the GNU General Public License. Click **I Agree**.",
+      "The **Choose Install Location** page shows `C:\\Program Files\\SDS Studio`. Leave it as is and click **Install**.",
+      "A progress bar runs for a few moments. When the **Completing SDS Studio 1.0.0 Setup** page appears, leave **Start SDS Studio now** ticked if you want it to open, and click **Finish**."
+    ]},
+    {"screenshot": "The SDS Studio Setup wizard's final page, 'Completing SDS Studio 1.0.0 Setup', with the 'Start SDS Studio now' box ticked and the Finish button"},
+
+    {"h1": "By Hand: the Portable .zip (No Installation)"},
+    {"p": "The portable version runs from a folder without installing anything — handy on a USB stick or a computer where you cannot install programs. It has no Start-menu entry and no uninstaller; to remove it, delete the folder."},
+    {"steps": [
+      "On the releases page under **Assets**, click **`SdsStudio-v1.0.0-windows-x64.zip`**.",
+      "In **Downloads**, right-click the `.zip` file and choose **Extract All…**.",
+      "In the box that appears, the destination is filled in for you (a new folder next to the `.zip` with the same name). Click **Extract**.",
+      "Open the new folder and double-click **`SdsStudio.exe`**. If **Windows protected your PC** appears, click **More info** then **Run anyway**."
+    ]},
+
+    {"h1": "The One-Time Security Warnings (Unsigned Builds)"},
+    {"p": "**Code signing** is a digital seal that tells Windows who made a program. SDS Studio's Windows builds are set up to be signed automatically once the project's signing account is active. Until then, a download may be **unsigned**. It is the identical program either way — Windows simply cannot confirm the author by itself, so it asks you once."},
+    {"table": {
+      "headers": ["What you see", "What to do"],
+      "widths": [3.0, 3.5],
+      "rows": [
+        ["A blue box: **Windows protected your PC** — 'Microsoft Defender SmartScreen prevented an unrecognized app from starting.'", "Click **More info** (small text under the message). A **Run anyway** button appears. Click **Run anyway**. One time only."],
+        ["A User Account Control box that says **Publisher: Unknown**", "Click **Yes**. This is the normal permission box for an unsigned installer."],
+        ["A User Account Control box that shows a verified publisher", "Click **Yes**. This is a signed build."]
+      ]
+    }},
+    {"callout": {"kind": "note", "label": "Why you may not see SmartScreen at all.", "text": "SmartScreen mainly checks files that a web browser downloaded. If you used the one-command setup, you may never see the blue box. Either way is fine."}},
+    {"screenshot": "The 'Windows protected your PC' box before and after clicking More info, with the Run anyway button visible in the second view"},
+
+    {"h1": "Options for the Setup Command"},
+    {"p": "Most people never need these. To pass an option, use this longer form of the command, with the option at the end:"},
+    {"code": "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-windows.ps1))) -Yes"},
+    {"table": {
+      "headers": ["Option", "What it does"],
+      "widths": [1.6, 4.9],
+      "rows": [
+        ["`-Yes`", "Accept every default without asking (a fully quiet install)."],
+        ["`-DryRun`", "Show what the setup would do, but change nothing. Good for a look before you commit."],
+        ["`-Version 1.2.0`", "Install that particular release instead of the newest one. Use the real version number you want."]
+      ]
+    }},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**\"ERROR: Could not reach GitHub\"** — Your computer could not reach the internet, or a firewall or proxy blocked it. Check that a web page opens in your browser, then run the command again. If it still fails, use **By Hand: the Setup Program** above.",
+      "**\"ERROR: SDS Studio needs 64-bit Windows 10 or 11. This PC runs 32-bit Windows.\"** — SDS Studio cannot run on this computer.",
+      "**\"ERROR: The download is damaged (checksum mismatch).\"** — The file did not arrive intact. Run the command again; it downloads a fresh copy.",
+      "**\"ERROR: The installer stopped (code 2).\"** (or any other code) or **\"The installer did not start\"** — Most often you clicked **No** on the Windows permission box. Run the command again and click **Yes**.",
+      "**Red text mentioning 'irm' or 'Invoke-RestMethod' is not recognized** — You may have typed the command into the old **Command Prompt** (a window whose prompt looks like `C:\\Users\\Jim>` with no `PS` in front). Close it and open **Windows PowerShell** as in Step 1.",
+      "**The command seems to do nothing for a long time** — The download can take a minute or two on a slow connection. Wait until you see `OK: Downloaded`.",
+      "**\"This is a Windows on ARM PC\"** — This is only a note, not an error. SDS Studio runs through Windows' built-in emulation."
+    ]},
+    {"p": "With SDS Studio installed, go to **Chapter 6** to connect your scanner."}
+  ]
+}

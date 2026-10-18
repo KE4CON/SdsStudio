@@ -1,0 +1,157 @@
+{
+  "order": 9,
+  "title": "Troubleshooting and Keeping It Running",
+  "subtitle": "Symptom-by-symptom fixes for every computer, quick health checks, backups, and keeping a Raspberry Pi station healthy for years.",
+  "in_this_chapter": [
+    "The quick version",
+    "Three quick health checks",
+    "Installing: symptom → fix",
+    "Connecting the scanner: symptom → fix",
+    "The Raspberry Pi station: symptom → fix",
+    "Audio: symptom → fix",
+    "Backups: what to copy, and when",
+    "Keeping a Raspberry Pi station running",
+    "Getting help"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Most problems are one of five things: the scanner is in the wrong USB mode (unplug, replug, choose again), a Linux account was just added to **dialout** but has not logged out and back in, a one-time security approval on Windows or Mac, a wrong access token, or an SDS200 whose network address changed. Find your symptom in the tables below. And keep three backups: a **full copy of the SD card**, your **SDS Studio settings folder**, and (on a Pi) the **station's settings and hit history**."}},
+
+    {"h1": "Three Quick Health Checks"},
+    {"p": "These tell you in seconds which part is at fault. Use your own port name or address instead of the examples. On Windows, type `& \"C:\\Program Files\\SDS Studio\\sds.exe\"` in place of `sds`."},
+    {"table": {
+      "headers": ["Check", "Type this", "Good result"],
+      "widths": [1.8, 2.4, 2.3],
+      "rows": [
+        ["Can the computer see the scanner's serial port?", "`sds ports`", "A list that includes the scanner's port, e.g. `/dev/ttyACM0` or `COM5`."],
+        ["Does the scanner answer over USB?", "`sds status --serial /dev/ttyACM0`", "The model, firmware, and what it is doing now."],
+        ["Does an SDS200 answer over the network?", "`sds status --udp 192.168.1.60`", "The same, over the network."]
+      ]
+    }},
+    {"p": "If the checks work but the desktop app does not, the problem is in the app's settings (for example the wrong port picked in the **Live** tab). If the checks fail too, the problem is the cable, the scanner's mode, permissions, or the network — see the tables below."},
+
+    {"h1": "Installing: Symptom → Fix"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.6, 3.9],
+      "rows": [
+        ["**Windows: \"Windows protected your PC\"** (blue box)", "Normal for an unsigned build. Click **More info**, then **Run anyway**. One time only. (Chapter 2)"],
+        ["**Windows: User Account Control says \"Publisher: Unknown\"**", "Normal for an unsigned build. Click **Yes**."],
+        ["**Windows: 'irm' is not recognized**", "You are in the old Command Prompt. Open **Windows PowerShell** instead. (Chapter 2)"],
+        ["**Windows: \"The installer stopped (code …)\"**", "You clicked **No** at the permission box, or SDS Studio was still open. Close it and run the setup again, clicking **Yes**."],
+        ["**Mac: \"SDS Studio\" cannot be opened because Apple cannot check it** (Gatekeeper)", "macOS 12–14: **right-click** SDS Studio in Applications → **Open** → **Open**. macOS 15 or newer: **System Settings → Privacy & Security → Open Anyway**. One time only. (Chapter 3)"],
+        ["**Mac: \"Please run this WITHOUT sudo.\"**", "Paste the Mac command again with no `sudo` in front."],
+        ["**Mac: \"SDS Studio needs macOS 12 (Monterey) or newer.\"**", "Update macOS if your Mac allows it; otherwise SDS Studio cannot run on it."],
+        ["**Linux: \"This setup needs administrator rights.\"**", "Paste the command again exactly as shown in Chapter 4 — it must end with the words `sudo bash`."],
+        ["**Linux / Pi: \"This is a 32-bit system\"** or **\"Your Raspberry Pi OS is the 32-bit version\"**", "Install **Raspberry Pi OS (64-bit)** with Raspberry Pi Imager, then run the setup again. (Chapter 5)"],
+        ["**Any: \"Could not reach GitHub\"**", "Check the internet connection (open any web page). Then try again, or install by hand from the releases page."],
+        ["**Any: \"The download is damaged (checksum mismatch).\"**", "Run the setup again for a fresh download."],
+        ["**Any: \"Release … has no … package / installer / disk image\"**", "That release is missing your file. Check the releases page, or install an earlier release with the version option. (Chapter 8)"],
+        ["**Linux: \"Unable to locate package\" installing by hand**", "Put `./` before the file name and run the command from the folder holding the file (`cd ~/Downloads`)."]
+      ]
+    }},
+
+    {"h1": "Connecting the Scanner: Symptom → Fix"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.6, 3.9],
+      "rows": [
+        ["**The scanner never asks \"Select USB mode\"**", "Try a different USB cable (charge-only cables have no data wires) and a different USB socket. Make sure the scanner is on."],
+        ["**The SD card does not appear as a drive**", "The scanner is in Serial Port mode. Unplug, replug, press **E / yes** (Mass Storage)."],
+        ["**Serial port not found** — the **Live** tab's port box is empty, or `sds ports` says \"No serial ports found. Is the scanner's USB mode set to Serial?\"", "The scanner is in Mass Storage mode or unplugged. Eject the card, unplug, replug, press **. / no** (Serial Port), then click **↻** in the Live tab."],
+        ["**Linux / Pi: \"permission denied\" on /dev/ttyACM0** (or similar)", "Your account is not in the **dialout** group yet, or you have not logged out since being added. Run `sudo usermod -aG dialout $USER`, then **log out and back in** (or restart). Check with `groups` — it should list `dialout`."],
+        ["**Windows / Mac: the port is \"in use\" or \"access denied\"**", "Another program has the scanner open. Close Uniden Sentinel, ProScan, or any other scanner program — and stop a Raspberry Pi station that uses the same scanner."],
+        ["**Windows: the scanner shows with a yellow triangle in Device Manager**", "Windows did not set up the serial port. Try another cable and socket; if it persists, check Uniden's support page for your scanner for a USB driver."],
+        ["**\"No BCDx36HP data in …\" when opening the card**", "Pick the top of the card or its `BCDx36HP` folder in the folder picker. (Chapter 7)"],
+        ["**SDS200 on the network: never connects, or \"Lost contact\"**", "The scanner's address may have changed — check your router's connected-devices list and type the new address in the Live tab. Make sure the Ethernet lights are on and the computer is on the same network."],
+        ["**SDS200 on the network: a firewall is blocking the replies (UDP)**", "SDS Studio talks to the SDS200 on **UDP port 50536**. On Windows, if a **Windows Defender Firewall** box appeared and you clicked **Cancel**, allow SDS Studio on **Private networks** in **Windows Security → Firewall & network protection → Allow an app through firewall**. Third-party firewalls: allow SDS Studio, or UDP port 50536 to the scanner's address. Make sure your network is set to **Private**, not **Public**."],
+        ["**Mac (macOS 15+): the SDS200 never answers**", "Allow local network access: **System Settings → Privacy & Security → Local Network** → switch **SDS Studio** on."]
+      ]
+    }},
+
+    {"h1": "The Raspberry Pi Station: Symptom → Fix"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.6, 3.9],
+      "rows": [
+        ["**The station server won't start** (\"WARNING: The station server did not start.\")", "Read why: `sudo journalctl -u sdsstudio-server -n 50`. The last lines name the problem."],
+        ["**journalctl says \"No scanners are configured.\"**", "Connect a scanner and run the setup again, answering `n` to 'Keep them?' so it asks about scanners. (Chapter 5)"],
+        ["**journalctl says \"No access token. Refusing to start an open web remote.\"**", "The settings file lost its token. Run the setup again and let it make one, or add one by hand (`sdsstudio-server --generate-token`). (Chapter 5)"],
+        ["**journalctl says \"can't listen on 0.0.0.0:8536\"**", "Something else uses that port. Run the setup again and pick another port, such as 8537."],
+        ["**journalctl says \"Problems in /etc/sdsstudio/server.json\" or \"Couldn't read the config file\"**", "A hand edit has a mistake (missing comma, misspelled setting name, a scanner with both `serial` and `udp`). Fix it with `sudo nano /etc/sdsstudio/server.json`, or rerun the setup."],
+        ["**Token rejected** — the phone says \"That token wasn't accepted. Check it and try again.\"", "Type it again exactly — it is case-sensitive. See the real token with `sudo cat /etc/sdsstudio/server.json`. If you reran the setup and answered `n` to 'Keep them?', the token changed."],
+        ["**The phone cannot reach the page at all**", "Phone on the same Wi-Fi (not cellular)? Typed `http://` and `:8536`? Station running (`systemctl status sdsstudio-server`)? If the `.local` name fails, use the number address. If a firewall is on, allow TCP port 8536 (`sudo ufw allow 8536/tcp`)."],
+        ["**The bookmark stopped working after a power cut**", "The Pi got a new address from the router. Find it with `hostname -I` on the Pi, and set a **DHCP reservation** in your router so it never changes."],
+        ["**The USB scanner on the Pi stopped responding after it was unplugged**", "Plug it back in and choose **Serial Port** again. Then `sudo systemctl restart sdsstudio-server`."]
+      ]
+    }},
+
+    {"h1": "Audio: Symptom → Fix"},
+    {"table": {
+      "headers": ["Symptom", "Fix"],
+      "widths": [2.6, 3.9],
+      "rows": [
+        ["**No audio on macOS** — \"Could not start SoX 'play' for macOS audio output. Install SoX with 'brew install sox'.\"", "Install SoX: `brew install sox` (install Homebrew first from https://brew.sh if needed). Then try again."],
+        ["**No audio on Linux / Pi** — \"Could not start 'aplay' for audio output.\"", "Install the ALSA utilities: `sudo apt install alsa-utils` (Fedora: `sudo dnf install alsa-utils`)."],
+        ["**No audio, and another program is listening to the SDS200**", "The SDS200 is reported to stream to one listener at a time. Close the other listener. If one just disconnected, wait about a minute — SDS Studio retries by itself."],
+        ["**Audio is silent but connected**", "The scanner sends silence while nothing is being received. Wait for a transmission."]
+      ]
+    }},
+
+    {"h1": "Backups: What to Copy, and When"},
+    {"p": "SDS Studio already protects your card by backing up your lists on the card before every save (Chapter 7). These extra copies protect you if the card, the computer, or the Pi itself fails."},
+    {"table": {
+      "headers": ["What", "Where it is", "When to copy it"],
+      "widths": [1.8, 2.8, 1.9],
+      "rows": [
+        ["**The whole SD card**", "The scanner's microSD card (Mass Storage mode or a card reader)", "Before your first change, then after every programming session — into a new dated folder each time. (Chapter 6)"],
+        ["**SDS Studio's settings and hit history (desktop)**", "Windows `%APPDATA%\\SdsStudio`; Mac `~/Library/Application Support/SdsStudio`; Linux `~/.config/SdsStudio`", "Every few months, or before reinstalling. Close SDS Studio first so `activity.db` is copied cleanly."],
+        ["**Audio recordings**", "Windows `%LOCALAPPDATA%\\SdsStudio\\Recordings`; Mac `~/Library/Application Support/SdsStudio/Recordings`; Linux `~/.local/share/SdsStudio/Recordings`", "Whenever you want to keep them."],
+        ["**The Pi station's settings and token**", "`/etc/sdsstudio/server.json`", "After setup, and after any change."],
+        ["**The Pi station's hit history**", "`/var/lib/sdsstudio/` (mainly `activity.db`)", "Every month or so."]
+      ]
+    }},
+    {"h2": "Backing up a Raspberry Pi station"},
+    {"p": "On the Pi, these commands pause the station for a moment (so the database is copied cleanly), copy both files into a dated folder in your home folder, and start it again. Change the date to today's:"},
+    {"code": [
+      "mkdir -p ~/sdsstudio-backup-2026-10-18",
+      "sudo systemctl stop sdsstudio-server",
+      "sudo cp -a /etc/sdsstudio/server.json /var/lib/sdsstudio ~/sdsstudio-backup-2026-10-18/",
+      "sudo systemctl start sdsstudio-server",
+      "sudo chown -R $USER ~/sdsstudio-backup-2026-10-18"
+    ]},
+    {"p": "Then copy that folder off the Pi — for example to a USB stick, or to your computer with `scp -r pi@raspberrypi.local:sdsstudio-backup-2026-10-18 .` run on the computer (with your own username and hostname). A backup that stays on the Pi's own card does not protect you from that card failing."},
+    {"callout": {"kind": "warning", "label": "The settings file contains your token.", "text": "Keep the backup of `server.json` somewhere private. Anyone who has the token can control your scanners from your network."}},
+    {"h2": "Restoring a Pi station on a new card"},
+    {"steps": [
+      "Set up the new Pi card and run the one-command setup as in Chapter 5 (any answers will do — they are about to be replaced).",
+      "Copy your backup folder onto the Pi.",
+      "Stop the station: `sudo systemctl stop sdsstudio-server`.",
+      "Put the files back (with your own backup folder's name): `sudo cp ~/sdsstudio-backup-2026-10-18/server.json /etc/sdsstudio/server.json` and `sudo cp -a ~/sdsstudio-backup-2026-10-18/sdsstudio/. /var/lib/sdsstudio/`.",
+      "Give them back to the station's own account: `sudo chown sdsstudio:sdsstudio /etc/sdsstudio/server.json` and `sudo chown -R sdsstudio:sdsstudio /var/lib/sdsstudio`, then `sudo chmod 600 /etc/sdsstudio/server.json`.",
+      "Start it: `sudo systemctl start sdsstudio-server`. Your phone's saved token works again."
+    ]},
+
+    {"h1": "Keeping a Raspberry Pi Station Running"},
+    {"bullets": [
+      "**Use the official power supply.** Most strange Pi problems — random restarts, USB devices dropping off — come from a weak power supply or a long, thin cable.",
+      "**Use a good card, and keep space free.** A 32 GB or larger A2-rated microSD card, or an SSD for heavy recording. Check free space now and then with `df -h /` (the **Use%** column).",
+      "**Keep the Pi's own software up to date** every month or so: `sudo apt update` and then `sudo apt full-upgrade`, then restart with `sudo reboot`. The station starts again by itself.",
+      "**Update SDS Studio** by running the one-command setup again and keeping your settings (Chapter 8).",
+      "**After any restart, check it once**: open the station on your phone, or run `systemctl status sdsstudio-server` and look for **active (running)**.",
+      "**Shut down properly** with `sudo shutdown -h now` before unplugging the Pi's power. Pulling the plug while it is writing can damage its card.",
+      "**Give the Pi a fixed address** with a DHCP reservation in your router, so phones always find it.",
+      "**Keep it private**: home network or VPN only, never port forwarding (Chapter 5, 'Keeping It Safe')."
+    ]},
+
+    {"h1": "Getting Help"},
+    {"p": "If nothing here fixes it, report the problem on the project's GitHub page, **https://github.com/KE4CON/SdsStudio** (use its **Issues** tab). Include:"},
+    {"bullets": [
+      "Your computer and system version (for example 'Windows 11', 'macOS 15.1 on Apple Silicon', 'Raspberry Pi 5, Raspberry Pi OS 64-bit').",
+      "Your scanner model (SDS100 or SDS200) and how it is connected (SD card, USB serial, or network).",
+      "Your SDS Studio version (the setup prints it, for example `v1.0.0`).",
+      "The **exact** message you saw — copy and paste it rather than retyping.",
+      "For a Pi station, the output of `sudo journalctl -u sdsstudio-server -n 50`."
+    ]},
+    {"callout": {"kind": "warning", "label": "Never post your access token.", "text": "Before you paste a settings file or log into a public report, remove the token. Post `\"token\": \"(removed)\"` instead."}}
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "order": 6,
+  "title": "Connecting Your Scanner",
+  "subtitle": "The USB cable in Mass Storage mode for programming, in Serial Port mode for live control, and the SDS200 over your network.",
+  "in_this_chapter": [
+    "The quick version",
+    "The USB cable and the question the scanner asks",
+    "Mass Storage: opening the SD card",
+    "Make your backup copy of the card (do this first)",
+    "Using a card reader instead",
+    "Serial Port: live control over USB",
+    "Finding the serial port's name",
+    "Connecting in the Live tab",
+    "The SDS200 on your network",
+    "Finding the SDS200's address",
+    "Listening to SDS200 audio over the network",
+    "Troubleshooting"
+  ],
+  "blocks": [
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Plug the scanner's USB cable into your computer. The scanner asks **Select USB mode**: press **E / yes** for **Mass Storage** (to program the card — it shows up like a USB thumb drive) or **. / no** for **Serial Port** (for live control in the **Live** tab). Before you change anything, copy the whole card to your computer. An SDS200 can also be controlled over your home network: connect its Ethernet jack to your router, find its IP address, and type that address in the **Live** tab."}},
+
+    {"h1": "The USB Cable and the Question the Scanner Asks"},
+    {"p": "Use the USB cable that came with your scanner. Its small end is a **USB Mini-B** plug, which goes into the scanner's **USB mini port**; the flat end goes into your computer. (Uniden's owner's manuals for both the SDS100 and SDS200 call it the scanner's 'USB mini port'.)"},
+    {"p": "Every time the scanner detects the cable, it stops and shows this question on its screen:"},
+    {"code": [
+      "USB Cable Detected",
+      "Select USB mode",
+      "Mass Storage=\"E\" / Serial Port=\".\""
+    ]},
+    {"table": {
+      "headers": ["Press this key on the scanner", "You get", "Use it for"],
+      "widths": [1.9, 1.6, 3.0],
+      "rows": [
+        ["**E / yes**", "**Mass Storage**", "Programming. The scanner's microSD card appears on your computer as a drive, and SDS Studio's **Program** tab opens it."],
+        ["**. / no** (the period key)", "**Serial Port**", "Live control. SDS Studio's **Live** tab (and the Raspberry Pi station) talk to the scanner while it scans."]
+      ]
+    }},
+    {"screenshot": "The scanner's display showing 'USB Cable Detected / Select USB mode / Mass Storage=\"E\" / Serial Port=\".\"' with the E (Yes) and . (No) choices"},
+    {"callout": {"kind": "note", "label": "To switch modes, unplug and replug.", "text": "The scanner only asks when the cable is plugged in. To change from Mass Storage to Serial Port (or back), **eject** the card on your computer if it is in Mass Storage mode (see below), unplug the cable, plug it back in, and answer the question the other way."}},
+    {"callout": {"kind": "note", "label": "Where this comes from.", "text": "The wording of the question is taken from Uniden's own *SDS100/SDS200 Remote Command Specification* (version 1.02), and the owner's manuals for both scanners say 'When prompted, select Mass Storage mode' for computer programming. The USB cable is a data cable; a charge-only cable will not make the question appear."}},
+
+    {"h1": "Mass Storage: Opening the SD Card"},
+    {"steps": [
+      "Turn the scanner on and plug in the USB cable.",
+      "When the scanner asks **Select USB mode**, press **E / yes** (Mass Storage).",
+      "Wait a few seconds. Your computer shows the card as a new drive (see the table below).",
+      "Open the drive. You should see a folder named **`BCDx36HP`**. That folder holds everything the scanner needs — including `favorites_lists`, where your favorites lists live. If you see it, the connection works."
+    ]},
+    {"table": {
+      "headers": ["Computer", "Where the card appears"],
+      "widths": [1.5, 5.0],
+      "rows": [
+        ["Windows", "A new drive with its own letter (for example **E:** or **F:**) under **This PC** in **File Explorer**. Windows may also pop up a box asking what to do with it — you can close that."],
+        ["Mac", "A new disk on your desktop and under **Locations** in the **Finder** sidebar."],
+        ["Linux / Raspberry Pi", "A new drive in your file manager's sidebar. Behind the scenes it is mounted in a folder under `/media/` followed by your user name — for a user named pi, something like `/media/pi/` and then the card's name."]
+      ]
+    }},
+    {"callout": {"kind": "warning", "label": "Always eject before unplugging.", "text": "Before you unplug the cable or answer the mode question again, **eject** the card so the computer finishes writing. Windows: in File Explorer, right-click the scanner's drive and choose **Eject**. Mac: click the eject arrow next to it in the Finder sidebar (or drag it to the Trash, which turns into an eject symbol). Linux: click the eject arrow next to it in the file manager. Wait until it disappears, then unplug. Pulling the cable during a save can damage your programming."}},
+
+    {"h1": "Make Your Backup Copy of the Card (Do This First)"},
+    {"p": "SDS Studio backs up your favorites lists on the card itself every time it saves, but that does not help if the card is lost or fails. So before you change anything, copy **the whole card** to your computer. It takes a few minutes and is the best protection you can have."},
+    {"h2": "Windows"},
+    {"steps": [
+      "With the card showing in **File Explorer** (Mass Storage mode), open **Documents** in a second File Explorer window.",
+      "Right-click an empty area in Documents and choose **New → Folder**. Name it with the scanner and today's date, for example `SDS100 card backup 2026-10-18`, and press **Enter**.",
+      "Go back to the scanner's drive. Click inside it and press **Ctrl + A** to select everything, then **Ctrl + C** to copy.",
+      "Open your new backup folder and press **Ctrl + V** to paste. Wait for the copy to finish completely.",
+      "Check that the backup folder now contains a **`BCDx36HP`** folder."
+    ]},
+    {"h2": "Mac"},
+    {"steps": [
+      "With the card showing in Finder, open your **Documents** folder in a new Finder window (**File → New Finder Window**, then click **Documents**).",
+      "Choose **File → New Folder** and name it, for example `SDS200 card backup 2026-10-18`.",
+      "Click the scanner's disk in the sidebar, press **Command + A** to select everything, and drag the selection into your new folder. Wait for the copy to finish.",
+      "Check that your backup folder now contains a **`BCDx36HP`** folder."
+    ]},
+    {"h2": "Linux / Raspberry Pi"},
+    {"p": "In your file manager, make a new folder in your home folder (for example `SDS100 card backup 2026-10-18`), select everything on the card, and copy it in. Check that the backup contains **`BCDx36HP`**."},
+    {"callout": {"kind": "tip", "label": "You can program a copy, too.", "text": "SDS Studio can open your backup folder exactly like the real card. That is a safe way to practice: open the copy, make changes, and see what happens, without touching the scanner at all."}},
+
+    {"h1": "Using a Card Reader Instead"},
+    {"p": "You can also take the microSD card out of the scanner and put it in a USB card reader or your computer's card slot. It then appears as a drive exactly as described above, and everything in this guide works the same way. **Turn the scanner off before removing or inserting the card**, and follow your scanner's owner's manual for where the card sits and how to remove it."},
+
+    {"h1": "Serial Port: Live Control Over USB"},
+    {"steps": [
+      "Turn the scanner on and plug in the USB cable.",
+      "When the scanner asks **Select USB mode**, press **. / no** (Serial Port).",
+      "The scanner carries on scanning normally. Your computer now sees it as a **serial port** — a numbered or named connection that programs use to send commands to a device."
+    ]},
+    {"callout": {"kind": "important", "label": "Linux and Raspberry Pi: one extra step.", "text": "Your account must be in the **dialout** group to use serial ports. The setup command does this for you, but it only takes effect after you **log out and back in** (or restart). If you installed by hand, run `sudo usermod -aG dialout $USER` first, then log out and back in."}},
+
+    {"h1": "Finding the Serial Port's Name"},
+    {"p": "SDS Studio's **Live** tab lists the ports it can see and usually picks the scanner for you, so you may not need this. It helps when there are several ports to choose from."},
+    {"table": {
+      "headers": ["Computer", "What the scanner's port looks like", "How to see it"],
+      "widths": [1.3, 2.4, 2.8],
+      "rows": [
+        ["Windows", "`COM` and a number, for example `COM5`", "Open **Device Manager** (press the **Windows key**, type `Device Manager`, press **Enter**) and expand **Ports (COM & LPT)**."],
+        ["Mac", "`/dev/cu.usbmodem` followed by a number", "In Terminal: `ls /dev/cu.usbmodem*`"],
+        ["Linux / Raspberry Pi", "`/dev/ttyACM0` (or `ttyACM1`…)", "In a terminal: `ls /dev/ttyACM*` — or `ls /dev/serial/by-id/` for names that never change"]
+      ]
+    }},
+    {"callout": {"kind": "tip", "label": "Which one is the scanner?", "text": "Unplug the scanner and look at the list, then plug it back in (choosing Serial Port) and look again. The entry that appears is the scanner. On Windows the exact wording next to the COM number varies with your system; the COM number that comes and goes is the one you want."}},
+    {"p": "The command-line tool can list the ports too, and then ask the scanner who it is — a quick test that the connection works. Use your own port name instead of the examples:"},
+    {"table": {
+      "headers": ["Computer", "List ports", "Test the scanner"],
+      "widths": [1.2, 2.4, 2.9],
+      "rows": [
+        ["Windows (PowerShell)", "`& \"C:\\Program Files\\SDS Studio\\sds.exe\" ports`", "`& \"C:\\Program Files\\SDS Studio\\sds.exe\" status --serial COM5`"],
+        ["Mac (if you added `sds` during setup)", "`sds ports`", "`sds status --serial /dev/cu.usbmodem1101`"],
+        ["Linux / Raspberry Pi", "`sds ports`", "`sds status --serial /dev/ttyACM0`"]
+      ]
+    }},
+    {"p": "`status` prints the scanner's model, firmware, and what it is doing right now. If `ports` says **No serial ports found. Is the scanner's USB mode set to Serial?**, the scanner is in Mass Storage mode or not plugged in."},
+
+    {"h1": "Connecting in the Live Tab"},
+    {"steps": [
+      "Open SDS Studio and click the **Live** tab at the top of the window.",
+      "Click the round **USB serial** button at the top-left.",
+      "Look at the box next to it: it shows a port name. If it is not the scanner's port, click the box and pick the right one. If the scanner's port is missing, click the **↻** (refresh) button to look again.",
+      "Optional: to also save every hit to a spreadsheet file, type a file path in the **Hit log CSV (optional)** box — for example `C:\\Users\\Jim\\Documents\\hits.csv` on Windows or `/home/pi/hits.csv` on a Pi, using your own user name.",
+      "Click **Connect**.",
+      "The status line at the bottom says **Connecting to …** and then **Connected via …**. The dark panel on the left fills in with the scanner's model and firmware, and then the system, department, and channel it is on. Hits appear in **Recent hits** on the right.",
+      "When you are done, click **Disconnect**."
+    ]},
+    {"screenshot": "The Live tab, connected over USB serial: the connection bar with 'USB serial' selected and the port box showing the scanner's port, the dark scanner-display panel on the left, the Control buttons below it, and the Recent hits list on the right"},
+    {"callout": {"kind": "note", "label": "One program at a time on the USB cable.", "text": "Only connect one program to the scanner's USB serial port at a time. Close Uniden Sentinel, ProScan, or a Raspberry Pi station that uses the same scanner before you click **Connect**."}},
+
+    {"h1": "The SDS200 on Your Network"},
+    {"p": "The SDS200 has an **Ethernet** jack (a network socket, like the one on a home router). Connected to your home network, it can be controlled from any computer in the house — no USB cable needed. The SDS100 has no network jack."},
+    {"steps": [
+      "Connect an Ethernet cable from the SDS200's network jack to a free port on your router or network switch.",
+      "Turn the SDS200 on.",
+      "Find the SDS200's IP address (next section).",
+      "In SDS Studio, click the **Live** tab, then the round **Network (SDS200)** button.",
+      "Click in the address box next to it. It starts out showing `192.168.1.50` as an example — **replace it with your scanner's real address**, for example `192.168.1.60`.",
+      "Click **Connect**. The status line shows **Connecting to …**, then **Connected via …**, and the scanner panel fills in."
+    ]},
+    {"callout": {"kind": "note", "label": "Jargon, in plain words.", "text": "An **IP address** is the number your network uses to find a device, written as four numbers with dots, such as `192.168.1.60`. SDS Studio sends commands to the SDS200's network-control **port 50536** using **UDP**, a simple kind of network message. Uniden's *SDS200 Virtual Serial on Network* specification documents this port."}},
+    {"p": "To test from the command line, use the real address: `sds status --udp 192.168.1.60` (on Windows, `& \"C:\\Program Files\\SDS Studio\\sds.exe\" status --udp 192.168.1.60`)."},
+
+    {"h1": "Finding the SDS200's Address"},
+    {"p": "There are two ways. Use whichever is easier for you."},
+    {"bullets": [
+      "**From your router.** Log in to your router's web page or app and look for its list of connected devices (often called **Connected Devices**, **Attached Devices**, or **DHCP Clients**). Find the scanner's entry and note its address. Most home routers hand out these addresses automatically.",
+      "**From the scanner itself.** The SDS200 shows its network settings, including its IP address, in its own menu. The exact menu names depend on your firmware version and are not listed in Uniden's printed owner's manual, so look through the scanner's **Menu → Settings** area for its network options, or check Uniden's online help for your firmware."
+    ]},
+    {"callout": {"kind": "tip", "label": "Keep the address from changing.", "text": "If the router gives the SDS200 a new address later, SDS Studio can no longer find it. Use your router's **DHCP reservation** (or **static lease**) setting to give the scanner the same address every time."}},
+    {"callout": {"kind": "warning", "label": "Never expose the SDS200 to the internet.", "text": "The SDS200's network control has **no password**: anyone who can reach port 50536 can control the scanner. Keep it on your home network, or reach it from outside only through a VPN. **Never** set up port forwarding for it on your router."}},
+    {"callout": {"kind": "note", "label": "Firewalls.", "text": "If Windows shows a **Windows Defender Firewall** box for SDS Studio, tick **Private networks** and click **Allow access**. On a Mac running macOS 15 or newer, allow SDS Studio to find devices on your local network when asked (Chapter 3, Troubleshooting)."}},
+
+    {"h1": "Listening to SDS200 Audio Over the Network"},
+    {"p": "Besides control, the SDS200 can send its received audio over the network, and SDS Studio's network-audio feature plays it on your computer (in releases that include the audio controls; the User Manual covers using them). This section covers only what to install so audio can work. The SDS200 serves audio using **RTSP** (Real Time Streaming Protocol) on network **port 554**, as shown in Uniden's own RTSP audio trace for the SDS200. A few things to know:"},
+    {"bullets": [
+      "**Mac:** install **SoX** first (`brew install sox`; see Chapter 3).",
+      "**Linux / Raspberry Pi:** the `aplay` program must be present (`sudo apt install alsa-utils`; see Chapter 4).",
+      "**Windows:** nothing extra to install.",
+      "**One listener at a time.** SDS200 owners report that the scanner streams audio to only one listener at a time. If another program (or another copy of SDS Studio) is already listening, close it first. After a listener disconnects abruptly, owners report it can take about a minute before the scanner accepts a new one — SDS Studio waits and retries by itself.",
+      "**Silence is normal while squelched.** When nothing is being received, the scanner sends silence."
+    ]},
+    {"callout": {"kind": "note", "label": "Still being confirmed on real radios.", "text": "SDS Studio's audio follows Uniden's own published trace, but the 'one listener' and 'about a minute' behaviors come from other SDS200 owners' reports, not from Uniden's documents, and are still being confirmed against real hardware."}},
+
+    {"h1": "Troubleshooting"},
+    {"bullets": [
+      "**The scanner never asks 'Select USB mode'.** — Try another USB cable (some cheap cables only charge) and another USB socket on the computer. Make sure the scanner is turned on.",
+      "**The card does not appear on the computer.** — You chose Serial Port. Unplug, replug, and press **E / yes**. On Windows, also look in **File Explorer → This PC**.",
+      "**I see the drive but no `BCDx36HP` folder.** — You may be looking at a different drive, or the card may have been formatted. Do not save anything to it; check your backup copy.",
+      "**The Live tab's port box is empty, or says \"Pick a serial port (set the scanner's USB mode to Serial) or use the network.\"** — The scanner is in Mass Storage mode or unplugged. Replug, press **. / no**, then click **↻**.",
+      "**\"Could not connect: …\" with 'access denied' or 'permission denied' (Linux / Pi).** — You are not yet in the dialout group, or have not logged out and back in since being added. See 'Serial Port' above.",
+      "**\"Could not connect: …\" with 'access denied' or 'in use' (Windows or Mac).** — Another program has the port open. Close Sentinel, ProScan, or other scanner programs and try again.",
+      "**Windows shows the scanner with a yellow warning triangle in Device Manager.** — Windows did not set up the serial port. Try another USB socket and cable; if it persists, check Uniden's support page for your scanner for a USB driver.",
+      "**The network connection says \"Lost contact\" or never connects.** — Check the SDS200's address has not changed (look again in your router), that the Ethernet cable's lights are on, and that your computer is on the same network. Test with `sds status --udp` and the address.",
+      "**macOS never asked about the local network and the SDS200 does not answer (macOS 15+).** — Open **System Settings → Privacy & Security → Local Network** and switch **SDS Studio** on."
+    ]},
+    {"p": "With the scanner connected, go to **Chapter 7** to open your card in SDS Studio for the first time."}
+  ]
+}
