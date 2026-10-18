@@ -244,6 +244,43 @@ public class HpdbQueryTests
         finally { Directory.Delete(dir, true); }
     }
 
+    /// <summary>
+    /// Regression (2026-10-18): two searches load the same state at once; the first is cancelled.
+    /// The shared load used to run under the FIRST caller's token, so its cancellation failed the
+    /// second caller too (Database tab: a county auto-search cancelled by the Search button left
+    /// the results empty). Now the shared load ignores caller tokens and each caller waits on its own.
+    /// </summary>
+    [Fact]
+    public async Task Cancelling_one_caller_does_not_fail_another_loading_the_same_state()
+    {
+        var dir = Directory.CreateTempSubdirectory("hpdb_cancel_").FullName;
+        try
+        {
+            File.Copy(Path.Combine(HpdbFixture.Folder, "hpdb.cfg"), Path.Combine(dir, "hpdb.cfg"));
+            WriteLargeStateFile(Path.Combine(dir, HpdbCatalog.StateFileName(1)), systems: 500, groupsPerSystem: 4, channelsPerGroup: 24);
+            var c = HpdbCatalog.Load(dir);
+
+            using var first = new CancellationTokenSource();
+            var cancelled = Task.Run(() => c.LoadState(1, first.Token));
+            var other = Task.Run(() => c.LoadState(1));         // a second search, same state, no cancel
+            first.Cancel();                                      // the first search is superseded
+
+            // The first caller may finish before the cancel lands, or be cancelled — either is fine.
+            try { await cancelled.WaitAsync(TimeSpan.FromSeconds(30)); } catch (OperationCanceledException) { }
+            var file = await other.WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.NotNull(file);
+            Assert.Equal(500, file!.Systems.Count);
+            Assert.True(c.IsLoaded(1));
+
+            // And a caller that is cancelled before it starts gets its own cancellation, not a cached failure.
+            using var already = new CancellationTokenSource();
+            already.Cancel();
+            Assert.ThrowsAny<OperationCanceledException>(() => c.LoadState(2, already.Token));
+            Assert.NotNull(c.LoadState(1));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     private static int WriteLargeStateFile(string path, int systems, int groupsPerSystem, int channelsPerGroup)
     {
         var count = 0;

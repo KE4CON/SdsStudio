@@ -43,7 +43,11 @@ public sealed class HpdbCatalog
     /// <summary>Basic rules: time stamps are "MM/DD/YYYY hh:mm:ss".</summary>
     public const string TimeStampFormat = "MM/dd/yyyy HH:mm:ss";
 
-    private readonly ConcurrentDictionary<int, Lazy<HpdbStateFile?>> _stateFiles = new();
+    // One shared load per state. The load itself is NOT tied to any caller's CancellationToken: two
+    // searches can ask for the same state at once, and cancelling the first must not fail the second
+    // (bug found 2026-10-18 — a cancelled county auto-search poisoned the Search button's query).
+    // Each caller waits with its own token instead.
+    private readonly ConcurrentDictionary<int, Lazy<Task<HpdbStateFile?>>> _stateFiles = new();
     private readonly Dictionary<int, HpdbState> _statesById;
     private readonly Dictionary<int, HpdbCounty> _countiesById;
 
@@ -143,7 +147,7 @@ public sealed class HpdbCatalog
     public bool HasStateFile(int stateId) => File.Exists(StateFilePath(stateId));
 
     /// <summary>True once a state's file has been read into memory.</summary>
-    public bool IsLoaded(int stateId) => _stateFiles.TryGetValue(stateId, out var l) && l.IsValueCreated;
+    public bool IsLoaded(int stateId) => _stateFiles.TryGetValue(stateId, out var l) && l.IsValueCreated && l.Value.IsCompletedSuccessfully;
 
     /// <summary>
     /// The state's systems, reading s_xxxxxx.hpd on first use (thread-safe; read once). Returns null
@@ -151,23 +155,39 @@ public sealed class HpdbCatalog
     /// </summary>
     public HpdbStateFile? LoadState(int stateId, CancellationToken cancellationToken = default)
     {
-        var lazy = _stateFiles.GetOrAdd(stateId, id => new Lazy<HpdbStateFile?>(
-            () => HasStateFile(id) ? HpdbStateFile.Load(StateFilePath(id), id, cancellationToken) : null,
-            LazyThreadSafetyMode.ExecutionAndPublication));
+        var lazy = SharedLoad(stateId);
         try
         {
-            return lazy.Value;
+            return lazy.Value.WaitAsync(cancellationToken).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw; // this caller gave up; the shared load carries on for anyone else waiting
         }
         catch
         {
-            // Do not cache a failed/cancelled read; the next call retries.
-            _stateFiles.TryRemove(new KeyValuePair<int, Lazy<HpdbStateFile?>>(stateId, lazy));
+            // Do not cache a failed read; the next call retries.
+            _stateFiles.TryRemove(new KeyValuePair<int, Lazy<Task<HpdbStateFile?>>>(stateId, lazy));
             throw;
         }
     }
 
-    public Task<HpdbStateFile?> LoadStateAsync(int stateId, CancellationToken cancellationToken = default) =>
-        Task.Run(() => LoadState(stateId, cancellationToken), cancellationToken);
+    private Lazy<Task<HpdbStateFile?>> SharedLoad(int stateId) =>
+        _stateFiles.GetOrAdd(stateId, id => new Lazy<Task<HpdbStateFile?>>(
+            () => Task.Run(() => HasStateFile(id) ? HpdbStateFile.Load(StateFilePath(id), id, CancellationToken.None) : null),
+            LazyThreadSafetyMode.ExecutionAndPublication));
+
+    public async Task<HpdbStateFile?> LoadStateAsync(int stateId, CancellationToken cancellationToken = default)
+    {
+        var lazy = SharedLoad(stateId);
+        try { return await lazy.Value.WaitAsync(cancellationToken).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch
+        {
+            _stateFiles.TryRemove(new KeyValuePair<int, Lazy<Task<HpdbStateFile?>>>(stateId, lazy));
+            throw;
+        }
+    }
 
     /// <summary>Drops a cached state file to free memory; it is re-read on next use.</summary>
     public void Unload(int stateId) => _stateFiles.TryRemove(stateId, out _);
