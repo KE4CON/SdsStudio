@@ -30,6 +30,8 @@
     <ProjectReference Include="..\SdsStudio.Core\SdsStudio.Core.csproj" />
     <ProjectReference Include="..\SdsStudio.Protocol\SdsStudio.Protocol.csproj" />
     <ProjectReference Include="..\SdsStudio.Services\SdsStudio.Services.csproj" />
+    <!-- MapViewModel tests (Phase 9). View-models only; no UI is instantiated. -->
+    <ProjectReference Include="..\SdsStudio.Desktop\SdsStudio.Desktop.csproj" />
   </ItemGroup>
 
   <ItemGroup>
