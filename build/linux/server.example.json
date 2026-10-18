@@ -1,0 +1,10 @@
+{
+  "port": 8536,
+  "bind": "0.0.0.0",
+  "token": "replace-with-the-output-of-sdsstudio-server--generate-token",
+  "activityDb": "/var/lib/sdsstudio/activity.db",
+  "scanners": [
+    { "id": "usb1", "name": "SDS100", "serial": "/dev/ttyACM0" },
+    { "id": "net1", "name": "SDS200", "udp": "192.168.1.60", "udpPort": 50536 }
+  ]
+}

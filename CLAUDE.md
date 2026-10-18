@@ -176,6 +176,10 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
 - Station server (Phase 14): hold/next on talkgroups in ID Search mode (GSI doesn't say which mode;
   sends TGID with the index); the `CCHIT` target keyword; whether a serial ErrorReceived should force
   a reconnect (it currently does). Volume/squelch are read-only — the v1.02 spec has no set command.
+- Installers (Phase 16): SDS100/SDS200 USB product IDs are unpublished (usb.ids lacks them), so
+  the udev rule matches Uniden vendor 1965 for any product — narrow it after running `lsusb` with
+  each radio. That the radios enumerate as /dev/ttyACM* in Serial mode. Windows/macOS installers,
+  .rpm install, and signing are verified only in CI/structurally, not on real machines.
 - Rig link (Phase 15): Hamlib has no narrow-FM mode, so NFM tunes as FM with the rig's default
   passband.
 

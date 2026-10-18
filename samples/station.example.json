@@ -1,5 +1,6 @@
 {
-  // SDS Studio station server config. Copy to /etc/sdsstudio/station.json (outside this repo)
+  // SDS Studio station server config. The Pi setup script (scripts/sdsstudio-setup.sh) writes this
+  // for you at /etc/sdsstudio/server.json; to do it by hand, copy this file there
   // and edit. Do NOT put the access token in a file you commit — use SDSSTUDIO_TOKEN instead.
   "port": 8536,
   "bind": "0.0.0.0",

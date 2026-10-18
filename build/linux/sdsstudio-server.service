@@ -1,0 +1,37 @@
+# SDS Studio station server — headless host + phone/tablet web remote for SDS100/SDS200 scanners.
+# Installed DISABLED by the sdsstudio .deb/.rpm. scripts/sdsstudio-setup.sh writes the config and
+# enables it; by hand:  sudo systemctl enable --now sdsstudio-server
+#
+# Runs as the dedicated, no-login system user "sdsstudio" (created by the package), which is a
+# member of "dialout" so it can open the scanner's USB serial port.
+# Config: /etc/sdsstudio/server.json (owner sdsstudio, mode 600 — it holds the access token).
+# Data (hit log, recordings): /var/lib/sdsstudio.
+
+[Unit]
+Description=SDS Studio station server (Uniden SDS100/SDS200)
+Documentation=https://github.com/KE4CON/SdsStudio
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/sdsstudio/server.json
+
+[Service]
+Type=simple
+User=sdsstudio
+Group=sdsstudio
+SupplementaryGroups=dialout
+ExecStart=/opt/sdsstudio/sdsstudio-server --config /etc/sdsstudio/server.json
+WorkingDirectory=/var/lib/sdsstudio
+StateDirectory=sdsstudio
+Environment=HOME=/var/lib/sdsstudio
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+Restart=on-failure
+RestartSec=5
+
+# Hardening. Not PrivateDevices: the server must reach /dev/ttyACM* (USB serial).
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
