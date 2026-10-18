@@ -92,11 +92,11 @@
       "headers": ["To do this", "Debian / Ubuntu / Raspberry Pi OS", "Fedora / RHEL", "openSUSE"],
       "widths": [1.7, 1.8, 1.5, 1.5],
       "rows": [
-        ["Remove the program, keep the station settings in `/etc/sdsstudio`", "`sudo apt remove sdsstudio`", "(not available — see note)", "(not available — see note)"],
-        ["Remove the program **and** the station settings", "`sudo apt purge sdsstudio`", "`sudo dnf remove sdsstudio`", "`sudo zypper remove sdsstudio`"]
+        ["Remove the program, keep the station settings in `/etc/sdsstudio`", "`sudo apt remove sdsstudio`", "`sudo dnf remove sdsstudio`", "`sudo zypper remove sdsstudio`"],
+        ["Remove the program **and** the station settings", "`sudo apt purge sdsstudio`", "`sudo dnf remove sdsstudio`, then `sudo rm -r /etc/sdsstudio`", "`sudo zypper remove sdsstudio`, then `sudo rm -r /etc/sdsstudio`"]
       ]
     }},
-    {"p": "Removing the package stops the station server and switches it off first. On Fedora, RHEL, and openSUSE, removing the package always deletes `/etc/sdsstudio` (including the token); copy `/etc/sdsstudio/server.json` somewhere safe first if you may reinstall."},
+    {"p": "Removing the package stops the station server and switches it off first. It never deletes your station settings (`/etc/sdsstudio/server.json`, which holds your scanners and the access token), so if you install SDS Studio again later your phones keep working. Only `sudo apt purge sdsstudio` deletes them on Debian, Ubuntu, and Raspberry Pi OS; Fedora, RHEL, and openSUSE have no purge, so delete the folder yourself with `sudo rm -r /etc/sdsstudio` if you want it gone."},
     {"callout": {"kind": "important", "label": "Your station's hit history is kept.", "text": "Removing the package never deletes the station's activity history in `/var/lib/sdsstudio`. If you want it gone, back it up first (Chapter 9), then delete it with `sudo rm -r /var/lib/sdsstudio`. Your own desktop-app settings in `~/.config/SdsStudio` are also kept; delete that folder if you want a completely clean slate."}},
     {"p": "If you used a portable `.zip` on any computer, just delete the folder you unpacked."},
 

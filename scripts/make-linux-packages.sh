@@ -265,7 +265,10 @@ $PREREMOVE_BODY
 fi
 
 %postun
-if [ "\$1" = "0" ]; then rm -rf /etc/sdsstudio; fi
+# Never delete /etc/sdsstudio here: it holds the user's server.json (scanners + access token), and
+# RPM has no "purge" step to tell a reinstall-later removal from a wipe. server.json is written by
+# scripts/sdsstudio-setup.sh, not shipped in the package, so RPM itself never touches it (a packaged
+# file would be marked config(noreplace) in files). Removing it is the user's choice: sudo rm -r /etc/sdsstudio
 if [ -d /run/systemd/system ]; then systemctl daemon-reload 2>/dev/null || true; fi
 
 %files

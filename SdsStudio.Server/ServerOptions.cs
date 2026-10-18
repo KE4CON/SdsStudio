@@ -8,8 +8,10 @@ using SdsStudio.Services.Station;
 namespace SdsStudio.Server;
 
 /// <summary>
-/// The station config file (JSON). Keep it OUTSIDE the source tree (e.g. /etc/sdsstudio/station.json,
-/// mode 600) — it may hold the access token. Example: samples/station.example.json.
+/// The station config file (JSON). Keep it OUTSIDE the source tree (the packages and
+/// scripts/sdsstudio-setup.sh use /etc/sdsstudio/server.json, mode 600) — it may hold the access
+/// token. Examples: build/linux/server.example.json (as the setup writes it) and
+/// samples/server.example.json (every option, with comments).
 /// </summary>
 public sealed record StationConfigFile
 {
@@ -59,7 +61,7 @@ public sealed record ServerOptions
         sdsstudio-server — SDS Studio station server (several scanners + phone/tablet web remote)
 
         Usage:
-          sdsstudio-server --config <station.json> [options]
+          sdsstudio-server --config <server.json> [options]
           sdsstudio-server --generate-token
 
         Options:
@@ -110,7 +112,7 @@ public sealed record ServerOptions
             var portText = Opt("--port");
             int port = file.Port ?? DefaultPort;
             if (portText is not null && !int.TryParse(portText, out port)) throw new ArgumentException($"--port '{portText}' isn't a number.");
-            if (port is < 0 or > 65535) throw new ArgumentException($"Port {port} is out of range (1-65535).");
+            if (port is < 1 or > 65535) throw new ArgumentException($"Port {port} is out of range (1-65535).");
 
             var bind = Opt("--bind") ?? file.Bind ?? DefaultBind;
             if (bind != "localhost" && !IPAddress.TryParse(bind, out _)) throw new ArgumentException($"--bind '{bind}' isn't an IP address (e.g. 0.0.0.0 or 192.168.1.20).");

@@ -1,5 +1,5 @@
 # SDS Studio — give the "dialout" group read/write access to Uniden scanners' USB serial port.
-# Installed to /lib/udev/rules.d/ by the sdsstudio .deb/.rpm (scripts/make-linux-packages.sh).
+# Installed to /usr/lib/udev/rules.d/ by the sdsstudio .deb/.rpm (scripts/make-linux-packages.sh).
 #
 # 1965 is the USB vendor ID of Uniden Corporation (linux-usb.org usb.ids, the database lsusb uses).
 #

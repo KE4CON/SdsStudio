@@ -213,9 +213,20 @@ download_package() {
     LOCAL_PKG="$WORK/${PKG}_latest_${ARCH}.$PKG_KIND"
     return 0
   fi
-  [[ -n "$json" ]] || die "Could not reach GitHub ($rel_url).
-  Check the internet connection, or download the package by hand from
-  https://github.com/$REPO/releases and run:  sudo bash sdsstudio-setup.sh ./the-file-you-downloaded"
+  if [[ -z "$json" ]]; then
+    # A concrete example of the package file name for this computer (never a placeholder).
+    local example ending
+    if [[ "$PKG_KIND" == deb ]]; then ending="_${ARCH}.deb"; example="${PKG}_1.2.0${ending}"
+    elif [[ "$ARCH" == amd64 ]]; then ending=".x86_64.rpm"; example="${PKG}-1.2.0-1${ending}"
+    else ending=".aarch64.rpm"; example="${PKG}-1.2.0-1${ending}"; fi
+    die "Could not reach GitHub ($rel_url).
+  Check the internet connection and run this setup again.
+  Or download the package by hand: open https://github.com/$REPO/releases, and under the
+  newest release download the file ending in $ending (it is saved in your Downloads folder).
+  Then run the setup again with that file's real name after it. For example, if you downloaded
+  version 1.2.0, the name is $example and you would type:
+    curl -fsSL https://raw.githubusercontent.com/$REPO/main/scripts/sdsstudio-setup.sh | sudo bash -s -- ~/Downloads/$example"
+  fi
 
   local tag; tag="$(printf '%s' "$json" | grep -o '"tag_name": *"[^"]*"' | head -1 | sed 's/.*"\([^"]*\)"$/\1/')"
   [[ -n "$tag" ]] || die "GitHub did not return a release. There may not be a published release yet;
@@ -388,7 +399,10 @@ add_scanners() {
     local ip="$ANSWER"
     [[ -z "$ip" ]] && break
     if ! valid_ipv4 "$ip"; then
-      say "  '$ip' is not an IP address. On the SDS200 press Menu > Settings > Network Options > IP Address to see it."
+      say "  '$ip' is not an IP address. It should be four numbers with dots between them, like 192.168.1.60."
+      # Menu wording is not verified on hardware (see CLAUDE.md "Unverified on hardware"), so no menu path is given.
+      say "  To find it, look in the SDS200's network settings menu for its IP address"
+      say "  (check your scanner's manual — the menu wording varies by firmware version)."
       continue
     fi
     ask "  Name for this scanner" "SDS200"; local name="$ANSWER"
@@ -428,7 +442,9 @@ setup_server() {
     return 0
   fi
 
-  if [[ -f "$CONFIG_FILE" ]]; then
+  if [[ -f "$CONFIG_FILE" ]] && ! config_has_scanner "$CONFIG_FILE"; then
+    warn "$CONFIG_FILE has no scanners in it, so the station server cannot run with it. Let's set it up again."
+  elif [[ -f "$CONFIG_FILE" ]]; then
     if ask_yn "Settings already exist in $CONFIG_FILE. Keep them (and the same access token)?" Y; then
       start_server "$(grep -o '"port": *[0-9]*' "$CONFIG_FILE" | head -1 | grep -o '[0-9]*$' || echo "$DEFAULT_PORT")" ""
       return 0
@@ -454,8 +470,27 @@ setup_server() {
     done
   fi
 
-  SCANNERS_JSON=()
-  add_scanners
+  # The server refuses to start with no scanners, so never write or enable a config without one.
+  while true; do
+    SCANNERS_JSON=()
+    add_scanners
+    [[ ${#SCANNERS_JSON[@]} -gt 0 ]] && break
+    warn "The station server needs at least one scanner. It will not be switched on without one."
+    if [[ "$ASSUME_YES" -eq 0 && -n "$TTY" ]] \
+       && ask_yn "Go back and add a scanner now? (plug in a USB scanner first, or have the SDS200's IP address ready)" Y; then
+      continue
+    fi
+    # An older setup could have enabled the service with an empty scanner list; switch that off.
+    if [[ -f "$CONFIG_FILE" ]] && ! config_has_scanner "$CONFIG_FILE" \
+       && systemctl is-enabled --quiet "$SERVICE" 2>/dev/null; then
+      run systemctl disable --now "$SERVICE"
+      warn "Switched the station server off: its settings in $CONFIG_FILE list no scanners."
+    fi
+    say "  The station server was NOT set up."
+    say "  When a scanner is ready (USB plugged in and set to \"Serial Port\", or an SDS200 on your"
+    say "  network), run this setup again and answer Y to the station server question."
+    return 0
+  done
 
   local body="" i
   for i in "${!SCANNERS_JSON[@]}"; do
@@ -486,6 +521,12 @@ setup_server() {
 
   open_firewall "$port"
   start_server "$port" "$token"
+}
+
+# True when a server.json lists at least one scanner (a USB "serial" or network "udp" entry).
+config_has_scanner() {
+  [[ -r "$1" ]] || return 0   # unreadable (a --dry-run without sudo): don't claim it is empty
+  grep -Eq '"(serial|udp)"[[:space:]]*:' "$1" 2>/dev/null
 }
 
 start_server() {  # <port> <token or "" if unchanged>
