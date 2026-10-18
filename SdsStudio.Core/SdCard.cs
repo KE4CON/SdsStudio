@@ -77,6 +77,16 @@ public sealed class SdCard
     /// <summary>profile.cfg, or null if the card has none.</summary>
     public ProfileConfig? LoadProfile() => File.Exists(ProfilePath) ? ProfileConfig.Load(ProfilePath) : null;
 
+    /// <summary>True when the card has a HomePatrol database (HPDB/hpdb.cfg).</summary>
+    public bool HasHpdb => Hpdb.HpdbCatalog.Exists(HpdbFolder);
+
+    /// <summary>
+    /// Opens the card's HomePatrol database (reads hpdb.cfg; state files load on demand). Read-only.
+    /// Throws <see cref="FileNotFoundException"/> when the card has no HPDB/hpdb.cfg.
+    /// </summary>
+    public Hpdb.HpdbCatalog OpenHpdb(CancellationToken cancellationToken = default) =>
+        Hpdb.HpdbCatalog.Load(HpdbFolder, cancellationToken);
+
     /// <summary>discvery.cfg, or null if the card has none.</summary>
     public DiscoveryConfig? LoadDiscovery() => File.Exists(DiscoveryPath) ? DiscoveryConfig.Load(DiscoveryPath) : null;
 
