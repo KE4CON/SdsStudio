@@ -7,13 +7,99 @@
              x:Class="SdsStudio.Desktop.Views.ProgramView"
              x:DataType="vm:ProgramViewModel">
 
+  <UserControl.Styles>
+    <Style Selector="TextBlock.note">
+      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.sep">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Margin" Value="4,2,10,8" />
+      <Setter Property="Background" Value="#55808080" />
+    </Style>
+    <Style Selector="Border.panel">
+      <Setter Property="BorderBrush" Value="Gray" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="10" />
+      <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+    <Style Selector="Border.error">
+      <Setter Property="Background" Value="#22C62828" />
+      <Setter Property="BorderBrush" Value="#C62828" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="8,4" />
+    </Style>
+    <Style Selector="TextBlock.changed">
+      <Setter Property="Foreground" Value="#2E7D32" />
+    </Style>
+    <Style Selector="TextBlock.skipped">
+      <Setter Property="Foreground" Value="#B5651D" />
+    </Style>
+    <Style Selector="TextBlock.conflict">
+      <Setter Property="Foreground" Value="#C62828" />
+    </Style>
+
+    <!-- Quick-key grid cells -->
+    <Style Selector="Button.qk">
+      <Setter Property="Margin" Value="1" />
+      <Setter Property="Padding" Value="5,2" />
+      <Setter Property="Height" Value="35" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="#40808080" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector="Button.qk:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#302E6DA4" />
+    </Style>
+    <Style Selector="Button.qk.used /template/ ContentPresenter">
+      <Setter Property="Background" Value="#552E6DA4" />
+    </Style>
+    <Style Selector="Button.qk.conflict /template/ ContentPresenter">
+      <Setter Property="Background" Value="#77C62828" />
+      <Setter Property="BorderBrush" Value="#C62828" />
+    </Style>
+    <Style Selector="Button.qk.selected /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="#E09000" />
+      <Setter Property="BorderThickness" Value="3" />
+    </Style>
+    <Style Selector="Button.qk.off">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <!-- The Channels / Quick Keys tabs inside the Program tab: smaller than the main tabs. -->
+    <Style Selector="TabControl#RightTabs > TabItem">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="MinHeight" Value="34" />
+      <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <Style Selector="Border.swatch">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="BorderBrush" Value="#40808080" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
       <DockPanel>
 
         <!-- Toolbar -->
-        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,2">
           <Button Content="Open SD card…" Click="OpenCard_Click" />
           <Button Content="Validate" Command="{Binding ValidateCommand}" IsEnabled="{Binding HasCard}" />
-          <Button Content="Save to card" Command="{Binding SaveCommand}" IsEnabled="{Binding IsDirty}" Classes="accent" />
+          <Button Content="Save to card" Command="{Binding SaveCommand}" IsEnabled="{Binding IsDirty}" Classes="accent"
+                  ToolTip.Tip="Writes every favorites list you changed (and f_list.cfg if favorites-list quick keys changed). Validation errors block saving." />
           <Button Content="Import CSV…" Click="ImportCsv_Click" IsEnabled="{Binding HasCard}" />
           <Button Content="Export CSV…" Click="ExportCsv_Click" IsEnabled="{Binding HasCard}" />
           <Button Content="Import ▾" IsEnabled="{Binding HasCard}" ToolTip.Tip="Bring channels in from CHIRP, an ICS 205 plan, or RadioReference">
@@ -33,6 +119,66 @@
             </Button.Flyout>
           </Button>
           <TextBlock Text="{Binding CardPath}" Classes="label" Margin="12,0,0,6" />
+        </WrapPanel>
+
+        <!-- Editing toolbar (Phase 6) -->
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6" IsEnabled="{Binding HasList}">
+          <Button Content="Undo" Command="{Binding UndoCommand}" ToolTip.Tip="{Binding UndoTip}" />
+          <Button Content="Redo" Command="{Binding RedoCommand}" ToolTip.Tip="{Binding RedoTip}" />
+          <Border Classes="sep" />
+          <Button Content="Cut" Command="{Binding CutCommand}"
+                  ToolTip.Tip="Cut the selected items (Ctrl+X). Acts on the channel list or the tree, whichever you clicked in last." />
+          <Button Content="Copy" Command="{Binding CopyCommand}"
+                  ToolTip.Tip="Copy the selected items (Ctrl+C). Paste them into this or another favorites list." />
+          <Button Content="Paste" Command="{Binding PasteCommand}"
+                  ToolTip.Tip="Paste (Ctrl+V). Channels go into the selected department, departments and sites into the selected system, systems into the list." />
+          <Border Classes="sep" />
+          <Button Content="Sort ▾" ToolTip.Tip="Sort the channels or talkgroups of the selected departments (a selected system sorts all of its departments)">
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                <MenuItem Header="By name (A to Z)" Command="{Binding SortCommand}" CommandParameter="Name" />
+                <MenuItem Header="By name (Z to A)" Command="{Binding SortCommand}" CommandParameter="Name-desc" />
+                <MenuItem Header="By frequency (low to high)" Command="{Binding SortCommand}" CommandParameter="Frequency" />
+                <MenuItem Header="By frequency (high to low)" Command="{Binding SortCommand}" CommandParameter="Frequency-desc" />
+                <MenuItem Header="By TGID (low to high)" Command="{Binding SortCommand}" CommandParameter="Tgid" />
+                <MenuItem Header="By TGID (high to low)" Command="{Binding SortCommand}" CommandParameter="Tgid-desc" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+          <Button Content="Number tags ▾" ToolTip.Tip="Renumber channels and talkgroups, and check for duplicate number tags">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft">
+                <StackPanel Width="400" Spacing="6">
+                  <TextBlock Classes="h" Text="Renumber channels and talkgroups" Margin="0" />
+                  <TextBlock Classes="note" Text="{Binding RenumberTargetText}" />
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="label" Text="First number" />
+                    <TextBox Text="{Binding RenumberStart}" Width="70" />
+                    <TextBlock Classes="label" Text="Step" Margin="6,0,0,0" />
+                    <TextBox Text="{Binding RenumberStep}" Width="60" />
+                    <Button Content="Renumber" Command="{Binding RenumberChannelsCommand}" Margin="6,0,0,0" />
+                  </StackPanel>
+                  <TextBlock Classes="note" Text="Numbers are given in file order, department by department. Channel and talkgroup number tags can be 0 to 999." />
+                  <TextBlock Classes="h" Text="Duplicate number tags" Margin="0,6,0,0" />
+                  <TextBlock Text="None found in this favorites list." IsVisible="{Binding !HasNumberTagProblems}" />
+                  <ItemsControl ItemsSource="{Binding NumberTagProblems}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" Classes="conflict" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button Content="Avoid" Command="{Binding AvoidSelectedCommand}"
+                  ToolTip.Tip="Avoid the selected systems, departments, sites, channels or talkgroups (the scanner skips them)" />
+          <Button Content="Unavoid" Command="{Binding UnavoidSelectedCommand}"
+                  ToolTip.Tip="Stop avoiding the selected items" />
+          <Border Classes="sep" />
+          <TextBlock Text="{Binding SelectionSummary}" Classes="label" Margin="0,0,12,6" />
+          <TextBlock Text="{Binding ClipboardSummary}" Classes="label" Margin="0,0,0,6" />
         </WrapPanel>
 
         <!-- Status + validation -->
@@ -73,15 +219,17 @@
           <!-- Systems tree -->
           <DockPanel Grid.Column="2">
             <TextBlock DockPanel.Dock="Top" Classes="h" Text="Systems and departments" />
+            <TextBlock DockPanel.Dock="Top" Classes="note" Text="Ctrl-click or Shift-click to select several." Margin="0,0,0,4" />
             <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
               <Button Content="+ Conventional" Command="{Binding AddConventionalSystemCommand}" />
               <Button Content="+ Trunked" Command="{Binding AddTrunkSystemCommand}" />
               <ComboBox ItemsSource="{Binding TrunkTypes}" SelectedItem="{Binding NewTrunkType}" Margin="0,0,6,6" />
               <Button Content="+ Department" Command="{Binding AddDepartmentCommand}" />
               <Button Content="+ Site" Command="{Binding AddSiteCommand}" />
-              <Button Content="Delete" Command="{Binding DeleteNodeCommand}" />
+              <Button Content="Delete" Command="{Binding DeleteNodeCommand}" ToolTip.Tip="Delete the selected systems, departments or sites (Undo brings them back)" />
             </WrapPanel>
-            <TreeView ItemsSource="{Binding Tree}" SelectedItem="{Binding SelectedNode}">
+            <TreeView x:Name="SystemTree" ItemsSource="{Binding Tree}" SelectionMode="Multiple"
+                      SelectionChanged="SystemTree_SelectionChanged">
               <TreeView.Styles>
                 <Style Selector="TreeViewItem">
                   <Setter Property="IsExpanded" Value="True" />
@@ -97,84 +245,244 @@
 
           <GridSplitter Grid.Column="3" />
 
-          <!-- Channels + editor -->
-          <Grid Grid.Column="4" RowDefinitions="Auto,*,Auto,Auto">
-            <TextBlock Classes="h" Text="Channels / talkgroups" />
-            <ListBox Grid.Row="1" ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedChannel}">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:ChannelViewModel">
-                  <Grid ColumnDefinitions="110,*,140,Auto">
-                    <TextBlock Text="{Binding Identifier}" FontFamily="monospace" />
-                    <TextBlock Grid.Column="1" Text="{Binding Name}" />
-                    <TextBlock Grid.Column="2" Text="{Binding ServiceType}" Opacity="0.6" />
-                    <TextBlock Grid.Column="3" Text="⊘" IsVisible="{Binding Avoid}" />
-                  </Grid>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
+          <!-- Channels (+ editor / Bulk Edit) and the Quick Keys planner -->
+          <TabControl Grid.Column="4" x:Name="RightTabs" Padding="0,4,0,0">
+            <TabItem Header="Channels">
+              <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+                <TextBlock Classes="h" Text="Channels / talkgroups" Margin="0,0,0,2" />
+                <TextBlock Grid.Row="1" Classes="note" Margin="0,0,0,4"
+                           Text="Ctrl-click or Shift-click to select several (Ctrl+A selects all) — two or more opens Bulk Edit." />
+                <ListBox Grid.Row="2" x:Name="ChannelList" ItemsSource="{Binding Channels}" SelectionMode="Multiple"
+                         SelectionChanged="ChannelList_SelectionChanged">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ChannelViewModel">
+                      <Grid ColumnDefinitions="110,*,Auto,140,Auto">
+                        <TextBlock Text="{Binding Identifier}" FontFamily="monospace" />
+                        <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{Binding DepartmentName}" Opacity="0.6" Margin="8,0" IsVisible="{Binding ShowDepartment}" />
+                        <TextBlock Grid.Column="3" Text="{Binding ServiceType}" Opacity="0.6" />
+                        <TextBlock Grid.Column="4" Text="⊘" IsVisible="{Binding Avoid}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
 
-            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,6,0,0">
-              <TextBox PlaceholderText="Frequency (MHz) or TGID" Text="{Binding NewFrequencyOrTgid}" Width="190" Margin="0,0,6,6" />
-              <Button Content="+ Add" Command="{Binding AddChannelCommand}" />
-              <Button Content="Delete" Command="{Binding DeleteChannelCommand}" />
-            </StackPanel>
-
-            <Border Grid.Row="3" BorderThickness="1" BorderBrush="Gray" CornerRadius="4" Padding="10"
-                    IsVisible="{Binding SelectedChannel, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <Grid DataContext="{Binding SelectedChannel}" x:DataType="vm:ChannelViewModel"
-                    ColumnDefinitions="100,*,100,*" RowDefinitions="Auto,Auto,Auto,Auto">
-                <TextBlock Classes="label" Text="Name" />
-                <TextBox Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Name}" Margin="0,0,0,6" MaxLength="64" />
-
-                <TextBlock Grid.Row="1" Classes="label" Text="Freq / TGID" />
-                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Identifier, UpdateSourceTrigger=LostFocus}" Margin="0,0,12,6" />
-                <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="Mode" />
-                <ComboBox Grid.Row="1" Grid.Column="3" SelectedItem="{Binding Modulation}" Margin="0,0,0,6"
-                          ItemsSource="{Binding ModeOptions}" HorizontalAlignment="Stretch" />
-
-                <TextBlock Grid.Row="2" Classes="label" Text="Tone / NAC" IsVisible="{Binding IsConventional}" />
-                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Tone, UpdateSourceTrigger=LostFocus}" PlaceholderText="e.g. 100.0, D023, NAC 293"
-                         IsVisible="{Binding IsConventional}" Margin="0,0,12,6" />
-                <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="Service" />
-                <ComboBox Grid.Row="2" Grid.Column="3" SelectedItem="{Binding ServiceType}" Margin="0,0,0,6"
-                          ItemsSource="{Binding ServiceTypeOptions}" HorizontalAlignment="Stretch" />
-
-                <TextBlock Grid.Row="3" Classes="label" Text="Delay" />
-                <ComboBox Grid.Row="3" Grid.Column="1" SelectedItem="{Binding Delay}"
-                          ItemsSource="{Binding DelayOptions}" Width="90" />
-                <StackPanel Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12">
-                  <ToggleButton IsChecked="{Binding Avoid}" Content="{Binding Avoid, Converter={x:Static conv:AvoidButtonTextConverter.Instance}}" VerticalAlignment="Center">
-                    <ToggleButton.Styles>
-                      <Style Selector="ToggleButton:checked /template/ ContentPresenter">
-                        <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
-                      </Style>
-                      <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
-                        <Setter Property="Background" Value="#D7E3F0" />
-                      </Style>
-                      <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
-                        <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
-                      </Style>
-                    </ToggleButton.Styles>
-                  </ToggleButton>
-                  <ToggleButton IsChecked="{Binding Priority}" Content="{Binding Priority, Converter={x:Static conv:PriorityButtonTextConverter.Instance}}" VerticalAlignment="Center">
-                    <ToggleButton.Styles>
-                      <Style Selector="ToggleButton:checked /template/ ContentPresenter">
-                        <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
-                      </Style>
-                      <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
-                        <Setter Property="Background" Value="#D7E3F0" />
-                      </Style>
-                      <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
-                        <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
-                      </Style>
-                    </ToggleButton.Styles>
-                  </ToggleButton>
-                  <TextBlock Classes="label" Text="Number tag" />
-                  <TextBox Text="{Binding NumberTag, UpdateSourceTrigger=LostFocus}" Width="60" />
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,6,0,0">
+                  <TextBox PlaceholderText="Frequency (MHz) or TGID" Text="{Binding NewFrequencyOrTgid}" Width="190" Margin="0,0,6,6" />
+                  <Button Content="+ Add" Command="{Binding AddChannelCommand}" />
+                  <Button Content="Delete" Command="{Binding DeleteChannelCommand}" ToolTip.Tip="Delete the selected channels or talkgroups (Undo brings them back)" />
                 </StackPanel>
+
+                <Panel Grid.Row="4">
+                  <!-- One item selected: the editor -->
+                  <Border BorderThickness="1" BorderBrush="Gray" CornerRadius="4" Padding="10" IsVisible="{Binding ShowChannelEditor}">
+                    <Grid DataContext="{Binding SelectedChannel}" x:DataType="vm:ChannelViewModel"
+                          ColumnDefinitions="100,*,100,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                      <TextBlock Classes="label" Text="Name" />
+                      <TextBox Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" Margin="0,0,0,6" MaxLength="64" />
+
+                      <TextBlock Grid.Row="1" Classes="label" Text="Freq / TGID" />
+                      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Identifier, UpdateSourceTrigger=LostFocus}" Margin="0,0,12,6" />
+                      <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="Mode" />
+                      <ComboBox Grid.Row="1" Grid.Column="3" SelectedItem="{Binding Modulation}" Margin="0,0,0,6"
+                                ItemsSource="{Binding ModeOptions}" HorizontalAlignment="Stretch" />
+
+                      <TextBlock Grid.Row="2" Classes="label" Text="Tone / NAC" IsVisible="{Binding IsConventional}" />
+                      <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Tone, UpdateSourceTrigger=LostFocus}" PlaceholderText="e.g. 100.0, D023, NAC 293"
+                               IsVisible="{Binding IsConventional}" Margin="0,0,12,6" />
+                      <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="Service" />
+                      <ComboBox Grid.Row="2" Grid.Column="3" SelectedItem="{Binding ServiceType}" Margin="0,0,0,6"
+                                ItemsSource="{Binding ServiceTypeOptions}" HorizontalAlignment="Stretch" />
+
+                      <TextBlock Grid.Row="3" Classes="label" Text="Delay" />
+                      <ComboBox Grid.Row="3" Grid.Column="1" SelectedItem="{Binding Delay}"
+                                ItemsSource="{Binding DelayOptions}" Width="90" />
+                      <WrapPanel Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" ItemSpacing="12" LineSpacing="4">
+                        <ToggleButton IsChecked="{Binding Avoid}" Content="{Binding Avoid, Converter={x:Static conv:AvoidButtonTextConverter.Instance}}" VerticalAlignment="Center">
+                          <ToggleButton.Styles>
+                            <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                              <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                            </Style>
+                            <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                              <Setter Property="Background" Value="#D7E3F0" />
+                            </Style>
+                            <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                              <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                            </Style>
+                          </ToggleButton.Styles>
+                        </ToggleButton>
+                        <ToggleButton IsChecked="{Binding Priority}" Content="{Binding Priority, Converter={x:Static conv:PriorityButtonTextConverter.Instance}}" VerticalAlignment="Center">
+                          <ToggleButton.Styles>
+                            <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+                              <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+                            </Style>
+                            <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+                              <Setter Property="Background" Value="#D7E3F0" />
+                            </Style>
+                            <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+                              <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+                            </Style>
+                          </ToggleButton.Styles>
+                        </ToggleButton>
+                        <TextBlock Classes="label" Text="Number tag" />
+                        <TextBox Text="{Binding NumberTag, UpdateSourceTrigger=LostFocus}" Width="60" />
+                      </WrapPanel>
+                    </Grid>
+                  </Border>
+
+                  <!-- Two or more selected: Bulk Edit -->
+                  <Border Classes="panel" IsVisible="{Binding ShowBulkEdit}">
+                    <StackPanel DataContext="{Binding BulkEdit}" x:DataType="vm:BulkEditViewModel" Spacing="6">
+                      <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Classes="title" Text="Bulk Edit" />
+                        <TextBlock Text="{Binding TargetSummary}" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <Grid ColumnDefinitions="Auto,190,Auto,*,Auto">
+                        <TextBlock Classes="label" Text="Setting" Margin="0,0,6,0" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding Fields}" SelectedItem="{Binding SelectedField}" HorizontalAlignment="Stretch">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BulkFieldOption">
+                              <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Grid.Column="2" Classes="label" Text="New value" Margin="12,0,6,0" />
+                        <AutoCompleteBox Grid.Column="3" ItemsSource="{Binding Suggestions}" Text="{Binding Value, Mode=TwoWay}"
+                                         MinimumPrefixLength="0" FilterMode="StartsWith" PlaceholderText="type or pick a value" />
+                        <Button Grid.Column="4" Content="Apply to selection" Command="{Binding ApplyCommand}" Classes="accent" Margin="8,0,0,0" />
+                      </Grid>
+                      <TextBlock Classes="note" Text="{Binding AllowedText}" />
+                      <Border Classes="error" IsVisible="{Binding HasError}">
+                        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Classes="conflict" />
+                      </Border>
+                      <TextBlock Text="{Binding ResultSummary}" IsVisible="{Binding HasResult}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                      <ListBox ItemsSource="{Binding Results}" MaxHeight="110" IsVisible="{Binding Results.Count}">
+                        <ListBox.Styles>
+                          <Style Selector="ListBoxItem">
+                            <Setter Property="Padding" Value="8,2" />
+                            <Setter Property="MinHeight" Value="0" />
+                          </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:BulkResultRow">
+                            <Grid ColumnDefinitions="90,*">
+                              <TextBlock Text="{Binding StatusText}" Classes.changed="{Binding IsChanged}" Classes.skipped="{Binding IsSkipped}" FontSize="12" />
+                              <TextBlock Grid.Column="1" Text="{Binding Message}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </StackPanel>
+                  </Border>
+                </Panel>
               </Grid>
-            </Border>
-          </Grid>
+            </TabItem>
+
+            <TabItem Header="Quick Keys">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0">
+                <StackPanel DataContext="{Binding QuickKeys}" x:DataType="vm:QuickKeysViewModel" Spacing="6">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="label" Text="Quick-key space" />
+                    <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding SelectedScope}" MinWidth="340">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:QuickKeyScopeOption">
+                          <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </StackPanel>
+                  <TextBlock Text="{Binding EmptyMessage}" IsVisible="{Binding !HasPlan}" TextWrapping="Wrap" Margin="0,12" FontSize="14" />
+
+                  <StackPanel IsVisible="{Binding HasPlan}" Spacing="6">
+                    <TextBlock Classes="title" Text="{Binding Title}" />
+                    <TextBlock Classes="note" Text="{Binding Summary}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Border Classes="swatch" Background="#552E6DA4" /><TextBlock Classes="note" Text="in use" Margin="0,0,10,0" />
+                      <Border Classes="swatch" Background="#77C62828" BorderBrush="#C62828" /><TextBlock Classes="note" Text="conflict (more than one item)" Margin="0,0,10,0" />
+                      <Border Classes="swatch" BorderBrush="#E09000" BorderThickness="2" /><TextBlock Classes="note" Text="selected" Margin="0,0,10,0" />
+                      <TextBlock Classes="note" Text="Faded = the scanner has this key switched off." />
+                    </StackPanel>
+
+                    <ItemsControl ItemsSource="{Binding Cells}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <UniformGrid Columns="10" Rows="10" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:QuickKeyCellViewModel">
+                          <Button Classes="qk" Focusable="False" Classes.used="{Binding IsUsed}" Classes.conflict="{Binding IsConflict}"
+                                  Classes.selected="{Binding IsSelected}" Classes.off="{Binding IsSwitchedOff}"
+                                  Command="{Binding $parent[ItemsControl].((vm:QuickKeysViewModel)DataContext).SelectCellCommand}"
+                                  CommandParameter="{Binding}" ToolTip.Tip="{Binding Tip}">
+                            <StackPanel>
+                              <TextBlock Text="{Binding KeyText}" FontWeight="SemiBold" FontSize="12" />
+                              <TextBlock Text="{Binding Caption}" FontSize="10" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Classes="error" IsVisible="{Binding HasConflicts}">
+                      <ItemsControl ItemsSource="{Binding Conflicts}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="x:String">
+                            <TextBlock Text="{Binding}" Classes="conflict" TextWrapping="Wrap" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Border>
+
+                    <TextBlock Text="{Binding SelectedKeyText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    <WrapPanel>
+                      <Button Content="{Binding AssignButtonText}" Command="{Binding AssignToSelectedKeyCommand}" Classes="accent"
+                              ToolTip.Tip="Give the picked item (highlighted in the lists below) the key selected in the grid" />
+                      <Button Content="Next free key" Command="{Binding AssignNextFreeCommand}"
+                              ToolTip.Tip="Give the picked item the lowest key nothing else uses" />
+                      <Button Content="Turn key off" Command="{Binding TurnOffCommand}"
+                              ToolTip.Tip="Set the picked item's quick key to Off" />
+                    </WrapPanel>
+
+                    <Grid ColumnDefinitions="*,12,*">
+                      <StackPanel>
+                        <TextBlock Classes="h" Text="Used by the selected key" Margin="0,0,0,2" />
+                        <ListBox ItemsSource="{Binding SelectedKeyUsers}" SelectedItem="{Binding SelectedItem}" MaxHeight="150"
+                                 AutoScrollToSelectedItem="False">
+                          <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:QuickKeyItemViewModel">
+                              <TextBlock Text="{Binding Display}" Classes.conflict="{Binding IsConflict}" />
+                            </DataTemplate>
+                          </ListBox.ItemTemplate>
+                        </ListBox>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Classes="h" Text="Everything in this space" Margin="0,0,0,2" />
+                        <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" MaxHeight="150"
+                                 AutoScrollToSelectedItem="False">
+                          <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:QuickKeyItemViewModel">
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding Display}" Classes.conflict="{Binding IsConflict}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding KeyText, StringFormat='key {0}'}" Classes.conflict="{Binding IsConflict}" Margin="8,0,0,0" />
+                              </Grid>
+                            </DataTemplate>
+                          </ListBox.ItemTemplate>
+                        </ListBox>
+                      </StackPanel>
+                    </Grid>
+
+                    <WrapPanel Margin="0,4,0,0">
+                      <TextBlock Classes="label" Text="Items selected in the tree:" Margin="0,0,8,6" />
+                      <Button Content="Turn their keys off" Command="{Binding SelectedTreeItemsOffCommand}" />
+                      <Button Content="Give each a free key" Command="{Binding SelectedTreeItemsNextFreeCommand}"
+                              ToolTip.Tip="Systems get a free system key; departments and sites get a free key within their own system" />
+                    </WrapPanel>
+                  </StackPanel>
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+          </TabControl>
         </Grid>
       </DockPanel>
 </UserControl>
