@@ -1,0 +1,6 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Avoid	StateId=1	AgencyId=77
+Avoid	StateId=1	TrunkId=1001	SiteId=5002
+Avoid	StateId=1	CountyId=101	CGroupId=3
+Avoid	StateId=1	CountyId=101	CGroupId=1	CFreqId=2

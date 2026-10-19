@@ -13,6 +13,7 @@ public sealed record StoredHit(long Id, Hit Hit)
     public string Frequency => Hit.Frequency;
     public string Tgid => Hit.Tgid;
     public int? UnitId => Hit.UnitId;
+    public string Source => Hit.Source;
 }
 
 /// <summary>One page of hits plus the total number matching, for paged lists.</summary>
@@ -55,7 +56,7 @@ public sealed record UnitName(string System, int UnitId, string Name);
 /// </summary>
 public sealed record HitQuery
 {
-    /// <summary>Case-insensitive substring matched against system, department, channel, frequency, TGID, service type, favorites list, transcript, unit ID, and the unit's name.</summary>
+    /// <summary>Case-insensitive substring matched against system, department, channel, frequency, TGID, service type, favorites list, transcript, source ("card import"), unit ID, and the unit's name.</summary>
     public string? Text { get; init; }
     public string? System { get; init; }
     public string? ScannerId { get; init; }

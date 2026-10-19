@@ -1,0 +1,34 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Conventional	CountyId=101	StateId=1	Alpha County	Off		Conventional	Off	Off	0	Off	Off	400	Manual	8
+AreaState	CountyId=101	StateId=1
+AreaCounty	CountyId=101	CountyId=101
+C-Group	CGroupId=1	CountyId=101	Alpha Fire	Off	40.000000	-90.000000	10.0	Circle	Off	Global
+C-Freq	CFreqId=1	CGroupId=1	Fire Dispatch	Off	154415000	NFM	Tone=C100.0	3	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Freq	CFreqId=2	CGroupId=1	Fire Tac	Off	154280000	NFM		8	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Group	CGroupId=2	CountyId=101	Alpha Roads	Off	0.000000	0.000000	0.0	Rectangles	Off	Global
+Rectangle	CGroupId=2	40.500000	-90.500000	40.200000	-90.100000
+C-Freq	CFreqId=3	CGroupId=2	Highway Ops	Off	155070000	NFM		14	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Group	CGroupId=3	CountyId=101	Alpha Unlocated	Off	0.000000	0.000000	0.0	Circle	Off	Global
+C-Freq	CFreqId=4	CGroupId=3	Misc	Off	153950000	NFM		21	Off	2	0	Off	Auto	Off	On	Off	Off
+Conventional	AgencyId=77	StateId=1	Testland State Police	Off		Conventional	Off	Off	0	Off	Off	400	Manual	8
+AreaState	AgencyId=77	StateId=1
+C-Group	CGroupId=10	AgencyId=77	District 1	Off	40.100000	-89.900000	25.0	Circle	Off	Global
+C-Freq	CFreqId=10	CGroupId=10	D1 Dispatch	Off	155475000	NFM		2	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Group	CGroupId=11	AgencyId=77	District 9	Off	42.000000	-88.000000	5.0	Circle	Off	Global
+C-Freq	CFreqId=11	CGroupId=11	D9 Dispatch	Off	155490000	NFM		2	Off	2	0	Off	Auto	Off	On	Off	Off
+Trunk	TrunkId=1001	StateId=1	Testland Regional P25	Off		P25Standard	Off	Off	Auto	Ignore	Srch	Off	Off	0	Off	Off	Ignore	On	Off	On	
+AreaState	TrunkId=1001	StateId=1
+AreaCounty	TrunkId=1001	CountyId=101
+AreaCounty	TrunkId=1001	CountyId=102
+Site	SiteId=5001	TrunkId=1001	North Site	Off	40.050000	-90.050000	15.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global	FDMA
+BandPlan_P25	SiteId=5001	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+T-Freq	TFreqId=0	SiteId=5001		Off	851012500	0	Srch
+T-Freq	TFreqId=0	SiteId=5001		Off	851512500	0	Srch
+Site	SiteId=5002	TrunkId=1001	South Site	Off	39.500000	-90.000000	10.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+T-Freq	TFreqId=0	SiteId=5002		Off	852012500	0	Srch
+T-Group	TGroupId=2001	TrunkId=1001	Regional Law	Off	40.000000	-90.000000	30.0	Circle	Off
+TGID	Tid=1	TGroupId=2001	Sheriff Dispatch	Off	1001	ALL	2	2	0	Off	Auto	Off	On	Off	Off	Any
+TGID	Tid=2	TGroupId=2001	Sheriff Tac	Off	1002	ALL	7	2	0	Off	Auto	Off	On	Off	Off	Any
+T-Group	TGroupId=2002	TrunkId=1001	Regional Fire	Off	40.000000	-90.000000	30.0	Circle	Off
+TGID	Tid=3	TGroupId=2002	Fire Ops	Off	2001	ALL	3	2	0	Off	Auto	Off	On	Off	Off	Any

@@ -30,6 +30,7 @@ static class Cli
           sds import    <in.csv> <file.hpd>            Add CSV rows to a list (backs up first)
           sds new-list  <card> "<name>"                Create an empty favorites list
           sds profile   <card>                         Show and check the scanner's own settings (profile.cfg)
+          sds card-info <card> [--warn-days 30]        Model, ESN, firmware, database date and age, table versions, list counts
           sds db        <card> --state IL [--county McHenry] [--statewide]
           sds db        <card> --near 42.31,-88.45 --radius 20 [--state IL]
           sds db        <card> --zip 60098 [--radius 20]   (the scanner's own ZIP table on the card)
@@ -54,6 +55,7 @@ static class Cli
 
         Activity and app
           sds report   [--days 7]                      Busiest channels and busiest hours from the activity database
+          sds import-card-activity <card>              Bring the radio's own activity logs and recordings into the activity database
           sds check-update                             Is a newer SDS Studio release available?
         """;
 
@@ -72,6 +74,8 @@ static class Cli
                 "import" => Import(Arg(args, 1), Arg(args, 2)),
                 "new-list" => NewList(Arg(args, 1), Arg(args, 2)),
                 "profile" => Profile(Arg(args, 1)),
+                "card-info" => CardCommands.CardInfoCommand(Arg(args, 1), Option(args, "--warn-days")),
+                "import-card-activity" => await CardCommands.ImportCardActivityAsync(Arg(args, 1)),
                 "db" => Database(args),
                 "import-chirp" => ImportChirp(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? ChirpCsvImporter.DefaultSystemName, Option(args, "--dept")),
                 "import-ics205" => ImportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? Ics205.DefaultSystemName),

@@ -89,7 +89,7 @@ public partial class PreferencesViewModel : ViewModelBase
     [ObservableProperty] public partial bool NeedsDisconnectConfirm { get; set; }
     [ObservableProperty] public partial bool IsSaving { get; set; }
 
-    public bool HasUnsavedChanges => ActivityDirty || RecordingsDirty || MapDirty || UpdatesDirty || RadioReferenceDirty;
+    public bool HasUnsavedChanges => ActivityDirty || RecordingsDirty || MapDirty || UpdatesDirty || RadioReferenceDirty || CardCheckDirty;
 
     partial void OnActivityDatabasePathChanged(string value) { Touch(() => ActivityDirty = true); OnPropertyChanged(nameof(EffectiveActivityDatabasePath)); }
     partial void OnRecordingsFolderChanged(string value) => Touch(() => RecordingsDirty = true);
@@ -127,11 +127,12 @@ public partial class PreferencesViewModel : ViewModelBase
             LoadMap(s.Map);
             UpdatesEnabled = s.Updates.Enabled;
             RadioReferenceUsername = s.RadioReference.Username;
+            LoadCardCheck(s.CardCheck);
         }
         finally { _loading = false; }
         var secrets = _app.Settings.LoadSecrets();
         HasSavedRadioReferenceSecrets = !string.IsNullOrEmpty(secrets.RadioReferencePassword) || !string.IsNullOrEmpty(secrets.RadioReferenceAppKey);
-        ActivityDirty = RecordingsDirty = MapDirty = UpdatesDirty = RadioReferenceDirty = false;
+        ActivityDirty = RecordingsDirty = MapDirty = UpdatesDirty = RadioReferenceDirty = CardCheckDirty = false;
         NeedsDisconnectConfirm = false;
     }
 
@@ -243,6 +244,7 @@ public partial class PreferencesViewModel : ViewModelBase
             var (online, url) = (TilesOnline, TileUrlTemplate.Trim());
             var updates = UpdatesEnabled;
             var user = RadioReferenceUsername.Trim();
+            var (cc, warnDays) = (CardCheckDirty, DatabaseWarningDaysValue);
 
             _app.Settings.Update(s => s with
             {
@@ -256,6 +258,7 @@ public partial class PreferencesViewModel : ViewModelBase
                 Map = map ? s.Map with { OnlineEnabled = online, UrlTemplate = url } : s.Map,
                 Updates = upd ? s.Updates with { Enabled = updates } : s.Updates,
                 RadioReference = rr ? s.RadioReference with { Username = user } : s.RadioReference,
+                CardCheck = cc ? s.CardCheck with { DatabaseWarningDays = warnDays } : s.CardCheck,
             });
 
             var notes = new List<string> { "Saved." };

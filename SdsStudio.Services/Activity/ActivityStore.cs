@@ -72,13 +72,20 @@ public sealed class ActivityStore : IHitSink, IDisposable
             PRIMARY KEY (system, unit_id)
         );
         """,
+        // v2 — where a hit came from ("" = heard live, "card import"), and the key that makes card
+        // imports idempotent (unique when present; live hits have none).
+        """
+        ALTER TABLE hits ADD COLUMN source TEXT NOT NULL DEFAULT '';
+        ALTER TABLE hits ADD COLUMN import_key TEXT NULL;
+        CREATE UNIQUE INDEX ux_hits_import_key ON hits(import_key) WHERE import_key IS NOT NULL;
+        """,
     };
 
     public static int SchemaVersion => Migrations.Length;
 
     private const string HitColumns =
         "id, start_time, end_time, scanner_id, scanner_name, favorites_list, system, department, channel, " +
-        "frequency, tgid, service_type, unit_id, recording_path, transcript";
+        "frequency, tgid, service_type, unit_id, recording_path, transcript, source";
 
     private readonly string _connectionString;
     private int _disposed;
@@ -226,14 +233,20 @@ public sealed class ActivityStore : IHitSink, IDisposable
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
-    private static void BuildInsert(SqliteCommand cmd, Hit h)
+    /// <param name="importKey">Card imports only: stored in import_key, and the row is skipped (INSERT OR IGNORE)
+    /// when that key already exists; the command then returns changes() instead of the new row id.</param>
+    private static void BuildInsert(SqliteCommand cmd, Hit h, string? importKey = null)
     {
+        var imported = importKey is not null;
         cmd.CommandText =
-            "INSERT INTO hits (start_time, end_time, duration_ms, hour, day_of_week, scanner_id, scanner_name, " +
-            "favorites_list, system, department, channel, frequency, tgid, service_type, unit_id, recording_path, transcript) " +
-            "VALUES ($start, $end, $dur, $hour, $dow, $sid, $sname, $fl, $sys, $dept, $ch, $freq, $tgid, $svc, $uid, $rec, $tx); " +
-            "SELECT last_insert_rowid();";
+            (imported ? "INSERT OR IGNORE INTO hits (import_key, " : "INSERT INTO hits (") +
+            "start_time, end_time, duration_ms, hour, day_of_week, scanner_id, scanner_name, " +
+            "favorites_list, system, department, channel, frequency, tgid, service_type, unit_id, recording_path, transcript, source) " +
+            (imported ? "VALUES ($ikey, " : "VALUES (") +
+            "$start, $end, $dur, $hour, $dow, $sid, $sname, $fl, $sys, $dept, $ch, $freq, $tgid, $svc, $uid, $rec, $tx, $src); " +
+            (imported ? "SELECT changes();" : "SELECT last_insert_rowid();");
         var p = cmd.Parameters;
+        if (imported) p.AddWithValue("$ikey", importKey);
         p.AddWithValue("$start", Fmt(h.Start));
         p.AddWithValue("$end", Fmt(h.End));
         p.AddWithValue("$dur", (long)Math.Max(0, h.Duration.TotalMilliseconds));
@@ -251,7 +264,59 @@ public sealed class ActivityStore : IHitSink, IDisposable
         p.AddWithValue("$uid", (object?)h.UnitId ?? DBNull.Value);
         p.AddWithValue("$rec", (object?)h.RecordingPath ?? DBNull.Value);
         p.AddWithValue("$tx", (object?)h.Transcript ?? DBNull.Value);
+        p.AddWithValue("$src", h.Source ?? "");
     }
+
+    // ---- card imports (idempotent) -----------------------------------------------------------
+
+    /// <summary>True when a hit with this import key is already stored.</summary>
+    public async Task<bool> HasImportKeyAsync(string importKey, CancellationToken ct = default)
+    {
+        await using var c = await OpenAsync(ct).ConfigureAwait(false);
+        await using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT 1 FROM hits WHERE import_key = $k LIMIT 1";
+        cmd.Parameters.AddWithValue("$k", importKey);
+        return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is not null;
+    }
+
+    /// <summary>
+    /// Stores an imported hit unless one with the same <paramref name="importKey"/> is already stored
+    /// (the unique index makes this safe even if two imports race). Returns true when inserted.
+    /// </summary>
+    public async Task<bool> InsertImportedAsync(Hit hit, string importKey, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(importKey);
+        await using var c = await OpenAsync(ct).ConfigureAwait(false);
+        await using var cmd = c.CreateCommand();
+        BuildInsert(cmd, hit, importKey);
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0;
+    }
+
+    /// <summary>
+    /// Stores many imported hits in one transaction, skipping any whose import key is already stored.
+    /// Returns how many were inserted.
+    /// </summary>
+    public async Task<int> InsertImportedManyAsync(IEnumerable<(Hit Hit, string ImportKey)> hits, CancellationToken ct = default)
+    {
+        await using var c = await OpenAsync(ct).ConfigureAwait(false);
+        await using var tx = (SqliteTransaction)await c.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var inserted = 0;
+        foreach (var (hit, key) in hits)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(key);
+            await using var cmd = c.CreateCommand();
+            cmd.Transaction = tx;
+            BuildInsert(cmd, hit, key);
+            if (Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0) inserted++;
+        }
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return inserted;
+    }
+
+    /// <summary>How many stored hits came from <paramref name="source"/> (e.g. <see cref="HitSources.CardImport"/>).</summary>
+    public async Task<int> CountBySourceAsync(string source, CancellationToken ct = default) =>
+        (await QueryAsync("SELECT COUNT(*) FROM hits WHERE source = $s", new (string, object?)[] { ("$s", source) },
+            r => r.GetInt32(0), ct).ConfigureAwait(false))[0];
 
     /// <summary>Attaches a recording file to a stored hit (Phase 12).</summary>
     public Task SetRecordingPathAsync(long id, string? path, CancellationToken ct = default) =>
@@ -500,7 +565,7 @@ public sealed class ActivityStore : IHitSink, IDisposable
         {
             And("(system LIKE $text ESCAPE '\\' OR department LIKE $text ESCAPE '\\' OR channel LIKE $text ESCAPE '\\' " +
                 "OR frequency LIKE $text ESCAPE '\\' OR tgid LIKE $text ESCAPE '\\' OR service_type LIKE $text ESCAPE '\\' " +
-                "OR favorites_list LIKE $text ESCAPE '\\' OR transcript LIKE $text ESCAPE '\\' " +
+                "OR favorites_list LIKE $text ESCAPE '\\' OR transcript LIKE $text ESCAPE '\\' OR source LIKE $text ESCAPE '\\' " +
                 "OR CAST(unit_id AS TEXT) LIKE $text ESCAPE '\\' " +
                 "OR EXISTS (SELECT 1 FROM unit_names n WHERE n.system = hits.system AND n.unit_id = hits.unit_id " +
                 "AND n.name LIKE $text ESCAPE '\\'))");
@@ -539,6 +604,7 @@ public sealed class ActivityStore : IHitSink, IDisposable
             UnitId = r.IsDBNull(12) ? null : r.GetInt32(12),
             RecordingPath = r.IsDBNull(13) ? null : r.GetString(13),
             Transcript = r.IsDBNull(14) ? null : r.GetString(14),
+            Source = r.GetString(15),
         });
 
     private static string Fmt(DateTime t) => t.ToString(TimeFormat, CultureInfo.InvariantCulture);

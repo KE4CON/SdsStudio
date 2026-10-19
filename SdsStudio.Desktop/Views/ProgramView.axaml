@@ -123,6 +123,8 @@
               </MenuFlyout>
             </Button.Flyout>
           </Button>
+          <Button Content="Discovery…" Click="Discovery_Click" IsEnabled="{Binding HasCard}"
+                  ToolTip.Tip="See what the scanner's Discovery mode found (saved on the card) and add it to this list" />
           <TextBlock Text="{Binding CardPath}" Classes="label" Margin="12,0,0,6" />
         </WrapPanel>
 

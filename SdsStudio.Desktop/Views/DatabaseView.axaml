@@ -36,6 +36,18 @@
         <TextBlock Classes="h" Text="HomePatrol database" />
         <TextBlock Text="{Binding DatabaseInfo}" Classes="label" VerticalAlignment="Center" />
       </StackPanel>
+      <!-- Freshness: firmware, table versions, database age (amber when older than the Preferences threshold) -->
+      <TextBlock Text="{Binding FreshnessText}" Classes="label" TextWrapping="Wrap" Margin="0,0,0,4"
+                 Foreground="#9A6700" FontWeight="SemiBold" IsVisible="{Binding IsDatabaseOld}" />
+      <TextBlock Text="{Binding FreshnessText}" Classes="label" TextWrapping="Wrap" Margin="0,0,0,4"
+                 IsVisible="{Binding !IsDatabaseOld}" />
+      <Border IsVisible="{Binding IsDatabaseOld}" Background="#FFF4D6" BorderBrush="#E0A800" BorderThickness="1"
+              CornerRadius="4" Padding="10,6" Margin="0,0,0,6">
+        <StackPanel>
+          <TextBlock Text="{Binding DatabaseOldText}" TextWrapping="Wrap" Foreground="#5C3D00" FontWeight="SemiBold" />
+          <TextBlock Text="{x:Static vm:DatabaseViewModel.SentinelTip}" TextWrapping="Wrap" Foreground="#5C3D00" Margin="0,2,0,0" />
+        </StackPanel>
+      </Border>
       <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsBusy}">
         <ProgressBar IsIndeterminate="True" Width="160" VerticalAlignment="Center" />
         <TextBlock Text="{Binding BusyText}" VerticalAlignment="Center" />

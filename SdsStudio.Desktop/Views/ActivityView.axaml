@@ -58,6 +58,8 @@
                ToolTip.Tip="Finds hits whose system, department, channel, frequency, talkgroup ID, service type, favorites list or transcript contains this text." />
       <Button Content="Refresh" Command="{Binding RefreshCommand}"
               ToolTip.Tip="Read the activity log again. It also refreshes by itself a couple of seconds after each new hit." />
+      <Button Content="Import from card…" Click="ImportFromCard_Click" IsEnabled="{Binding !IsImportingCard}"
+              ToolTip.Tip="Bring in the scanner's own activity logs and recordings from its SD card (the card open on the Program tab, or one you choose). Recordings are copied to your recordings folder. Importing the same card again adds nothing twice." />
     </WrapPanel>
 
     <!-- Status + where the database lives -->

@@ -45,6 +45,8 @@ public partial class ProgramViewModel : ViewModelBase
         QuickKeys = new QuickKeysViewModel(this);
         // Another tab edited the list in place (Map moved a site, Database added systems, Import...).
         _app.ListEdited += sender => OnUiThread(() => OnListEditedElsewhere(sender));
+        // Other windows (Discovery) add to the open list through this tab's undo history.
+        _app.ListEditor = Edit;
     }
 
     /// <summary>Design-time / test constructor.</summary>

@@ -217,6 +217,30 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   point to "the network settings menu" and the manual instead of naming menu items.
 - Rig link (Phase 15): Hamlib has no narrow-FM mode, so NFM tunes as FM with the rig's default
   passband.
+- Card folders (discovery import, card activity import, freshness — built 2026-10-18 from the File
+  Spec text alone; Jim's card has these folders but EMPTY, so nothing here has a real sample):
+  - Discovery: TAB-separated log lines (comma split is a fallback); the `RunInfo_C/T`,
+    `Summary_C/T_Log`, `Detail_C/T_Log` column orders; channel folder names
+    `<Hz>_<MOD>_<tone>` with tone strings C67.0/D023/N<hex>/ColorCode0/RAN0/Area0/CommonID1/None
+    (spec's "Discovery folder name String" column); trunk folders `<TGID>_<suffix>` — the suffix
+    ("A" in `125_A`) is undocumented and only shown; discovery WAV names taken as drawn,
+    `ss-mm-hh_DD-MM-YYYY.wav` (reverse of every other recording name; both orders accepted);
+    Detail "Color Code=1" vs Summary "ColorCode=1" spellings; ",L/O" tone-lockout suffix (added to
+    favorites as a plain tone with a note). Discovered names are "Disc 154.4150" / "Disc TG 125"
+    unless the log gives a database name.
+  - Activity logs: the LINE FORMAT IS NOT IN THE SPEC (only `YYYY-MM-DD_hh-mm-ss_SystemName.log`).
+    Read on the assumption that lines follow the remote spec's `AST,ACTIVITY_LOG` layout (time
+    `MM/DD/YYYY hh:mm:ss`, Data, Message, `Tid:`/`Gad:`/`Uid:`/`Sad:` descriptions); only lines with
+    a time and a talkgroup become hits (zero length); everything else is reported as skipped.
+  - Recordings: user_rec folder names decoded as the spec's hexadecimal FAT time stamp — its example
+    "4D786CA" has lost a digit (2018-11-24 13:37:24 = 0x4D786CAC; the 7-digit text decodes to 1982)
+    and its C sample parses with base 10 (a bug; parsed as hex here). The WAV encoding of card
+    recordings is unknown: anything but 16-bit PCM is still copied but can't be played in the app.
+    What fills `alert/` and `inner_rec/` is inferred (alert recordings; replay recordings).
+  - scanner.inf column order Model/ESN/F_Ver/R_Ver/Reserve/Zip_Ver/City_Ver/WiFi_Ver/SCPU_Ver is
+    CONFIRMED on Jim's SDS200 (F_Ver has a trailing space, trimmed); table versions also come from
+    the `ZipTable_Vx_xx_xx.dat` / `CityTable_…` names. Uniden's database download service is
+    undocumented and deliberately not used — the Database tab and `sds card-info` point to Sentinel.
 
 ## NuGet Packages (list here BEFORE adding — see "What NOT to do")
 - Avalonia 12.x (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter),

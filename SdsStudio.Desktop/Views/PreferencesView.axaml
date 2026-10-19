@@ -204,6 +204,28 @@
           </StackPanel>
         </Border>
 
+        <!-- Database age check -->
+        <Border Classes="section">
+          <StackPanel>
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="Reset to defaults" Command="{Binding ResetCardCheckCommand}" />
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Classes="h" Text="Database age check" />
+                <TextBlock Classes="changed" Text="• changed" IsVisible="{Binding CardCheckDirty}" />
+              </StackPanel>
+            </DockPanel>
+            <TextBlock Classes="explain"
+                       Text="The Database tab shows the date of the HomePatrol database on your card, the scanner's firmware and its ZIP and city table versions. When the database is older than this, the line turns amber with a reminder to update it with Uniden Sentinel." />
+            <Grid ColumnDefinitions="130,*">
+              <TextBlock Classes="label" Text="Warn after" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+                <NumericUpDown Value="{Binding DatabaseWarningDays}" Minimum="0" Maximum="36500" Increment="1" FormatString="0" Width="150" />
+                <TextBlock Classes="label" Text="days (0 = never warn)" />
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+
         <!-- Files -->
         <Border Classes="section">
           <StackPanel>

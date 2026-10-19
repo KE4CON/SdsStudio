@@ -46,6 +46,14 @@ public sealed partial class AppServices : ObservableObject, IAsyncDisposable
     /// <summary>True when <see cref="CurrentList"/> has unsaved edits (any tab may set it).</summary>
     [ObservableProperty] public partial bool IsDirty { get; set; }
 
+    /// <summary>
+    /// Runs a change on <see cref="CurrentList"/> as one undoable step of the Program tab's edit history
+    /// (set by the Program tab; null in tests without it). Returns true when the list changed. Windows
+    /// that add to the list (Discovery) use this so the change can be undone with Ctrl+Z; without it they
+    /// fall back to <see cref="NotifyListEdited"/>.
+    /// </summary>
+    public Func<string, Action<FavoritesList>, bool>? ListEditor { get; set; }
+
     /// <summary>Raised when a tab edits the current list in place (e.g. Map moves a site) so other tabs refresh.</summary>
     public event Action<object?>? ListEdited;
 

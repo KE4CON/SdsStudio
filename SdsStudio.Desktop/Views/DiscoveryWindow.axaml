@@ -1,0 +1,165 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        xmlns:views="using:SdsStudio.Desktop.Views"
+        x:Class="SdsStudio.Desktop.Views.DiscoveryWindow"
+        x:DataType="vm:DiscoveryViewModel"
+        Title="Discovery results" Width="1180" Height="760" MinWidth="760" MinHeight="520"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="TextBlock.col">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+    <Style Selector="TextBlock.colhead">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Opacity" Value="0.75" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+    <Style Selector="ListBox.rows ListBoxItem">
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="TextBlock.explain">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="TextBlock.kind">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#2E6DA4" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.kind.skipped">
+      <Setter Property="Foreground" Value="#B3261E" />
+    </Style>
+    <Style Selector="TextBlock.kind.warning">
+      <Setter Property="Foreground" Value="#9A6700" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="14">
+
+    <!-- Run picker -->
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Classes="h" Text="Discovery results from the scanner's card" FontSize="16" Margin="0,0,0,2" />
+      <TextBlock Classes="explain" Margin="0,0,0,8"
+                 Text="The scanner's Discovery mode writes what it finds to the card (BCDx36HP/discovery). Pick a run, look through what it found, play recordings, then add the ones you want to your favorites list. Nothing on the card is changed here." />
+      <StackPanel Orientation="Horizontal" Spacing="0">
+        <TextBlock Classes="label" Text="Discovery run" Margin="0,0,8,6" />
+        <ComboBox ItemsSource="{Binding Runs}" SelectedItem="{Binding SelectedRun}" MinWidth="360" Margin="0,0,6,6"
+                  IsEnabled="{Binding HasRuns}" PlaceholderText="No discovery runs on this card" />
+        <Button Content="Read the card again" Command="{Binding LoadRunsCommand}"
+                ToolTip.Tip="Look for discovery runs on the card again (for example after putting the card back in)." />
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" VerticalAlignment="Center" Margin="0,0,0,6" />
+      </StackPanel>
+      <TextBlock Text="{Binding RunSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+    </StackPanel>
+
+    <!-- Add to favorites + status -->
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+      <TextBlock Text="{Binding TargetListText}" Classes="label" Margin="0,0,0,4" />
+      <WrapPanel>
+        <TextBlock Classes="label" Text="Add the selected items to" Margin="0,0,8,6" />
+        <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" MinWidth="320" Margin="0,0,6,6"
+                  ToolTip.Tip="A department (group) of the favorites list open on the Program tab, or a new one." />
+        <TextBlock Classes="label" Text="Department name" Margin="6,0,6,6" IsVisible="{Binding ShowNewDepartmentName}" />
+        <TextBox Text="{Binding NewDepartmentName}" Width="220" MaxLength="64" Margin="0,0,6,6"
+                 IsVisible="{Binding ShowNewDepartmentName}" />
+        <Button Content="Add to favorites list" Classes="accent" Command="{Binding AddToFavoritesCommand}"
+                ToolTip.Tip="Adds the selected rows to the chosen department. Items already there are skipped. Undo on the Program tab takes them back out." />
+        <Button Content="Close" Click="Close_Click" />
+        <TextBlock Classes="label" Text="{Binding SelectionText}" Margin="6,0,0,6" />
+      </WrapPanel>
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,2,0,0" />
+      <ContentControl Content="{Binding AddReport}" Margin="0,6,0,0" MaxHeight="180">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:ImportReportViewModel"><views:ImportReportView /></DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </StackPanel>
+
+    <!-- What was read / skipped -->
+    <Expander DockPanel.Dock="Bottom" Margin="0,6,0,0" HorizontalAlignment="Stretch" IsVisible="{Binding SelectedRun, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Expander.Header>
+        <TextBlock Text="{Binding ReadSummary, StringFormat='What was read from the card: {0}'}" TextWrapping="Wrap" />
+      </Expander.Header>
+      <Panel>
+        <TextBlock Text="Everything in this run's folder was read — nothing was skipped." Classes="explain" IsVisible="{Binding !HasReadIssues}" />
+        <ListBox ItemsSource="{Binding ReadIssues}" MaxHeight="160" IsVisible="{Binding HasReadIssues}" Classes="rows">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ImportReportRow">
+              <Grid ColumnDefinitions="72,64,*">
+                <TextBlock Classes="kind" Classes.skipped="{Binding IsSkipped}" Classes.warning="{Binding IsWarning}" Text="{Binding KindText}" />
+                <TextBlock Grid.Column="1" Text="{Binding LineText}" Opacity="0.7" FontFamily="monospace" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap" FontSize="12" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Panel>
+    </Expander>
+
+    <!-- Found items + details -->
+    <Grid ColumnDefinitions="*,6,390">
+      <DockPanel Grid.Column="0">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="110,190,60,110,*,90,44" Margin="7,0,0,4">
+          <TextBlock Grid.Column="0" Classes="colhead" Text="{Binding ItemColumnTitle}" />
+          <TextBlock Grid.Column="1" Classes="colhead" Text="Mode / tone" />
+          <TextBlock Grid.Column="2" Classes="colhead" Text="Hits" />
+          <TextBlock Grid.Column="3" Classes="colhead" Text="Last heard" />
+          <TextBlock Grid.Column="4" Classes="colhead" Text="Database name" />
+          <TextBlock Grid.Column="5" Classes="colhead" Text="Known?" ToolTip.Tip="Known = already in the scanner's database; New = new found." />
+          <TextBlock Grid.Column="6" Classes="colhead" Text="♪" ToolTip.Tip="♪2 = two recordings of this item are on the card" />
+        </Grid>
+        <ListBox x:Name="ItemList" Classes="rows" ItemsSource="{Binding Items}" SelectionMode="Multiple"
+                 SelectionChanged="ItemList_SelectionChanged">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:DiscoveryItemRow">
+              <Grid ColumnDefinitions="110,190,60,110,*,90,44">
+                <TextBlock Grid.Column="0" Classes="col" Text="{Binding WhatText}" FontFamily="monospace" />
+                <TextBlock Grid.Column="1" Classes="col" Text="{Binding ModeText}" ToolTip.Tip="{Binding ModeText}" />
+                <TextBlock Grid.Column="2" Classes="col" Text="{Binding HitsText}" />
+                <TextBlock Grid.Column="3" Classes="col" Text="{Binding LastHeardText}" />
+                <TextBlock Grid.Column="4" Classes="col" Text="{Binding NameText}" ToolTip.Tip="{Binding NameText}" />
+                <TextBlock Grid.Column="5" Classes="col" Text="{Binding KnownText}" />
+                <TextBlock Grid.Column="6" Classes="col" Text="{Binding RecordedMark}" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+
+      <GridSplitter Grid.Column="1" />
+
+      <Border Grid.Column="2" BorderBrush="#40808080" BorderThickness="1" CornerRadius="4" Padding="10">
+        <Panel>
+          <TextBlock Text="Pick a row on the left to see everything the scanner logged about it and to play its recordings. Ctrl+click or Shift+click picks several; Ctrl+A picks all."
+                     TextWrapping="Wrap" Opacity="0.7" IsVisible="{Binding !HasFocusedItem}" />
+          <ScrollViewer IsVisible="{Binding HasFocusedItem}">
+            <StackPanel Margin="0,0,8,0">
+              <TextBlock Text="{Binding FocusedItem.DetailText, FallbackValue=''}" TextWrapping="Wrap" Margin="0,0,0,8" />
+              <TextBlock Classes="h" Text="Recordings on the card" />
+              <TextBlock Text="No recordings were saved for this item." Opacity="0.7" IsVisible="{Binding !HasRecordings}" TextWrapping="Wrap" />
+              <ListBox ItemsSource="{Binding Recordings}" SelectedItem="{Binding SelectedRecording}" Classes="rows"
+                       IsVisible="{Binding HasRecordings}" MaxHeight="150">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DiscoveryRecordingRow">
+                    <TextBlock Text="{Binding Label}" FontSize="12" FontFamily="monospace" TextTrimming="CharacterEllipsis" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <StackPanel Orientation="Horizontal" Margin="0,6,0,0" IsVisible="{Binding HasRecordings}">
+                <Button Content="▶ Play" Command="{Binding PlayCommand}" IsEnabled="{Binding !IsPlaying}"
+                        ToolTip.Tip="Plays the chosen recording through this computer's speakers. It is read straight from the card." />
+                <Button Content="■ Stop" Command="{Binding StopCommand}" IsEnabled="{Binding IsPlaying}" />
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </Panel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>
