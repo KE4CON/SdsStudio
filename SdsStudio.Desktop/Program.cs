@@ -13,6 +13,8 @@ sealed class Program
     {
         // Developer-only standalone map harness (see Preview/MapPreview.cs).
         if (args.Contains(Preview.MapPreview.Switch)) { Preview.MapPreview.Run(args); return; }
+        // Developer-only RepeaterBook window harness with fixture data (see Preview/RepeaterBookPreview.cs).
+        if (args.Contains(Preview.RepeaterBookPreview.Switch)) { Preview.RepeaterBookPreview.Run(args); return; }
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

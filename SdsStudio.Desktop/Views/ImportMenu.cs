@@ -32,6 +32,9 @@ public static class ImportMenu
     public static Task OpenRadioReferenceAsync(Control from) =>
         ShowAsync(from, app => new ImportRadioReferenceWindow { DataContext = new ImportRadioReferenceViewModel(app) });
 
+    public static Task OpenRepeaterBookAsync(Control from) =>
+        ShowAsync(from, app => new ImportRepeaterBookWindow { DataContext = new ImportRepeaterBookViewModel(app) });
+
     public static Task OpenIcs205ExportAsync(Control from) =>
         ShowAsync(from, app => new ImportIcs205ExportWindow { DataContext = new Ics205ExportViewModel(app) });
 }

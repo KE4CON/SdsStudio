@@ -1,0 +1,16 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Developer-only: a copy of App.axaml's shared house styles for the preview harnesses
+       (Preview/RepeaterBookPreview.cs), which run without App. Keep in step with App.axaml. -->
+  <Style Selector="TextBlock.h">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Margin" Value="0,8,0,4" />
+  </Style>
+  <Style Selector="TextBlock.label">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Opacity" Value="0.75" />
+  </Style>
+  <Style Selector="Button">
+    <Setter Property="Margin" Value="0,0,6,6" />
+  </Style>
+</Styles>

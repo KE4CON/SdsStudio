@@ -1,0 +1,218 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        xmlns:views="using:SdsStudio.Desktop.Views"
+        xmlns:conv="using:SdsStudio.Desktop.Converters"
+        x:Class="SdsStudio.Desktop.Views.ImportRepeaterBookWindow"
+        x:DataType="vm:ImportRepeaterBookViewModel"
+        Title="Import from RepeaterBook" Width="1040" Height="860" MinWidth="780" MinHeight="600"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <!-- House rule: every ToggleButton gets all three selectors. -->
+    <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D7E3F0" />
+    </Style>
+    <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.explain">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="#B3261E" />
+    </Style>
+    <Style Selector="TextBlock.skip">
+      <Setter Property="Foreground" Value="#9A6700" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="14">
+    <!-- 1. Token + 2. Search -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,16,*">
+      <StackPanel>
+        <TextBlock Classes="h" Text="1. Your RepeaterBook token" Margin="0,0,0,4" />
+        <TextBox Text="{Binding Token}" PasswordChar="•" Margin="0,0,0,6" PlaceholderText="rbuapp_…"
+                 ToolTip.Tip="Your own RepeaterBook app token for SDS Studio. It is sent only to repeaterbook.com." />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <ToggleButton IsChecked="{Binding RememberToken}"
+                        Content="{Binding RememberToken, Converter={x:Static conv:RbRememberButtonTextConverter.Instance}}"
+                        ToolTip.Tip="ON: the token is kept in a private file on this computer (never in settings.json). OFF: it is used for this window only, and any saved copy is removed." />
+          <Button Content="Get a token…" Click="GetToken_Click" Margin="0"
+                  ToolTip.Tip="Opens repeaterbook.com/user/api_apps.php in your browser." />
+        </StackPanel>
+        <TextBlock Classes="explain" Margin="0,6,0,0"
+                   Text="{Binding Source={x:Static vm:ImportRepeaterBookViewModel.TokenNote}}" />
+      </StackPanel>
+
+      <StackPanel Grid.Column="2">
+        <TextBlock Classes="h" Text="2. Find repeaters" Margin="0,0,0,4" />
+        <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto,Auto,Auto">
+          <TextBlock Classes="label" Text="Search by" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding Source={x:Static vm:ImportRepeaterBookViewModel.SearchModes}}"
+                    SelectedIndex="{Binding SearchMode}" MinWidth="220" Margin="0,0,0,6" />
+          <TextBlock Grid.Row="1" Classes="label" Text="State" IsVisible="{Binding !IsZipSearch}" />
+          <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding States}" SelectedItem="{Binding SelectedState}"
+                    IsVisible="{Binding !IsZipSearch}" MinWidth="220" Margin="0,0,0,6" PlaceholderText="Choose a state" />
+          <TextBlock Grid.Row="2" Classes="label" Text="County" IsVisible="{Binding IsCountySearch}" />
+          <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding County}" IsVisible="{Binding IsCountySearch}"
+                   PlaceholderText="McHenry" Margin="0,0,0,6" />
+          <TextBlock Grid.Row="2" Classes="label" Text="City" IsVisible="{Binding IsCitySearch}" />
+          <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding City}" IsVisible="{Binding IsCitySearch}"
+                   PlaceholderText="Woodstock" Margin="0,0,0,6" />
+          <TextBlock Grid.Row="2" Classes="label" Text="ZIP code" IsVisible="{Binding IsZipSearch}" />
+          <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" IsVisible="{Binding IsZipSearch}">
+            <TextBox Text="{Binding ZipCode}" Width="90" MaxLength="10" PlaceholderText="60098" Margin="0,0,8,6"
+                     ToolTip.Tip="Looked up in the scanner's own ZIP table on the open card." />
+            <TextBlock Classes="label" Text="within" Margin="0,0,6,6" />
+            <TextBox Text="{Binding RadiusMiles}" Width="60" Margin="0,0,6,6" />
+            <TextBlock Classes="label" Text="miles" Margin="0,0,0,6" />
+          </StackPanel>
+          <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
+            <Button Content="Search" Classes="accent" Command="{Binding SearchCommand}" IsEnabled="{Binding !IsBusy}" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
+          </StackPanel>
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsBusy}" Margin="0,4,0,0">
+          <ProgressBar IsIndeterminate="True" Width="140" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding BusyText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+
+    <!-- Filters and placement -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,16,*" Margin="0,10,0,0">
+      <StackPanel>
+        <TextBlock Classes="h" Text="Show" Margin="0,0,0,4" />
+        <ItemsControl ItemsSource="{Binding Bands}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RbBandPick">
+              <ToggleButton IsChecked="{Binding IsSelected}" Margin="0,0,6,6">
+                <ToggleButton.Content>
+                  <MultiBinding Converter="{x:Static conv:RbBandPickButtonTextConverter.Instance}">
+                    <Binding Path="IsSelected" />
+                    <Binding Path="Label" />
+                  </MultiBinding>
+                </ToggleButton.Content>
+              </ToggleButton>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Modes}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RbModePick">
+              <ToggleButton IsChecked="{Binding IsSelected}" Margin="0,0,6,6">
+                <ToggleButton.Content>
+                  <MultiBinding Converter="{x:Static conv:RbModePickButtonTextConverter.Instance}">
+                    <Binding Path="IsSelected" />
+                    <Binding Path="Label" />
+                  </MultiBinding>
+                </ToggleButton.Content>
+              </ToggleButton>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ToggleButton IsChecked="{Binding OnAirOnly}" Margin="0,0,6,6"
+                      Content="{Binding OnAirOnly, Converter={x:Static conv:RbOnAirOnlyButtonTextConverter.Instance}}" />
+        <TextBlock Classes="explain"
+                   Text="No band picked = every band. D-STAR and System Fusion repeaters are listed but can't be imported: the SDS100/SDS200 can't decode them." />
+      </StackPanel>
+
+      <StackPanel Grid.Column="2">
+        <TextBlock Classes="h" Text="Put them in" Margin="0,0,0,4" />
+        <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto,Auto">
+          <TextBlock Classes="label" Text="System" />
+          <TextBox Grid.Column="1" Text="{Binding SystemName}" MaxLength="64" Margin="0,0,0,6" />
+          <TextBlock Grid.Row="1" Classes="label" Text="Departments" />
+          <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Source={x:Static vm:ImportRepeaterBookViewModel.GroupingChoices}}"
+                    SelectedIndex="{Binding Grouping}" MinWidth="220" Margin="0,0,0,6" />
+          <TextBlock Grid.Row="2" Classes="label" Text="Department" IsVisible="{Binding IsOneDepartment}" />
+          <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding DepartmentName}" MaxLength="64" Margin="0,0,0,6"
+                   IsVisible="{Binding IsOneDepartment}" />
+        </Grid>
+        <WrapPanel>
+          <ToggleButton IsChecked="{Binding UseAccessTone}" Margin="0,0,6,6"
+                        Content="{Binding UseAccessTone, Converter={x:Static conv:RbAccessToneButtonTextConverter.Instance}}"
+                        ToolTip.Tip="When RepeaterBook lists no output tone, use the tone you would transmit (the access tone) as the receive tone. Many repeaters don't send it back — the report warns on each one." />
+          <ToggleButton IsChecked="{Binding ApplyLocations}" Margin="0,0,6,6"
+                        Content="{Binding ApplyLocations, Converter={x:Static conv:RbApplyLocationsButtonTextConverter.Instance}}" />
+          <StackPanel Orientation="Horizontal" IsVisible="{Binding ApplyLocations}">
+            <TextBlock Classes="label" Text="reach" Margin="0,0,6,6" />
+            <TextBox Text="{Binding ReachMiles}" Width="60" Margin="0,0,6,6"
+                     ToolTip.Tip="Miles added around each department's repeaters for location control. RepeaterBook has no coverage figure, so this is your estimate." />
+            <TextBlock Classes="label" Text="miles" Margin="0,0,0,6" />
+          </StackPanel>
+        </WrapPanel>
+      </StackPanel>
+    </Grid>
+
+    <!-- Attribution (required by RepeaterBook), import buttons, status, report -->
+    <StackPanel DockPanel.Dock="Bottom">
+      <Border Background="#EEF3F8" CornerRadius="4" Padding="8,4" Margin="0,8,0,0">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="{Binding Source={x:Static vm:ImportRepeaterBookViewModel.AttributionText}}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <Button Content="www.repeaterbook.com" Click="OpenSite_Click" Padding="6,2" Margin="0"
+                  ToolTip.Tip="Opens RepeaterBook in your browser." />
+        </StackPanel>
+      </Border>
+      <TextBlock Text="{Binding TargetListText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,4" />
+      <StackPanel Orientation="Horizontal">
+        <Button Content="Import" Classes="accent" Command="{Binding ImportCommand}" IsEnabled="{Binding HasResults}" />
+        <Button Content="Close" Click="Close_Click" />
+      </StackPanel>
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Classes.error="{Binding StatusIsError}" Margin="0,2,0,6" />
+      <ContentControl Content="{Binding Report}" MaxHeight="200">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:ImportReportViewModel"><views:ImportReportView /></DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </StackPanel>
+
+    <!-- 3. Choose -->
+    <DockPanel Margin="0,10,0,0">
+      <DockPanel DockPanel.Dock="Top">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" IsVisible="{Binding HasResults}">
+          <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Opacity="0.8">
+            <Run Text="{Binding SelectedCount}" /><Run Text=" selected" />
+          </TextBlock>
+          <Button Content="Select all" Command="{Binding SelectAllCommand}" />
+          <Button Content="Select none" Command="{Binding SelectNoneCommand}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="h" Text="3. Choose repeaters" Margin="0,0,0,2" />
+          <TextBlock Text="{Binding ResultsTitle}" FontWeight="SemiBold" IsVisible="{Binding HasSearched}" TextWrapping="Wrap" />
+          <TextBlock Classes="explain" IsVisible="{Binding !HasSearched}"
+                     Text="Paste your token, choose where to search, and click Search. The repeaters RepeaterBook lists there will appear here." />
+        </StackPanel>
+      </DockPanel>
+      <Border BorderThickness="1" BorderBrush="Gray" CornerRadius="4" Padding="8" Margin="0,6,0,0" IsVisible="{Binding HasSearched}">
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Results}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RbRepeaterRow">
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
+                  <ToggleButton IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanImport}" Width="100" VerticalAlignment="Top"
+                                Content="{Binding IsSelected, Converter={x:Static conv:RbRepeaterPickButtonTextConverter.Instance}}" />
+                  <StackPanel Grid.Column="1" Margin="8,0,8,0">
+                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.65" TextWrapping="Wrap" />
+                    <TextBlock Classes="skip" Text="{Binding SkipReason}" IsVisible="{Binding HasSkipReason}" />
+                  </StackPanel>
+                  <Button Grid.Column="2" Content="Details…" Click="Details_Click" IsVisible="{Binding HasDetailUrl}" VerticalAlignment="Top"
+                          ToolTip.Tip="Opens this repeater's page on RepeaterBook." />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Border>
+    </DockPanel>
+  </DockPanel>
+</Window>

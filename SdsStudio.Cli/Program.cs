@@ -16,7 +16,7 @@ using SdsStudio.Services.Updates;
 
 return await Cli.RunAsync(args);
 
-static class Cli
+static partial class Cli
 {
     const string Usage = $"""
         sds — SDS100 / SDS200 programming and control
@@ -40,6 +40,11 @@ static class Cli
           sds import-chirp  <in.csv> <file.hpd> [--system "{ChirpCsvImporter.DefaultSystemName}"] [--dept "Repeaters"]
           sds import-ics205 <in.csv> <file.hpd> [--system "{Ics205.DefaultSystemName}"]
           sds export-ics205 <file.hpd> <out.csv | out.html> [--incident "Name"]
+          sds import-repeaterbook <file.hpd> --state IL (--county McHenry | --city Woodstock | --zip 60098 --card <card> [--radius 25])
+                            [--band 2m,70cm] [--mode fm,dmr,p25,nxdn] [--include-off-air] [--system "Ham Repeaters"]
+                            [--group county|band|one] [--no-access-tone] [--token-from-settings]
+                                                       Ham repeaters from RepeaterBook.com (your own token: --token-from-settings
+                                                       or the SDSSTUDIO_REPEATERBOOK_TOKEN environment variable, else you are asked)
 
         Live control (serial: --serial /dev/ttyACM0 | COM3; network SDS200: --udp 192.168.1.50 [--udp-port 50536])
           sds ports                                    List serial ports
@@ -75,6 +80,7 @@ static class Cli
                 "db" => Database(args),
                 "import-chirp" => ImportChirp(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? ChirpCsvImporter.DefaultSystemName, Option(args, "--dept")),
                 "import-ics205" => ImportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? Ics205.DefaultSystemName),
+                "import-repeaterbook" => await ImportRepeaterBook(args),
                 "export-ics205" => ExportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--incident") ?? ""),
                 "report" => await Report(int.TryParse(Option(args, "--days"), out var d) ? d : 7),
                 "check-update" => await CheckUpdate(),
