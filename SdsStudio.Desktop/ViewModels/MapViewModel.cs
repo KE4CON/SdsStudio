@@ -55,9 +55,55 @@ public partial class MapViewModel : ViewModelBase
 
     private FavoritesList? _list;
 
-    public MapViewModel(ITileSource? tileSource = null)
+    public const int SitesPanel = 0, TripPanel = 1;
+
+    public MapViewModel(ITileSource? tileSource = null, TripViewModel? trip = null)
     {
         TileSource = tileSource;
+        Trip = trip;
+        if (trip is not null)
+        {
+            trip.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(TripViewModel.Features) or nameof(TripViewModel.Routes) && IsTripMode) RebuildFeatures();
+                if (e.PropertyName == nameof(TripViewModel.IsDrawing)) UpdateMapPicking();
+            };
+            trip.FitRequested += (_, box) => { if (IsTripMode) FitRequested?.Invoke(this, box); };
+        }
+    }
+
+    /// <summary>The Trip panel (null when the host has no card services, e.g. the map preview).</summary>
+    public TripViewModel? Trip { get; }
+
+    public bool HasTrip => Trip is not null;
+
+    /// <summary>Which side panel is showing: <see cref="SitesPanel"/> or <see cref="TripPanel"/>.</summary>
+    [ObservableProperty] public partial int SidePanelIndex { get; set; }
+
+    public bool IsTripMode => Trip is not null && SidePanelIndex == TripPanel;
+
+    /// <summary>The trip route and corridor while the Trip panel is showing; empty otherwise.</summary>
+    [ObservableProperty] public partial IReadOnlyList<MapRoute> Routes { get; set; } = Array.Empty<MapRoute>();
+
+    /// <summary>
+    /// The map's crosshair / "next click places something" state: Set location here on the Sites
+    /// panel, or Click map to add stops on the Trip panel.
+    /// </summary>
+    [ObservableProperty] public partial bool IsMapPicking { get; set; }
+
+    partial void OnIsPickingChanged(bool value) => UpdateMapPicking();
+
+    private void UpdateMapPicking() => IsMapPicking = IsTripMode ? Trip!.IsDrawing : IsPicking;
+
+    partial void OnSidePanelIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsTripMode));
+        UpdateMapPicking();
+        IsPicking = false;
+        if (!IsTripMode && Trip is not null) Trip.IsDrawing = false;
+        RebuildFeatures();
+        if (IsTripMode && Trip!.RoutePoints.Count > 0) Trip.FitRouteCommand.Execute(null);
+        else FitAll();
     }
 
     /// <summary>Raised after any location/range column is changed. The host should mark the list dirty.</summary>
@@ -101,6 +147,13 @@ public partial class MapViewModel : ViewModelBase
 
     private void RebuildFeatures()
     {
+        if (IsTripMode)
+        {
+            Features = Trip!.Features;
+            Routes = Trip.Routes;
+            return;
+        }
+        Routes = Array.Empty<MapRoute>();
         var features = new List<MapFeature>();
         foreach (var item in Items)
         {
@@ -130,6 +183,11 @@ public partial class MapViewModel : ViewModelBase
     /// <summary>The map was clicked. In pick mode this places the selected item; otherwise it selects what was hit.</summary>
     public void OnMapClicked(GeoPoint location, MapHit? hit)
     {
+        if (IsTripMode)
+        {
+            if (Trip!.IsDrawing) Trip.AddPoint(location);
+            return;
+        }
         if (IsPicking && SelectedItem is not null)
         {
             SetLocation(SelectedItem, location);
@@ -208,6 +266,7 @@ public partial class MapViewModel : ViewModelBase
     [RelayCommand]
     private void FitAll()
     {
+        if (IsTripMode && Trip!.RoutePoints.Count > 0) { Trip.FitRouteCommand.Execute(null); return; }
         var boxes = new List<GeoRect>();
         foreach (var f in Features)
         {

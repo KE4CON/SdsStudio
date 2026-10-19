@@ -144,13 +144,16 @@ public sealed class SdCard
     /// as <see cref="SaveList"/>: favorites_lists (including the current f_list.cfg) is backed up
     /// first, and app_data.cfg is deleted afterwards.
     /// </summary>
-    public FavoritesListEntry CreateList(string userName)
+    /// <param name="contents">The new list's systems; null writes an empty list.</param>
+    /// <param name="locationControl">The new [F-List] line's LocationControl column (On = scan by location).</param>
+    public FavoritesListEntry CreateList(string userName, FavoritesList? contents = null, bool locationControl = false)
     {
         BackupOnce(); // before CreateDirectory, so a card with no favorites_lists yet gets no empty backup
         Directory.CreateDirectory(FavoritesFolder);
         var index = LoadIndex();
         var entry = index.Add(userName, NextListFileName());
-        FavoritesList.CreateNew().Save(Path.Combine(FavoritesFolder, entry.FileName));
+        if (locationControl) entry.LocationControl = true;
+        (contents ?? FavoritesList.CreateNew()).Save(Path.Combine(FavoritesFolder, entry.FileName));
         index.Save(FavoritesIndexPath);
         InvalidateResumeState();
         return entry;

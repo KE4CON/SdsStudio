@@ -64,6 +64,10 @@ public sealed class MapControl : Control
     public static readonly StyledProperty<ITileSource?> TileSourceProperty =
         AvaloniaProperty.Register<MapControl, ITileSource?>(nameof(TileSource));
 
+    /// <summary>Routes drawn under the features (the Trip planner's route and corridor).</summary>
+    public static readonly StyledProperty<IReadOnlyList<MapRoute>?> RoutesProperty =
+        AvaloniaProperty.Register<MapControl, IReadOnlyList<MapRoute>?>(nameof(Routes));
+
     /// <summary>When true the cursor is a crosshair (the host is waiting for a "set location here" click).</summary>
     public static readonly StyledProperty<bool> IsPickingProperty =
         AvaloniaProperty.Register<MapControl, bool>(nameof(IsPicking));
@@ -74,6 +78,7 @@ public sealed class MapControl : Control
     public object? SelectedKey { get => GetValue(SelectedKeyProperty); set => SetValue(SelectedKeyProperty, value); }
     public ITileSource? TileSource { get => GetValue(TileSourceProperty); set => SetValue(TileSourceProperty, value); }
     public bool IsPicking { get => GetValue(IsPickingProperty); set => SetValue(IsPickingProperty, value); }
+    public IReadOnlyList<MapRoute>? Routes { get => GetValue(RoutesProperty); set => SetValue(RoutesProperty, value); }
 
     public event EventHandler<MapClickEventArgs>? MapClicked;
     public event EventHandler<MapRadiusDragEventArgs>? RadiusDragged;
@@ -103,7 +108,7 @@ public sealed class MapControl : Control
 
     static MapControl()
     {
-        AffectsRender<MapControl>(FeaturesProperty, SelectedKeyProperty, TileSourceProperty);
+        AffectsRender<MapControl>(FeaturesProperty, SelectedKeyProperty, TileSourceProperty, RoutesProperty);
         FocusableProperty.OverrideDefaultValue<MapControl>(true);
         ClipToBoundsProperty.OverrideDefaultValue<MapControl>(true);
     }
@@ -188,6 +193,7 @@ public sealed class MapControl : Control
         DrawGrid(context);
         DrawTiles(context);
         DrawGridLabels(context);
+        DrawRoutes(context);
         DrawFeatures(context);
         DrawScaleBar(context);
         DrawAttribution(context);
@@ -327,6 +333,62 @@ public sealed class MapControl : Control
         foreach (var f in features)
             if (!Equals(f.Key, SelectedKey)) DrawMarker(context, f, false);
         if (selected is not null) DrawMarker(context, selected, true);
+    }
+
+    private const double RouteLineWidth = 3;
+    private const double StopMarkerRadius = 9;
+    private const byte CorridorAlpha = 0x38;
+
+    /// <summary>
+    /// The corridor is drawn as the route line stroked with a pen as wide as the corridor (both sides)
+    /// at the route's middle latitude, with round caps and joins — on screen that is the band of points
+    /// within the corridor distance of the line. Mercator's scale changes with latitude, so a route
+    /// spanning many degrees north-south is drawn slightly too wide at one end and too narrow at the
+    /// other; the search itself uses true great-circle distances (TripPlanner), not this drawing.
+    /// </summary>
+    private void DrawRoutes(DrawingContext context)
+    {
+        if (Routes is not { Count: > 0 } routes) return;
+        foreach (var route in routes)
+        {
+            var color = ToColor(route.ColorArgb);
+            if (route.Points.Count > 0)
+            {
+                var geo = new StreamGeometry();
+                using (var g = geo.Open())
+                {
+                    var first = _view.ToScreen(route.Points[0]);
+                    g.BeginFigure(new Point(first.X, first.Y), isFilled: false);
+                    for (var i = 1; i < route.Points.Count; i++)
+                    {
+                        var sp = _view.ToScreen(route.Points[i]);
+                        g.LineTo(new Point(sp.X, sp.Y));
+                    }
+                    g.EndFigure(isClosed: false);
+                }
+                if (route.HasCorridor)
+                {
+                    var midLat = (route.Points.Max(p => p.Latitude) + route.Points.Min(p => p.Latitude)) / 2;
+                    var px = 2 * route.CorridorMiles / WebMercator.MilesPerPixel(midLat, _view.Zoom);
+                    if (px >= 1)
+                    {
+                        var band = new Pen(new SolidColorBrush(Color.FromArgb(CorridorAlpha, color.R, color.G, color.B)), px,
+                            lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+                        context.DrawGeometry(null, band, geo);
+                    }
+                }
+                context.DrawGeometry(null, new Pen(Brushes.White, RouteLineWidth + 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), geo);
+                context.DrawGeometry(null, new Pen(new SolidColorBrush(color), RouteLineWidth, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), geo);
+            }
+            for (var i = 0; i < route.Stops.Count; i++)
+            {
+                var s = _view.ToScreen(route.Stops[i]);
+                var p = new Point(s.X, s.Y);
+                context.DrawEllipse(new SolidColorBrush(color), new Pen(Brushes.White, 2), p, StopMarkerRadius, StopMarkerRadius);
+                var label = MakeText((i + 1).ToString(CultureInfo.InvariantCulture), 11, Brushes.White, FontWeight.Bold);
+                context.DrawText(label, new Point(p.X - label.Width / 2, p.Y - label.Height / 2));
+            }
+        }
     }
 
     private static Color ToColor(uint argb) =>

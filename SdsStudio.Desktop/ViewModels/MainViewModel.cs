@@ -8,7 +8,7 @@ public partial class MainViewModel : ViewModelBase
         App = app;
         Program = new ProgramViewModel(app);
         Database = new DatabaseViewModel(app);
-        Map = new MapViewModel(app.Tiles);
+        Map = new MapViewModel(app.Tiles, new TripViewModel(app));
         ScannerSettings = new ScannerSettingsViewModel(app);
         Live = new LiveViewModel(app);
         Activity = new ActivityViewModel(app);

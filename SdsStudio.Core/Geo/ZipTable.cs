@@ -41,6 +41,9 @@ public sealed class ZipTable
     /// <summary>Number of codes read (US ZIPs plus Canadian forward sortation areas).</summary>
     public int Count => _byCode.Count;
 
+    /// <summary>Every code in the table (no particular order) — e.g. for "which state is this point in" lookups.</summary>
+    public IReadOnlyCollection<ZipEntry> Entries => _byCode.Values;
+
     /// <summary>
     /// Looks up a US ZIP (first five digits; "60098-1234" works) or a Canadian postal code (first three
     /// characters, e.g. "K1A 0B1" → "K1A"). Null when the code isn't in the table.

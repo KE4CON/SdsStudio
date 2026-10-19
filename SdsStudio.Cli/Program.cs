@@ -6,6 +6,7 @@ using SdsStudio.Core.Geo;
 using SdsStudio.Core.Hpdb;
 using SdsStudio.Core.Import;
 using SdsStudio.Core.Settings;
+using SdsStudio.Core.Trip;
 using SdsStudio.Core.Validation;
 using SdsStudio.Protocol;
 using SdsStudio.Services;
@@ -35,6 +36,9 @@ static class Cli
           sds db        <card> --zip 60098 [--radius 20]   (the scanner's own ZIP table on the card)
           sds db        <card> --name "Starcom" [--state IL]
                                                        Search the card's HomePatrol database (read-only)
+          sds trip      <card> --stops 60098,53703 [--width 10] [--gpx file.gpx]
+                                                       Systems along a route, in the order you'll reach them
+                                                       (stops: ZIP codes or lat,lon; --width: miles either side)
 
         Import / export
           sds import-chirp  <in.csv> <file.hpd> [--system "{ChirpCsvImporter.DefaultSystemName}"] [--dept "Repeaters"]
@@ -73,6 +77,7 @@ static class Cli
                 "new-list" => NewList(Arg(args, 1), Arg(args, 2)),
                 "profile" => Profile(Arg(args, 1)),
                 "db" => Database(args),
+                "trip" => Trip(args),
                 "import-chirp" => ImportChirp(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? ChirpCsvImporter.DefaultSystemName, Option(args, "--dept")),
                 "import-ics205" => ImportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? Ics205.DefaultSystemName),
                 "export-ics205" => ExportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--incident") ?? ""),
@@ -376,6 +381,56 @@ static class Cli
             Console.WriteLine($"  {sys.Name,-40} {sys.SystemType,-16} {sys.Departments.Count()} dept, {sys.Sites.Count()} sites  {extra}");
         }
         Console.WriteLine($"{n} system(s). Add them to a favorites list from the desktop app's Database tab.");
+        return 0;
+    }
+
+    static int Trip(string[] args)
+    {
+        var card = SdCard.Open(Arg(args, 1));
+        if (!card.HasHpdb) { Console.WriteLine($"No database folder (BCDx36HP/HPDB) on {card.DataRoot}."); return 0; }
+        var stopsText = Option(args, "--stops");
+        var gpxPath = Option(args, "--gpx");
+        if (stopsText is null && gpxPath is null) throw new ArgumentException("Give --stops (ZIP codes or lat,lon, comma-separated) and/or --gpx <file.gpx>.");
+        var width = TripPlanOptions.DefaultCorridorMiles;
+        if (Option(args, "--width") is { } w &&
+            (!double.TryParse(w, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out width) || width < 0))
+            throw new ArgumentException($"--width '{w}' isn't a number of miles (0 or more).");
+
+        var zips = card.LoadZipTable();
+        var route = new List<GeoPoint>();
+        var stopLabels = new List<string>();
+        if (stopsText is not null)
+            foreach (var text in TripStops.SplitList(stopsText))
+            {
+                var stop = TripStops.TryParse(text, zips, out var error) ?? throw new ArgumentException(error);
+                route.Add(stop.Point);
+                stopLabels.Add(stop.Label);
+            }
+        if (gpxPath is not null)
+        {
+            var gpx = GpxReader.Load(gpxPath);
+            var path = TripRoute.Simplify(gpx.BestPath, TripRoute.GpxSimplifyMiles);
+            if (path.Count == 0) throw new ArgumentException($"{gpxPath} has no track, route or waypoints.");
+            route.AddRange(path);
+            stopLabels.Add($"GPX {gpx.Name ?? Path.GetFileName(gpxPath)} ({path.Count} points)");
+        }
+
+        var catalog = card.OpenHpdb();
+        var plan = TripPlanner.Plan(catalog, route, new TripPlanOptions { CorridorMiles = width }, zips is null ? null : new ZipStateIndex(zips));
+        Console.WriteLine($"Route: {string.Join(" -> ", stopLabels)}");
+        Console.WriteLine(System.FormattableString.Invariant(
+            $"{plan.LengthMiles:0.0} miles, corridor {width:0.#} miles either side. Searched: {string.Join(", ", plan.SearchedStates.Select(s => s.ShortName.Length > 0 ? s.ShortName : s.Name))} + multi-state systems."));
+        if (!plan.UsedZipTable) Console.WriteLine("(No ZIP table on this card, so every state's file was searched.)");
+        foreach (var g in plan.Groups())
+        {
+            Console.WriteLine();
+            Console.WriteLine(System.FormattableString.Invariant($"{g.Label} — mile {g.StartMile:0}–{g.EndMile:0}"));
+            foreach (var h in g.Hits)
+                Console.WriteLine(System.FormattableString.Invariant(
+                    $"  mile {h.FirstMile,4:0}–{h.LastMile,-4:0}  {h.Name,-40} {h.System.SystemType,-16} {h.Items.Count} dept/site in reach"));
+        }
+        Console.WriteLine();
+        Console.WriteLine($"{plan.Hits.Count} system(s). Make a travel list from them in the desktop app (Map tab → Trip).");
         return 0;
     }
 
