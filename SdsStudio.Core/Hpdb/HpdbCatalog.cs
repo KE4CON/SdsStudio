@@ -163,6 +163,9 @@ public sealed class HpdbCatalog
     /// </summary>
     public HpdbStateFile? LoadState(int stateId, CancellationToken cancellationToken = default)
     {
+        // A caller that is already cancelled always gets its cancellation, even when the shared load has
+        // already finished (WaitAsync on a completed task would return the result instead — a test flake).
+        cancellationToken.ThrowIfCancellationRequested();
         var lazy = SharedLoad(stateId);
         try
         {
@@ -187,6 +190,9 @@ public sealed class HpdbCatalog
 
     public async Task<HpdbStateFile?> LoadStateAsync(int stateId, CancellationToken cancellationToken = default)
     {
+        // A caller that is already cancelled always gets its cancellation, even when the shared load has
+        // already finished (WaitAsync on a completed task would return the result instead — a test flake).
+        cancellationToken.ThrowIfCancellationRequested();
         var lazy = SharedLoad(stateId);
         try { return await lazy.Value.WaitAsync(cancellationToken).ConfigureAwait(false); }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }

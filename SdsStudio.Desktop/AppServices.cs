@@ -56,6 +56,15 @@ public sealed partial class AppServices : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>
+    /// Raised after a tab writes a NEW favorites list straight to the card (the Trip planner's
+    /// "Create travel list…"), so the Program tab re-reads f_list.cfg and shows it. Saving the Program
+    /// tab's older in-memory copy of f_list.cfg would otherwise drop the new list from the index.
+    /// </summary>
+    public event Action<Core.Favorites.FavoritesListEntry>? ListCreatedOnCard;
+
+    public void NotifyListCreatedOnCard(Core.Favorites.FavoritesListEntry entry) => ListCreatedOnCard?.Invoke(entry);
+
+    /// <summary>
     /// Rebuilds the live session after settings change (alerts/MQTT/activity path). Disconnects the
     /// scanner — callers should reconnect if it was connected.
     /// </summary>

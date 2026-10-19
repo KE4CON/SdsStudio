@@ -45,6 +45,20 @@ public partial class ProgramViewModel : ViewModelBase
         QuickKeys = new QuickKeysViewModel(this);
         // Another tab edited the list in place (Map moved a site, Database added systems, Import...).
         _app.ListEdited += sender => OnUiThread(() => OnListEditedElsewhere(sender));
+        _app.ListCreatedOnCard += entry => OnUiThread(() => OnListCreatedElsewhere(entry));
+    }
+
+    /// <summary>
+    /// Another tab wrote a new list to the card (Map → Trip → Create travel list…). Re-read f_list.cfg
+    /// the same way <see cref="NewList"/> does, keeping unsaved favorites-list quick-key changes and the
+    /// list being edited.
+    /// </summary>
+    private void OnListCreatedElsewhere(FavoritesListEntry created)
+    {
+        if (_card is null) return;
+        var carried = _indexDirty && _index is not null ? _index.Entries.ToDictionary(e => e.FileName, e => e.QuickKey, StringComparer.OrdinalIgnoreCase) : null;
+        ReloadIndex(carried);
+        Status = $"New favorites list \"{created.UserName}\" ({created.FileName}) was added to the card.";
     }
 
     /// <summary>Design-time / test constructor.</summary>

@@ -3,6 +3,7 @@
              xmlns:vm="using:SdsStudio.Desktop.ViewModels"
              xmlns:conv="using:SdsStudio.Desktop.Converters"
              xmlns:ctl="using:SdsStudio.Desktop.Controls"
+             xmlns:views="using:SdsStudio.Desktop.Views"
              x:Class="SdsStudio.Desktop.Views.MapView"
              x:DataType="vm:MapViewModel">
 
@@ -23,15 +24,21 @@
       <Setter Property="BorderBrush" Value="#55000000" />
       <Setter Property="BorderThickness" Value="1" />
     </Style>
+    <Style Selector="TabControl.panels TabItem">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
   </UserControl.Styles>
 
   <DockPanel>
-    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="0,6,0,0" TextWrapping="Wrap" />
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="0,6,0,0" TextWrapping="Wrap" IsVisible="{Binding !IsTripMode}" />
 
-    <Grid ColumnDefinitions="300,6,*">
-      <!-- Side panel: every site and department in the list -->
-      <DockPanel Grid.Column="0">
-        <TextBlock DockPanel.Dock="Top" Classes="h" Text="Sites and departments" />
+    <Grid ColumnDefinitions="340,6,*">
+      <!-- Side panel: the open list's sites and departments, or the Trip planner -->
+      <TabControl x:Name="SidePanels" Grid.Column="0" Classes="panels" Padding="0,6,0,0" SelectedIndex="{Binding SidePanelIndex}">
+      <TabItem Header="Sites and departments">
+      <DockPanel>
 
         <Border DockPanel.Dock="Bottom" BorderBrush="#33808080" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,6,0,0"
                 IsEnabled="{Binding HasSelection}">
@@ -77,6 +84,11 @@
           </ListBox.ItemTemplate>
         </ListBox>
       </DockPanel>
+      </TabItem>
+      <TabItem x:Name="TripTab" Header="Trip" IsVisible="{Binding HasTrip}">
+        <views:TripView x:Name="TripPanel" DataContext="{Binding Trip}" />
+      </TabItem>
+      </TabControl>
 
       <GridSplitter Grid.Column="1" />
 
@@ -84,10 +96,11 @@
       <Panel Grid.Column="2">
         <ctl:MapControl x:Name="Map"
                         Features="{Binding Features}"
+                        Routes="{Binding Routes}"
                         SelectedKey="{Binding SelectedKey}"
                         Center="{Binding Center}"
                         Zoom="{Binding Zoom}"
-                        IsPicking="{Binding IsPicking}"
+                        IsPicking="{Binding IsMapPicking}"
                         TileSource="{Binding TileSource}" />
         <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
           <Button Classes="zoom" Content="+" Click="ZoomIn_Click" ToolTip.Tip="Zoom in (or mouse wheel)" />

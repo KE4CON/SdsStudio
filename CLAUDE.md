@@ -228,6 +228,14 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
 - Backup browser / restore (`CardBackups`, `sds backups`/`sds restore`): restoring a whole favorites
   backup deletes list files made since (they go into the safety backup first); not yet checked in a
   radio after a restore.
+- Trip planner (Map tab → Trip, `sds trip`): checked on a real card only as a search (60098 → 53703
+  finds STARCOM21 and WISCOM; a travel list built from all 157 hits validates) — no travel list has
+  yet been loaded into an SDS100/SDS200 and scanned on the road. Unverified: that a list with
+  LocationControl On and Quick key Off is scanned with no further setup; how location control treats
+  a department with no location (SDS Studio copies a system's unlocated departments along with its
+  matched sites); the state-by-nearest-ZIP-center rule and its 15-mile margin (a heuristic; the
+  ZIP table has centers, not boundaries); GPX files from real Garmin/phone exports (tested only
+  with hand-written GPX 1.0/1.1). The route is straight great-circle lines between stops, not roads.
 
 ## NuGet Packages (list here BEFORE adding — see "What NOT to do")
 - Avalonia 12.x (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter),

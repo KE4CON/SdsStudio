@@ -1,0 +1,142 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+             xmlns:conv="using:SdsStudio.Desktop.Converters"
+             x:Class="SdsStudio.Desktop.Views.TripView"
+             x:DataType="vm:TripViewModel">
+
+  <UserControl.Styles>
+    <!-- Every ToggleButton here gets the full three-selector set (house rule; no CheckBox — AvaloniaUI/Avalonia#20726). -->
+    <Style Selector="ToggleButton.trip:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton.trip:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D7E3F0" />
+    </Style>
+    <Style Selector="ToggleButton.trip:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
+    <Style Selector="Button.row">
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="MinHeight" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="ListBox.results ListBoxItem">
+      <Setter Property="Padding" Value="4,2" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <!-- Route entry -->
+    <StackPanel DockPanel.Dock="Top" Spacing="5">
+      <TextBlock Classes="small" Text="Stops, in the order you'll drive them" />
+      <Border BorderBrush="#33808080" BorderThickness="1" CornerRadius="4" MaxHeight="112" MinHeight="26">
+        <Panel>
+        <TextBlock Text="No stops yet" Classes="small" Margin="8,5" IsVisible="{Binding !HasStops}" />
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Stops}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TripStopViewModel">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="4,1">
+                  <Border Width="18" Height="18" CornerRadius="9" Background="#7B2CBF" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Number}" Foreground="White" FontSize="10" FontWeight="Bold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <TextBlock Grid.Column="1" Margin="6,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Label}" /><Run Text="  " /><Run Text="{Binding Detail}" FontSize="11" Foreground="#80808080" />
+                  </TextBlock>
+                  <Button Grid.Column="2" Classes="row" Content="↑" Margin="0,0,4,0"
+                          Command="{Binding $parent[UserControl].((vm:TripViewModel)DataContext).MoveStopUpCommand}"
+                          CommandParameter="{Binding}" ToolTip.Tip="Move this stop earlier in the route" />
+                  <Button Grid.Column="3" Classes="row" Content="✕"
+                          Command="{Binding $parent[UserControl].((vm:TripViewModel)DataContext).RemoveStopCommand}"
+                          CommandParameter="{Binding}" ToolTip.Tip="Remove this stop" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        </Panel>
+      </Border>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBox x:Name="StopBox" Text="{Binding NewStopText}" PlaceholderText="ZIP code or lat,lon (Enter adds)"
+                 ToolTip.Tip="A ZIP code such as 60098, a Canadian postal code, or a position such as 42.3148,-88.4481. Several stops can be typed at once, separated by commas.">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding AddStopCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Grid.Column="1" Content="Add" Command="{Binding AddStopCommand}" Margin="6,0,0,0" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <ToggleButton x:Name="DrawButton" Classes="trip" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                      IsChecked="{Binding IsDrawing, Mode=OneWay}"
+                      Command="{Binding ToggleDrawingCommand}"
+                      Content="{Binding IsDrawing, Converter={x:Static conv:TripDrawButtonTextConverter.Instance}}"
+                      ToolTip.Tip="While this is on, each click on the map adds the next stop." />
+        <Button Grid.Column="1" Content="Import GPX…" Click="ImportGpx_Click" Margin="6,0,0,0"
+                ToolTip.Tip="Add a GPS track or route (.gpx file) to the route." />
+        <Button Grid.Column="2" Content="Clear" Command="{Binding ClearRouteCommand}" Margin="6,0,0,0"
+                ToolTip.Tip="Remove every stop and the results." />
+      </Grid>
+      <TextBlock Text="{Binding RouteInfo}" Classes="small" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <TextBlock Text="Corridor (miles each side)" VerticalAlignment="Center" />
+        <TextBox x:Name="CorridorBox" Text="{Binding CorridorText}" Width="60"
+                 ToolTip.Tip="How far either side of the route to look. A department or site counts when its coverage comes this close to the route." />
+      </StackPanel>
+      <Button x:Name="FindButton" Content="Find systems along the route" Command="{Binding FindCommand}" Classes="accent" Margin="0"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+      <TextBlock Text="{Binding ResultsInfo}" TextWrapping="Wrap" FontWeight="SemiBold" IsVisible="{Binding HasResults}" />
+    </StackPanel>
+
+    <!-- Travel list -->
+    <StackPanel DockPanel.Dock="Bottom" Spacing="5" Margin="0,6,0,0">
+      <Grid ColumnDefinitions="Auto,Auto,*" IsVisible="{Binding HasResults}">
+        <Button Content="Pick all" Command="{Binding PickAllCommand}" Margin="0" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="Pick none" Command="{Binding PickNoneCommand}" Margin="6,0,0,0" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="2" Text="{Binding PickedInfo}" VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+      </Grid>
+      <Button x:Name="CreateListButton" Content="Create travel list…" Command="{Binding CreateTravelListCommand}" Margin="0"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="{Binding HasResults}"
+              ToolTip.Tip="Makes a NEW favorites list on the card from the picked systems, with location control on. A backup is made first." />
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <!-- Results, grouped by state leg -->
+    <ListBox x:Name="ResultsList" Classes="results" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
+             IsVisible="{Binding HasResults}" Margin="0,4,0,0">
+      <ListBox.DataTemplates>
+        <DataTemplate DataType="vm:TripGroupRow">
+          <Border Background="#1A7B2CBF" CornerRadius="3" Padding="6,3" Margin="0,4,0,0">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="1" FontSize="12" Opacity="0.8" VerticalAlignment="Center">
+                <Run Text="{Binding MilesText}" /><Run Text=" · " /><Run Text="{Binding CountText}" />
+              </TextBlock>
+            </Grid>
+          </Border>
+        </DataTemplate>
+        <DataTemplate DataType="vm:TripResultRow">
+          <Grid ColumnDefinitions="*,Auto" Margin="4,0,0,0" Background="Transparent" ToolTip.Tip="{Binding ToolTip}">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="small" TextTrimming="CharacterEllipsis">
+                <Run Text="{Binding MilesText}" FontWeight="SemiBold" /><Run Text=" · " /><Run Text="{Binding Detail}" />
+              </TextBlock>
+            </StackPanel>
+            <ToggleButton Grid.Column="1" Classes="trip" MinWidth="64" HorizontalContentAlignment="Center" Margin="6,0,0,0"
+                          IsChecked="{Binding IsPicked}"
+                          Content="{Binding IsPicked, Converter={x:Static conv:TripPickButtonTextConverter.Instance}}"
+                          ToolTip.Tip="Put this system's departments and sites along the route into the travel list." />
+          </Grid>
+        </DataTemplate>
+      </ListBox.DataTemplates>
+    </ListBox>
+  </DockPanel>
+</UserControl>
