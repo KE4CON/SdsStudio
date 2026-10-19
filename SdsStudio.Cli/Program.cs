@@ -1,4 +1,5 @@
 ﻿using SdsStudio.Core;
+using SdsStudio.Core.Backups;
 using SdsStudio.Core.Csv;
 using SdsStudio.Core.Diff;
 using SdsStudio.Core.Favorites;
@@ -6,6 +7,7 @@ using SdsStudio.Core.Geo;
 using SdsStudio.Core.Hpdb;
 using SdsStudio.Core.Import;
 using SdsStudio.Core.Settings;
+using SdsStudio.Core.Sync;
 using SdsStudio.Core.Validation;
 using SdsStudio.Protocol;
 using SdsStudio.Services;
@@ -30,6 +32,14 @@ static class Cli
           sds import    <in.csv> <file.hpd>            Add CSV rows to a list (backs up first)
           sds new-list  <card> "<name>"                Create an empty favorites list
           sds profile   <card>                         Show and check the scanner's own settings (profile.cfg)
+          sds sync      <source-card> <target-card> [--delete-extra] [--dry-run]
+                        [--with-searches] [--with-tone-outs] [--with-close-call]
+                                                       Copy one card's favorites lists to the other radio's card
+                                                       (target backed up first; its own profile.cfg is kept)
+          sds backups   <card>                         List SDS Studio's backups of a card, newest first
+          sds restore   <card> <backup-name> [--list f_000001.hpd]
+                                                       Put a backup (or one list from it) back on the card
+                                                       (the card is backed up first, so it can be undone)
           sds db        <card> --state IL [--county McHenry] [--statewide]
           sds db        <card> --near 42.31,-88.45 --radius 20 [--state IL]
           sds db        <card> --zip 60098 [--radius 20]   (the scanner's own ZIP table on the card)
@@ -72,6 +82,9 @@ static class Cli
                 "import" => Import(Arg(args, 1), Arg(args, 2)),
                 "new-list" => NewList(Arg(args, 1), Arg(args, 2)),
                 "profile" => Profile(Arg(args, 1)),
+                "sync" => Sync(args),
+                "backups" => Backups(Arg(args, 1)),
+                "restore" => Restore(Positional(args, 0), Positional(args, 1), Option(args, "--list")),
                 "db" => Database(args),
                 "import-chirp" => ImportChirp(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? ChirpCsvImporter.DefaultSystemName, Option(args, "--dept")),
                 "import-ics205" => ImportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? Ics205.DefaultSystemName),
@@ -89,7 +102,7 @@ static class Cli
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException
-                                       or ScannerCommandException or ArgumentException or FormatException)
+                                       or ScannerCommandException or ArgumentException or FormatException or InvalidOperationException)
         {
             return Fail(ex.Message);
         }
@@ -219,6 +232,97 @@ static class Cli
         var c = SdCard.Open(card);
         var e = c.CreateList(name);
         Console.WriteLine($"Created '{e.UserName}' as {e.FileName}.");
+        return 0;
+    }
+
+    // ---- Card to card, backups ----------------------------------------------------------------
+
+    static readonly string[] SyncFlags = { "--delete-extra", "--dry-run", "--with-searches", "--with-tone-outs", "--with-close-call" };
+
+    static int Sync(string[] args)
+    {
+        var flags = args.Skip(1).Where(a => a.StartsWith("--")).ToList();
+        if (flags.FirstOrDefault(f => !SyncFlags.Contains(f)) is { } unknown)
+            throw new ArgumentException($"Unknown option '{unknown}' for sds sync.\n\n{Usage}");
+        var cards = args.Skip(1).Where(a => !a.StartsWith("--")).ToList();
+        if (cards.Count != 2) throw new ArgumentException($"sds sync needs a source card and a target card.\n\n{Usage}");
+        var source = SdCard.Open(cards[0]);
+        var target = SdCard.Open(cards[1]);
+        var options = new SyncOptions
+        {
+            DeleteExtraLists = flags.Contains("--delete-extra"),
+            CopyCustomSearches = flags.Contains("--with-searches"),
+            CopyToneOuts = flags.Contains("--with-tone-outs"),
+            CopyCloseCall = flags.Contains("--with-close-call"),
+        };
+        var dryRun = flags.Contains("--dry-run");
+        var preview = CardSync.Preview(source, target, options);
+
+        Console.WriteLine($"Source: {source.DataRoot} ({ModelText(preview.SourceModel)})");
+        Console.WriteLine($"Target: {target.DataRoot} ({ModelText(preview.TargetModel)})\n");
+        foreach (var l in preview.Lists)
+        {
+            var files = l.Action switch
+            {
+                SyncAction.Add => $"{l.SourceFile} → {l.TargetFile} (new)",
+                SyncAction.Update or SyncAction.Unchanged => $"{l.SourceFile} → {l.TargetFile}",
+                _ => l.TargetFile ?? "",
+            };
+            Console.WriteLine($"  {l.ActionText,-10} {l.Name,-28} {files,-34} {l.ChangeText}");
+            if (l.Action == SyncAction.Update)
+                foreach (var c in l.Changes.Take(20)) Console.WriteLine($"               {c}");
+            if (l.Action == SyncAction.Update && l.Changes.Count > 20) Console.WriteLine($"               ... and {l.Changes.Count - 20} more");
+        }
+        if (preview.Settings.Count > 0)
+        {
+            Console.WriteLine("\n  Scanner settings (profile.cfg) — only these sections; everything else stays as the target has it:");
+            foreach (var st in preview.Settings)
+                Console.WriteLine($"  {st.ActionText,-10} {st.Section,-28} {st.SourceRecords} on the source, {st.TargetRecords} on the target{(st.Note.Length > 0 ? ". " + st.Note : "")}");
+        }
+        if (preview.Issues.Count > 0)
+        {
+            Console.WriteLine();
+            foreach (var i in preview.Issues) Console.WriteLine($"  {i}");
+        }
+        Console.WriteLine($"\n{preview.Summary}");
+        if (preview.IsBlocked) { Console.WriteLine("Not copied — fix the errors above first."); return 1; }
+        if (dryRun) { Console.WriteLine("Dry run: nothing was written."); return 0; }
+
+        var result = CardSync.Apply(source, target, options);
+        Console.WriteLine(result.Message);
+        if (result.ProfileBackupPath is { } pb) Console.WriteLine($"The target's previous profile.cfg is backed up as {pb}.");
+        return result.Preview.IsBlocked ? 1 : 0;
+    }
+
+    static string ModelText(ScannerModel m) => m == ScannerModel.Unknown ? "model unknown" : m.ToString();
+
+    static int Backups(string path)
+    {
+        var card = SdCard.Open(path);
+        var all = CardBackups.List(card);
+        Console.WriteLine($"Backups in {card.BackupRoot}\n");
+        if (all.Count == 0) { Console.WriteLine("  None yet. SDS Studio makes one every time it writes to this card."); return 0; }
+        foreach (var b in all)
+        {
+            var diff = CardBackups.Compare(card, b);
+            Console.WriteLine($"  {b.Name,-40} {b.Taken:yyyy-MM-dd HH:mm:ss}  {b.KindText}: {b.ContentsText}");
+            if (b.Kind == BackupKind.FavoritesLists && b.Lists.Count > 0)
+                Console.WriteLine($"      Lists: {string.Join(", ", b.Lists.Select(l => $"{l.Name} ({l.FileName})"))}");
+            Console.WriteLine($"      Compared with the card now: {diff.Summary}");
+            foreach (var l in diff.Lists.Where(l => l.State != BackupListState.Same))
+                Console.WriteLine($"        {l.StateText,-15} {l.Name} ({l.FileName}): {l.ChangeText}");
+        }
+        Console.WriteLine($"\nRestore one with: sds restore \"{path}\" <backup-name> [--list f_000001.hpd]");
+        return 0;
+    }
+
+    static int Restore(string path, string backupName, string? listFile)
+    {
+        var card = SdCard.Open(path);
+        var backup = CardBackups.Find(card, backupName)
+                     ?? throw new ArgumentException($"No backup called '{backupName}' in {card.BackupRoot}. Run 'sds backups \"{path}\"' to see them.");
+        var result = listFile is null ? CardBackups.Restore(card, backup) : CardBackups.RestoreList(card, backup, listFile);
+        Console.WriteLine(result.Summary);
         return 0;
     }
 

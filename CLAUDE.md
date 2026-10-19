@@ -217,6 +217,17 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   point to "the network settings menu" and the manual instead of naming menu items.
 - Rig link (Phase 15): Hamlib has no narrow-FM mode, so NFM tunes as FM with the rig's default
   passband.
+- Card-to-card sync (`CardSync`, `sds sync`): not yet run on Jim's SDS100 card or put in either radio
+  — tested on synthetic cards and on a copy of the SDS200 card synced to a synthetic SDS100 profile.
+  Unverified: that each radio accepts list files written by the other model unchanged (the spec says
+  favorites are one shared format, header `TargetModel BCDx36HP`); how a radio handles a favorites-
+  list quick key used twice in f_list.cfg (sync only warns); where LimitSearch/ToneOut/CloseCall
+  lines belong when a target profile.cfg had none (they are appended before trailing blank lines).
+  Design choice, not a spec fact: f_list.cfg UserName/Quick key/NumberTag sync; LocationControl,
+  Monitor, Startup keys and S-Qkey_00..99 stay per radio (see the CardSync class comment).
+- Backup browser / restore (`CardBackups`, `sds backups`/`sds restore`): restoring a whole favorites
+  backup deletes list files made since (they go into the safety backup first); not yet checked in a
+  radio after a restore.
 
 ## NuGet Packages (list here BEFORE adding — see "What NOT to do")
 - Avalonia 12.x (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter),

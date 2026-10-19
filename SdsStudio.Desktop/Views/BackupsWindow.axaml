@@ -1,0 +1,110 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        x:Class="SdsStudio.Desktop.Views.BackupsWindow"
+        x:DataType="vm:BackupsViewModel"
+        Title="Backups" Width="1000" Height="760" MinWidth="700" MinHeight="480"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="TextBlock.explain">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Opacity" Value="0.8" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="TextBlock.state">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="Gray" />
+    </Style>
+    <Style Selector="TextBlock.state.changed"><Setter Property="Foreground" Value="#9A6700" /></Style>
+    <Style Selector="Expander.changes">
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Expander.changes /template/ ToggleButton#ExpanderHeader">
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="ListBox.compact ListBoxItem">
+      <Setter Property="Padding" Value="8,4" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="14">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Classes="h" Text="Backups of this card" FontSize="16" Margin="0,0,0,2" />
+      <TextBlock Classes="explain"
+                 Text="SDS Studio copies your favorites lists (and your scanner settings, when you change them) to a backup every time it writes to the card. Pick a backup to see how it differs from the card now, then restore all of it or just one list. Restoring makes a fresh backup first, so you can always undo it from here." />
+      <TextBlock Text="{Binding CardText}" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,6" />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom">
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+        <Button Content="Restore this backup" Classes="accent" Command="{Binding RestoreBackupCommand}" IsEnabled="{Binding CanRestoreBackup}"
+                ToolTip.Tip="Put everything in the selected backup back on the card. Asks first; the card is backed up before anything changes." />
+        <Button Content="Restore just this list" Command="{Binding RestoreListCommand}" IsEnabled="{Binding CanRestoreList}"
+                ToolTip.Tip="Put only the selected favorites list back the way it was in this backup. Your other lists are not changed." />
+        <Button Content="Refresh" Command="{Binding LoadCommand}" ToolTip.Tip="Read the backups folder again" />
+        <Button Content="Close" Click="Close_Click" />
+      </StackPanel>
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" />
+      <Border BorderBrush="#2E7D32" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,6,0,0" IsVisible="{Binding HasReport}">
+        <StackPanel>
+          <TextBlock Classes="h" Text="Report" Margin="0,0,0,2" />
+          <SelectableTextBlock Text="{Binding Report}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="380,10,*">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Classes="h" Text="Backups (newest first)" Margin="0,0,0,4" />
+        <ListBox Classes="compact" ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:BackupRow">
+              <StackPanel>
+                <TextBlock Text="{Binding TakenText}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding KindText}" FontSize="12" />
+                <TextBlock Text="{Binding ContentsText}" FontSize="12" Opacity="0.75" />
+                <TextBlock Text="{Binding ListsText}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" IsVisible="{Binding HasLists}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+
+      <Border Grid.Column="2" BorderBrush="Gray" BorderThickness="1" CornerRadius="4" Padding="10">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <TextBlock Classes="h" Text="Compared with the card now" Margin="0" />
+            <TextBlock Text="{Binding DiffSummary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Classes="explain" FontSize="12" Margin="0,2,0,0"
+                       Text="Each line says what restoring would do. Pick a list, then press Restore just this list to put only that one back." />
+          </StackPanel>
+          <ListBox Classes="compact" ItemsSource="{Binding Lists}" SelectedItem="{Binding SelectedList}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:BackupListRow">
+                <StackPanel>
+                  <Grid ColumnDefinitions="120,*,Auto">
+                    <TextBlock Classes="state" Classes.changed="{Binding IsChanged}" Text="{Binding StateText}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{Binding FileName}" FontFamily="monospace" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+                  </Grid>
+                  <TextBlock Text="{Binding ChangeText}" TextWrapping="Wrap" FontSize="12" Margin="120,0,0,0" />
+                  <Expander Classes="changes" Header="Show the changes" IsVisible="{Binding HasChanges}" Margin="120,3,0,2" Padding="8,4">
+                    <ItemsControl ItemsSource="{Binding Changes}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Text="{Binding}" FontFamily="monospace" FontSize="12" TextWrapping="Wrap" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Expander>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>
