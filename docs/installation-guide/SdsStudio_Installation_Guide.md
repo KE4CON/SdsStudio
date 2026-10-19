@@ -2,7 +2,7 @@
 
 *Install the app, connect your SDS100 or SDS200, and set up every option — step by step, in plain language.*
 
-*Generated October 18, 2026 · Markdown is the living source of truth.*
+*Generated October 19, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -85,7 +85,8 @@ Gather these before you begin. This is the shopping list; every item is explaine
 - **The USB cable that came with the scanner.** The scanner end is a small **USB Mini-B** plug; the computer end is the standard flat **USB-A** plug. If your computer only has the small oval **USB-C** sockets, use a USB-C-to-USB-A adapter or a USB-C-to-Mini-B cable. Make sure it is a **data** cable — some cheap cables only charge.
 - **A computer** running Windows, macOS, or Linux, or a Raspberry Pi (see the next table).
 - **Free disk space.** The program carries its own copy of Microsoft's .NET runtime, so allow a few hundred megabytes for it, plus room for a full copy of your SD card (the card's size is the most it can take) and any audio recordings.
-- **An internet connection** while you install. After that, programming and live control work with no internet at all. (The **Map** tab downloads map pictures when you use it.)
+- **An internet connection** while you install. After that, programming and live control work with no internet at all. (The **Map** tab downloads map pictures when you use it, and the RadioReference and RepeaterBook imports need it.)
+- **For PDF copies of an ICS 214 Activity Log (optional):** the free **LibreOffice** office suite. Without it, SDS Studio still saves the printable form, and your web browser can print it to PDF.
 - **For an SDS200 on your network (optional):** an Ethernet cable from the back of the SDS200 to your router or network switch.
 - **For the phone/tablet station (optional):** a Raspberry Pi 4 or Pi 5 with at least 2 GB of memory and a 32 GB or larger microSD card (an **A2**-rated card is faster).
 
@@ -1147,7 +1148,7 @@ There are two ways. Use whichever is easier for you.
 
 ## Listening to SDS200 Audio Over the Network
 
-Besides control, the SDS200 can send its received audio over the network, and SDS Studio plays it on your computer from the **Audio** panel at the bottom of the **Live** tab: type the **SDS200 address**, click **Listen: OFF** so it says **Listen: ON**, and use **Mute** and **Volume**; **Record each transmission** saves each one as a sound file (User Manual, Chapter 10). This section covers only what to install so audio can work. The SDS200 serves audio using **RTSP** (Real Time Streaming Protocol) on network **port 554**, as shown in Uniden's own RTSP audio trace for the SDS200. A few things to know:
+Besides control, the SDS200 can send its received audio over the network, and SDS Studio plays it on your computer from the **Audio** panel at the bottom of the **Live** tab: type the **SDS200 address**, click **Listen: OFF** so it says **Listen: ON**, and use **Mute** and **Volume**; **Record each transmission** saves each one as a sound file (User Manual, Chapter 12). This section covers only what to install so audio can work. The SDS200 serves audio using **RTSP** (Real Time Streaming Protocol) on network **port 554**, as shown in Uniden's own RTSP audio trace for the SDS200. A few things to know:
 
 - **Mac:** install **SoX** first (`brew install sox`; see Chapter 3).
 - **Linux / Raspberry Pi:** the `aplay` program must be present (`sudo apt install alsa-utils`; see Chapter 4).
@@ -1190,7 +1191,7 @@ With the scanner connected, go to **Chapter 7** to open your card in SDS Studio 
 
 A window titled **SDS Studio — SDS100 / SDS200** opens on the **Program** tab. The bottom of the window says **Open your scanner's SD card (or a copy of it) to begin.**
 
-> _[Figure: The SDS Studio window on first launch: the row of tabs (Program, Database, Map, Scanner Settings, Live, Activity, Alerts, Preferences) with Program selected, the toolbar with 'Open SD card…', 'Validate', 'Save to card', 'Import CSV…', 'Export CSV…', 'Import ▾' and 'Export ▾', the faded editing row ('Undo', 'Redo', 'Cut', 'Copy', 'Paste' and more) under it, three empty columns, and the status line 'Open your scanner's SD card (or a copy of it) to begin.']_
+> _[Figure: The SDS Studio window on first launch: the row of tabs (Program, Database, Map, Scanner Settings, Live, Activity, Alerts, Preferences) with Program selected, the toolbar with 'Open SD card…', 'Validate', 'Save to card', 'Import CSV…', 'Export CSV…', 'Import ▾', 'Export ▾', 'Copy to another card…', 'Backups…', 'Check against database…' and 'Discovery…', the faded editing row ('Undo', 'Redo', 'Cut', 'Copy', 'Paste' and more) under it, three empty columns, and the status line 'Open your scanner's SD card (or a copy of it) to begin.']_
 
 
 ## Opening Your SD Card
@@ -1247,7 +1248,7 @@ The first time you save after opening a card, SDS Studio copies the whole `favor
 
 The numbers are the date and time of the backup (here, October 18, 2026 at 2:30:05 PM). It is kept outside `favorites_lists` on purpose, so the scanner never sees stray files. One backup is made each time you open a card and save; close and reopen the card to start a new one. If SDS Studio later changes the scanner's own settings files (`profile.cfg`, `discvery.cfg`), it copies those into `SdsStudio_backups` too, with the date and time in the name.
 
-> **Restoring a backup.** — To put an old set of lists back: close SDS Studio, connect the card in Mass Storage mode, open `BCDx36HP`, rename `favorites_lists` to something like `favorites_lists_broken`, then copy the backup folder into `BCDx36HP` and rename the copy to `favorites_lists`. Eject the card and unplug. (Your full-card copy from Chapter 6 works the same way.)
+> **Restoring a backup.** — Once the card is open, click **Backups…** on the Program tab: it lists every backup, shows what restoring one would change, and puts back the whole backup or a single list — after first backing up the card as it is, so a restore can be undone (User Manual, Chapter 5). If SDS Studio cannot open the card, do it by hand: close SDS Studio, connect the card in Mass Storage mode, open `BCDx36HP`, rename `favorites_lists` to something like `favorites_lists_broken`, copy the backup folder into `BCDx36HP` and rename the copy to `favorites_lists`. Eject the card and unplug. (Your full-card copy from Chapter 6 works the same way.)
 
 
 ## What Each Tab Is For
@@ -1256,14 +1257,14 @@ One line each, so you know where things are. The **User Manual** explains every 
 
 | Tab | What it is for |
 | --- | --- |
-| **Program** | Open the SD card; edit favorites lists, systems, departments, channels and talkgroups (several at once with Bulk Edit, with cut, copy, paste and undo); plan quick keys; validate and save; and import or export CSV spreadsheets, CHIRP files, ICS 205 radio plans and RadioReference listings. |
-| **Database** | Browse the scanner's built-in radio database on the card and copy systems from it into a favorites list. |
-| **Map** | See sites and departments on a map with their coverage circles, and set locations visually. Map pictures come from OpenStreetMap over the internet; without it you see a plain grid, and everything else still works. |
+| **Program** | Open the SD card; edit favorites lists, systems, departments, channels and talkgroups (several at once with Bulk Edit, with cut, copy, paste and undo); plan quick keys; validate and save; import or export CSV spreadsheets, CHIRP files, ICS 205 radio plans, RadioReference listings and RepeaterBook ham repeaters; copy your lists to your other radio's card (**Copy to another card…**); restore a backup (**Backups…**); add what the scanner's Discovery mode found (**Discovery…**); and see what changed in Uniden's database (**Check against database…**). |
+| **Database** | Browse the scanner's built-in radio database on the card — by county, by distance from a spot or a ZIP code, or by name — and copy systems from it into a favorites list. A line at the top shows the scanner's firmware and how old the database is. |
+| **Map** | See sites and departments on a map with their coverage circles, and set locations visually. Its **Trip** panel finds every system along a drive and makes a travel list. Map pictures come from OpenStreetMap over the internet; without it you see a plain grid, and everything else still works. |
 | **Scanner Settings** | Edit the scanner's own settings stored on the card, such as custom searches, Close Call, fire tone-outs, weather alerts, display and backlight. It has its own **Save to card** button. |
 | **Live** | Connect over USB serial or (SDS200) the network; see what the scanner hears, hold or avoid, press keys, and watch recent hits. Its panels add SDS200 **Audio** (listen, mute, volume, and recording each transmission), a ham **Rig link**, a **Waterfall**, and **Site analysis**. |
-| **Activity** | History of everything the scanner has heard while connected, with recordings, reports such as busiest channels and busiest times of day, and names for radio unit IDs. |
+| **Activity** | History of everything the scanner has heard while connected — plus the radio's own logs and recordings brought in with **Import from card…** — with recordings, reports such as busiest channels and busiest times of day, names for radio unit IDs, and an ICS 214 Activity Log export. |
 | **Alerts** | Send a notification (to your phone, or to Home Assistant) when chosen channels or talkgroups become active. |
-| **Preferences** | SDS Studio's own options: where the activity history and recordings are kept, transcription, map pictures, update checks, and your RadioReference sign-in. |
+| **Preferences** | SDS Studio's own options: where the activity history and recordings are kept, transcription, map pictures, update checks, when to warn that the card's database is old, and your RadioReference sign-in. |
 
 > **A tab that says what it needs.** — All eight tabs work in this release. A tab with nothing to show yet tells you what it is waiting for — for example, **Database** and **Scanner Settings** need a card opened on **Program** first, **Live** needs **Connect**, and **Activity** fills up only after the scanner has been connected for a while. That is expected, not an installation problem.
 
@@ -1291,7 +1292,7 @@ SDS Studio keeps your preferences and its activity history in your own user fold
 | Mac | `~/Library/Application Support/SdsStudio` | `~/Library/Application Support/SdsStudio/Recordings` |
 | Linux / Raspberry Pi | `~/.config/SdsStudio` | `~/.local/share/SdsStudio/Recordings` |
 
-Inside the settings folder: `settings.json` (your preferences), `secrets.json` (passwords and tokens you chose to remember — keep it private), `activity.db` (the history of every hit — the activity record), `alert-rules.json` (your alert rules), and `tiles` (downloaded map pictures, safe to delete). The `~` means your home folder. On a Mac, the `Library` folder is hidden; in Finder choose **Go → Go to Folder…** and type `~/Library/Application Support/SdsStudio`.
+Inside the settings folder: `settings.json` (your preferences), `secrets.json` (passwords, keys and tokens you chose to remember — MQTT and ntfy sign-ins, the RadioReference password and app key, and your RepeaterBook token — keep it private), `activity.db` (the history of every hit — the activity record), `alert-rules.json` (your alert rules), and `tiles` (downloaded map pictures, safe to delete). The `~` means your home folder. On a Mac, the `Library` folder is hidden; in Finder choose **Go → Go to Folder…** and type `~/Library/Application Support/SdsStudio`.
 
 
 ## Troubleshooting

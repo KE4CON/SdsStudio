@@ -1,5 +1,5 @@
 {
-  "order": 13,
+  "order": 17,
   "title": "The Alerts Tab: Rules, Phone Alerts and Home Assistant",
   "subtitle": "Get a notification on your phone, or a message in Home Assistant, when the scanner hears something you care about.",
   "in_this_chapter": [

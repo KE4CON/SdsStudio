@@ -2,131 +2,38 @@
   "order": 2,
   "title": "A Tour of the Window",
   "subtitle": "The parts of the SDS Studio window that every tab shares, and the conventions used everywhere.",
-  "in_this_chapter": [
-    "In a nutshell",
-    "Starting SDS Studio",
-    "The parts of the window",
-    "The eight tabs",
-    "Buttons, toggle buttons and drop-down lists",
-    "Status lines and messages",
-    "How tabs share your work",
-    "The update bar",
-    "Starting with a card already open, or straight into Live",
-    "Where SDS Studio keeps its own files",
-    "Troubleshooting"
-  ],
+  "in_this_chapter": ["In a nutshell", "Starting SDS Studio", "The parts of the window", "The eight tabs", "Buttons, toggle buttons and drop-down lists", "Status lines and messages", "How tabs share your work", "The update bar", "Starting with a card already open, or straight into Live", "Where SDS Studio keeps its own files", "Troubleshooting"],
   "blocks": [
     {"callout": {"kind": "tip", "label": "In a nutshell", "text": "The window has a row of eight tabs at the top: **Program, Database, Map, Scanner Settings, Live, Activity, Alerts, Preferences**. Click a tab to switch jobs. Each tab has its own buttons along its top and a **status line** at its bottom that tells you what just happened. Blue buttons are the main action. Toggle buttons say what they do and whether they are **ON** or **OFF** right on the button. Hover over any button to see a short tip."}},
-
     {"h1": "Starting SDS Studio"},
-    {"table": {
-      "headers": ["Computer", "How to start it"],
-      "widths": [1.6, 4.9],
-      "rows": [
-        ["Windows", "Double-click **SDS Studio** on the Desktop, or click **Start**, type `SDS Studio`, and press **Enter**."],
-        ["Mac", "Open **Applications** in Finder and double-click **SDS Studio**."],
-        ["Linux or Raspberry Pi with a screen", "Click **SDS Studio** in your applications menu, or type `sdsstudio` in a terminal and press **Enter**."]
-      ]
-    }},
+    {"table": {"headers": ["Computer", "How to start it"], "widths": [1.6, 4.9], "rows": [["Windows", "Double-click **SDS Studio** on the Desktop, or click **Start**, type `SDS Studio`, and press **Enter**."], ["Mac", "Open **Applications** in Finder and double-click **SDS Studio**."], ["Linux or Raspberry Pi with a screen", "Click **SDS Studio** in your applications menu, or type `sdsstudio` in a terminal and press **Enter**."]]}},
     {"p": "A window titled **SDS Studio — SDS100 / SDS200** opens on the **Program** tab. If you opened a card last time and it is still connected, SDS Studio opens it again by itself. Otherwise the bottom of the window says **Open your scanner's SD card (or a copy of it) to begin.**"},
     {"p": "The window can be resized and maximized like any other. It will not get smaller than about 960 by 620 pixels, so every control stays visible."},
-
     {"h1": "The Parts of the Window"},
     {"image": {"path": "../internal/screenshots/update-banner.png", "caption": "The main window. From top to bottom: the yellow update bar (only when a newer version exists), the row of eight tabs, the Program tab's toolbar, its three columns, and the status line at the very bottom.", "width": 6.2, "redact": [[24, 132, 800, 158]]}},
-    {"table": {
-      "headers": ["Part", "Where", "What it does"],
-      "widths": [1.5, 1.4, 3.6],
-      "rows": [
-        ["**Update bar**", "Very top, yellow", "Appears only when a newer SDS Studio has been released. See **The update bar** below."],
-        ["**Tabs**", "Top row", "The eight jobs. The selected tab is underlined in blue."],
-        ["**Toolbar**", "Under the tabs", "The tab's main buttons, such as **Open SD card…**, **Validate** and **Save to card** on the Program tab."],
-        ["**Work area**", "Middle", "Lists, trees, forms and charts for the selected tab. Many tabs split it into columns; drag the thin gap between two columns to make one wider."],
-        ["**Status line**", "Very bottom", "One sentence describing the last thing that happened, such as **Saved f_000001.hpd.** or an error message. Read it whenever something does not seem to work."]
-      ]
-    }},
-
+    {"table": {"headers": ["Part", "Where", "What it does"], "widths": [1.5, 1.4, 3.6], "rows": [["**Update bar**", "Very top, yellow", "Appears only when a newer SDS Studio has been released. See **The update bar** below."], ["**Tabs**", "Top row", "The eight jobs. The selected tab is underlined in blue."], ["**Toolbar**", "Under the tabs", "The tab's main buttons, such as **Open SD card…**, **Validate** and **Save to card** on the Program tab."], ["**Work area**", "Middle", "Lists, trees, forms and charts for the selected tab. Many tabs split it into columns; drag the thin gap between two columns to make one wider."], ["**Status line**", "Very bottom", "One sentence describing the last thing that happened, such as **Saved f_000001.hpd.** or an error message. Read it whenever something does not seem to work."]]}},
     {"h1": "The Eight Tabs"},
-    {"table": {
-      "headers": ["Tab", "In one sentence", "Needs"],
-      "widths": [1.4, 3.6, 1.5],
-      "rows": [
-        ["**Program**", "Open the card and edit your favorites lists.", "A card (or a copy)"],
-        ["**Database**", "Copy systems from Uniden's database on the card into a list.", "A card with its database"],
-        ["**Map**", "Place sites and departments on a map.", "A list open on Program"],
-        ["**Scanner Settings**", "Edit the scanner's own settings stored on the card.", "A card"],
-        ["**Live**", "Connect to the scanner and control it.", "A cable or network"],
-        ["**Activity**", "Look back at what was heard.", "Hits from **Live**"],
-        ["**Alerts**", "Get notified when something is heard.", "**Live** connected"],
-        ["**Preferences**", "SDS Studio's own options.", "Nothing"]
-      ]
-    }},
-    {"p": "Several tabs also have their own smaller row of tabs inside them. For example, **Activity** has **Hits**, **Reports** and **Unit names**, and **Live** has **Audio**, **Rig link**, **Waterfall** and **Site analysis**. They work the same way: click one to switch."},
-
+    {"table": {"headers": ["Tab", "In one sentence", "Needs"], "widths": [1.4, 3.6, 1.5], "rows": [["**Program**", "Open the card and edit your favorites lists.", "A card (or a copy)"], ["**Database**", "Copy systems from Uniden's database on the card into a list.", "A card with its database"], ["**Map**", "Place sites and departments on a map, or plan a trip (**Trip**).", "A list open on Program (a card for **Trip**)"], ["**Scanner Settings**", "Edit the scanner's own settings stored on the card.", "A card"], ["**Live**", "Connect to the scanner and control it.", "A cable or network"], ["**Activity**", "Look back at what was heard, import the radio's own logs, and export an ICS 214.", "Hits from **Live**"], ["**Alerts**", "Get notified when something is heard.", "**Live** connected"], ["**Preferences**", "SDS Studio's own options.", "Nothing"]]}},
+    {"p": "Several tabs also have their own smaller row of tabs inside them. For example, **Activity** has **Hits**, **Reports** and **Unit names**, **Map** has **Sites and departments** and **Trip**, and **Live** has **Audio**, **Rig link**, **Waterfall** and **Site analysis**. They work the same way: click one to switch."},
     {"h1": "Buttons, Toggle Buttons and Drop-Down Lists"},
-    {"table": {
-      "headers": ["You see", "What it means"],
-      "widths": [2.2, 4.3],
-      "rows": [
-        ["A **blue** button (for example **Save to card**, **Search**, **Import**)", "The main action on that screen."],
-        ["A **gray** button", "An ordinary action."],
-        ["A **faded** button you cannot click", "Not available right now. Usually something else must happen first — for example **Save to card** stays faded until you change something."],
-        ["A button whose words end in **ON** or **OFF** (for example **Avoid: OFF**)", "A **toggle button**. Click it to switch. The words always show the current state; when ON it also turns blue."],
-        ["A button marked **On**/**Off**, **Pick**/**Picked ✓**, or **Select**/**✓ Selected**", "Also toggle buttons, used in long lists where space is short."],
-        ["A box with a small arrow (**▾** or **⌄**)", "A drop-down list. Click it and choose from the list."],
-        ["A button ending in **…** (for example **Open SD card…**, **Browse…**)", "Opens a window where you choose a file or folder, or fill in more details."],
-        ["A button ending in **▾** (for example **Import ▾**)", "Opens a short menu of choices."],
-        ["A box with a red outline and red text under it", "The value typed there is not allowed. The red text says why."]
-      ]
-    }},
+    {"table": {"headers": ["You see", "What it means"], "widths": [2.2, 4.3], "rows": [["A **blue** button (for example **Save to card**, **Search**, **Import**)", "The main action on that screen."], ["A **gray** button", "An ordinary action."], ["A **faded** button you cannot click", "Not available right now. Usually something else must happen first — for example **Save to card** stays faded until you change something."], ["A button whose words end in **ON** or **OFF** (for example **Avoid: OFF**)", "A **toggle button**. Click it to switch. The words always show the current state; when ON it also turns blue."], ["A button marked **On**/**Off**, **Pick**/**Picked ✓**, or **Select**/**✓ Selected**", "Also toggle buttons, used in long lists where space is short."], ["A box with a small arrow (**▾** or **⌄**)", "A drop-down list. Click it and choose from the list."], ["A button ending in **…** (for example **Open SD card…**, **Browse…**)", "Opens a window where you choose a file or folder, or fill in more details."], ["A button ending in **▾** (for example **Import ▾**)", "Opens a short menu of choices."], ["A box with a red outline and red text under it", "The value typed there is not allowed. The red text says why."]]}},
     {"callout": {"kind": "tip", "label": "Hover for help.", "text": "Almost every button and many labels show a short explanation if you rest the mouse pointer on them for a moment."}},
     {"p": "Some boxes take effect as you type (such as a channel **Name**). Others take effect only when you leave the box — by pressing **Tab** or clicking somewhere else. The frequency, tone and number-tag boxes on the Program tab work this way, so the program can check what you typed in one go."},
-
     {"h1": "Status Lines and Messages"},
     {"p": "SDS Studio rarely pops up a message window. Instead it writes a short sentence in the **status line** at the bottom of the tab. Some tabs also show a colored strip with a question when it needs a yes or no from you — for example **Save and disconnect** / **Don't save** on the **Preferences** tab, or **Yes, avoid it** / **Cancel** on the **Live** tab."},
     {"p": "Lists of problems (from **Validate** on the Program tab or the checks on the Scanner Settings tab) appear just above the status line. Each line starts with **Error**, **Warning** or **Info**, then says which item it is about and what is wrong."},
-
     {"h1": "How Tabs Share Your Work"},
-    {"bullets": [
-      "**One card, one open list.** The card and favorites list you open on **Program** are the same ones the **Database**, **Map**, **Activity** (unit names) and the import windows work on.",
-      "**Edits made elsewhere still need saving on Program.** When the **Database** tab adds systems, the **Map** tab moves a site, or an import adds channels, the list becomes __unsaved__. Go back to **Program** and click **Save to card** to write it to the card. Such an edit also clears the Program tab's **Undo** history for that list (Chapter 4).",
-      "**Scanner Settings saves itself.** Its own **Save to card** button writes the scanner's settings files; it does not save your favorites lists, and Program's button does not save settings.",
-      "**Live, Activity and Alerts share one connection.** Connecting on **Live** is what feeds **Activity** and **Alerts**."
-    ]},
-
+    {"bullets": ["**One card, one open list.** The card and favorites list you open on **Program** are the same ones the **Database**, **Map**, **Activity** (unit names), the import windows, **Discovery…** and **Check against database…** work on.", "**Edits made elsewhere still need saving on Program.** When the **Database** tab adds systems, the **Map** tab moves a site, an import or **Discovery…** adds channels, or **Check against database…** applies a change, the list becomes __unsaved__. Go back to **Program** and click **Save to card** to write it to the card. Such an edit also clears the Program tab's **Undo** history for that list (Chapter 4) — except **Discovery…** and **Check against database…**, whose changes **Undo** can take back.", "**Scanner Settings saves itself.** Its own **Save to card** button writes the scanner's settings files; it does not save your favorites lists, and Program's button does not save settings.", "**Live, Activity and Alerts share one connection.** Connecting on **Live** is what feeds **Activity** and **Alerts**."]},
     {"h1": "The Update Bar"},
-    {"p": "If update checks are on (the default — see Chapter 14), SDS Studio quietly asks the project's GitHub page whether a newer version exists each time it starts. If one does, a yellow bar appears above the tabs, for example **SDS Studio 1.2.0 is available (you have 1.0.0).**"},
-    {"table": {
-      "headers": ["Button", "What it does"],
-      "widths": [1.5, 5.0],
-      "rows": [
-        ["**Download**", "Opens the release page in your web browser. SDS Studio never downloads or installs anything by itself."],
-        ["**Dismiss**", "Hides the bar until SDS Studio is started again."]
-      ]
-    }},
-
+    {"p": "If update checks are on (the default — see Chapter 18), SDS Studio quietly asks the project's GitHub page whether a newer version exists each time it starts. If one does, a yellow bar appears above the tabs, for example **SDS Studio 1.2.0 is available (you have 1.0.0).**"},
+    {"table": {"headers": ["Button", "What it does"], "widths": [1.5, 5.0], "rows": [["**Download**", "Opens the release page in your web browser. SDS Studio never downloads or installs anything by itself."], ["**Dismiss**", "Hides the bar until SDS Studio is started again."]]}},
     {"h1": "Starting With a Card Open, or Straight Into Live"},
     {"p": "You can add extra words to the command that starts SDS Studio. This is optional and mostly useful for a dedicated scanner screen."},
-    {"table": {
-      "headers": ["Add this", "What happens", "Example"],
-      "widths": [1.7, 2.7, 2.1],
-      "rows": [
-        ["The card's location", "That card opens on the Program tab.", "`sdsstudio /media/pi/SDSCARD`"],
-        ["`--live` and an SDS200's network address", "SDS Studio switches to the **Live** tab, chooses **Network (SDS200)**, fills in the address and connects.", "`sdsstudio --live 192.168.1.60`"]
-      ]
-    }},
+    {"table": {"headers": ["Add this", "What happens", "Example"], "widths": [1.7, 2.7, 2.1], "rows": [["The card's location", "That card opens on the Program tab.", "`sdsstudio /media/pi/SDSCARD`"], ["`--live` and an SDS200's network address", "SDS Studio switches to the **Live** tab, chooses **Network (SDS200)**, fills in the address and connects.", "`sdsstudio --live 192.168.1.60`"]]}},
     {"p": "Use your own card location and your own SDS200 address. The Installation Guide, Chapter 7, shows the exact command for Windows, Mac and Linux."},
-
     {"h1": "Where SDS Studio Keeps Its Own Files"},
-    {"p": "Your preferences, the activity history and your alert rules live in your own user folder, never next to the program and never on the scanner's card. The **Preferences** tab shows the exact location under **Where SDS Studio keeps its settings**, with an **Open settings folder** button. Chapter 14 lists every file."},
-
+    {"p": "Your preferences, the activity history and your alert rules live in your own user folder, never next to the program and never on the scanner's card. The **Preferences** tab shows the exact location under **Where SDS Studio keeps its settings**, with an **Open settings folder** button. Chapter 18 lists every file."},
     {"h1": "Troubleshooting"},
-    {"bullets": [
-      "**A button is faded and will not click.** — Something has to happen first. Most Program-tab buttons need a card open; **Save to card** needs an unsaved change; Live controls need **Connect**. Hover over the button for a hint, and read the status line.",
-      "**I clicked something and nothing seemed to happen.** — Read the status line at the bottom of the tab. It almost always says what happened or what is missing.",
-      "**My edit to a frequency did not stick.** — Press **Tab** or click another box after typing. Frequency, tone and number-tag boxes only take effect when you leave them.",
-      "**I changed something on the Database or Map tab but the scanner did not change.** — Those edits go into the list in memory. Return to **Program** and click **Save to card**.",
-      "**The yellow update bar keeps coming back.** — **Dismiss** only hides it until the next start. To stop the checks, turn **Check automatically** OFF on the **Preferences** tab, or install the update.",
-      "**The window is too small to show everything.** — Maximize it, or drag the gaps between columns. On small screens, scroll bars appear inside the tabs that need them."
-    ]}
+    {"bullets": ["**A button is faded and will not click.** — Something has to happen first. Most Program-tab buttons need a card open; **Save to card** needs an unsaved change; Live controls need **Connect**. Hover over the button for a hint, and read the status line.", "**I clicked something and nothing seemed to happen.** — Read the status line at the bottom of the tab. It almost always says what happened or what is missing.", "**My edit to a frequency did not stick.** — Press **Tab** or click another box after typing. Frequency, tone and number-tag boxes only take effect when you leave them.", "**I changed something on the Database or Map tab but the scanner did not change.** — Those edits go into the list in memory. Return to **Program** and click **Save to card**.", "**The yellow update bar keeps coming back.** — **Dismiss** only hides it until the next start. To stop the checks, turn **Check automatically** OFF on the **Preferences** tab, or install the update.", "**The window is too small to show everything.** — Maximize it, or drag the gaps between columns. On small screens, scroll bars appear inside the tabs that need them."]}
   ]
 }
