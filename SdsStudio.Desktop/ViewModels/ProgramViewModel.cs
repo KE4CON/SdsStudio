@@ -46,6 +46,8 @@ public partial class ProgramViewModel : ViewModelBase
         // Another tab edited the list in place (Map moved a site, Database added systems, Import...).
         _app.ListEdited += sender => OnUiThread(() => OnListEditedElsewhere(sender));
         _app.ListCreatedOnCard += entry => OnUiThread(() => OnListCreatedElsewhere(entry));
+        // Other windows (Discovery) add to the open list through this tab's undo history.
+        _app.ListEditor = Edit;
     }
 
     /// <summary>

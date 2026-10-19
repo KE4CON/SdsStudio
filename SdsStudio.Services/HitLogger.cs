@@ -22,6 +22,8 @@ public sealed record Hit(
     public string? RecordingPath { get; init; }
     /// <summary>Placeholder for Phase 12 speech-to-text transcripts.</summary>
     public string? Transcript { get; init; }
+    /// <summary>Where the hit came from: empty = heard live; <see cref="HitSources.CardImport"/> = read from a card.</summary>
+    public string Source { get; init; } = "";
 
     public static string CsvHeader => "Start,End,Seconds,FavoritesList,System,Department,Channel,Frequency,TGID,ServiceType";
 
@@ -32,6 +34,15 @@ public sealed record Hit(
     }.Select(Quote));
 
     private static string Quote(string s) => s.IndexOfAny(new[] { ',', '"' }) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
+}
+
+/// <summary>Values of <see cref="Hit.Source"/>.</summary>
+public static class HitSources
+{
+    /// <summary>Heard live (the default; stored as an empty string).</summary>
+    public const string Live = "";
+    /// <summary>Imported from the scanner's own activity logs / recordings on its SD card.</summary>
+    public const string CardImport = "card import";
 }
 
 /// <summary>

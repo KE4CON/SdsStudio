@@ -1,0 +1,8 @@
+RunInfo_C	42.314800	-88.448100	25.0	25000000	512000000	AUTO	Auto	2	All	On	30	10
+Summary_C_Log	25000000	None	AM	0	2		C	0	0
+Summary_C_Log	154415000	TONE=D023,L/O	NFM	0	1		C	0	1
+Summary_C_Log	225000000	TONE=C100.0	FM	30	12		C	0	0
+Summary_C_Log	851012500	NAC=FF	NFM	60	3	Sample Fire	S	1	0
+Summary_C_Log	462562500	ColorCode=1	NFM	10	4		C	0	0
+Summary_C_Log	abc	None	AM	0	1		C	0	0
+Mystery_Line	x

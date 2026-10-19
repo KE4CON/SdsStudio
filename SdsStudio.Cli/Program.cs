@@ -41,6 +41,7 @@ static partial class Cli
           sds restore   <card> <backup-name> [--list f_000001.hpd]
                                                        Put a backup (or one list from it) back on the card
                                                        (the card is backed up first, so it can be undone)
+          sds card-info <card> [--warn-days 30]        Model, ESN, firmware, database date and age, table versions, list counts
           sds db        <card> --state IL [--county McHenry] [--statewide]
           sds db        <card> --near 42.31,-88.45 --radius 20 [--state IL]
           sds db        <card> --zip 60098 [--radius 20]   (the scanner's own ZIP table on the card)
@@ -74,6 +75,7 @@ static partial class Cli
 
         Activity and app
           sds report   [--days 7]                      Busiest channels and busiest hours from the activity database
+          sds import-card-activity <card>              Bring the radio's own activity logs and recordings into the activity database
           sds check-update                             Is a newer SDS Studio release available?
         """;
 
@@ -95,6 +97,8 @@ static partial class Cli
                 "sync" => Sync(args),
                 "backups" => Backups(Arg(args, 1)),
                 "restore" => Restore(Positional(args, 0), Positional(args, 1), Option(args, "--list")),
+                "card-info" => CardCommands.CardInfoCommand(Arg(args, 1), Option(args, "--warn-days")),
+                "import-card-activity" => await CardCommands.ImportCardActivityAsync(Arg(args, 1)),
                 "db" => Database(args),
                 "trip" => Trip(args),
                 "import-chirp" => ImportChirp(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? ChirpCsvImporter.DefaultSystemName, Option(args, "--dept")),

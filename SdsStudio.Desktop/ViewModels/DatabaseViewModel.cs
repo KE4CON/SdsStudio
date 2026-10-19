@@ -50,6 +50,7 @@ public partial class DatabaseViewModel : ViewModelBase
     {
         _app = app;
         _app.PropertyChanged += OnAppPropertyChanged;
+        InitFreshness();
         UpdateListState();
         if (_app.Card is not null) LoadTask = LoadCatalogAsync(_app.Card);
         else Status = NoCardMessage;

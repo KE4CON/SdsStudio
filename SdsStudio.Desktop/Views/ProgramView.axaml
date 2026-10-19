@@ -129,6 +129,8 @@
                   ToolTip.Tip="See the backups SDS Studio made of this card, compare one with the card now, and restore it (or one list)." />
           <Button Content="Check against database…" Click="CheckDatabase_Click" IsEnabled="{Binding HasList}"
                   ToolTip.Tip="Compare this list with the card's HomePatrol database: renamed or removed talkgroups and channels, new talkgroups, sites and service types" />
+          <Button Content="Discovery…" Click="Discovery_Click" IsEnabled="{Binding HasCard}"
+                  ToolTip.Tip="See what the scanner's Discovery mode found (saved on the card) and add it to this list" />
           <TextBlock Text="{Binding CardPath}" Classes="label" Margin="12,0,0,6" />
         </WrapPanel>
 

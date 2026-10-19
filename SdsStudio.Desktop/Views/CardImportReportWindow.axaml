@@ -1,0 +1,62 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        x:Class="SdsStudio.Desktop.Views.CardImportReportWindow"
+        x:DataType="vm:CardImportReportViewModel"
+        Title="Import from card — report" Width="820" Height="620" MinWidth="520" MinHeight="380"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="TextBlock.kind">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#2E6DA4" />
+    </Style>
+    <Style Selector="TextBlock.kind.skipped">
+      <Setter Property="Foreground" Value="#B3261E" />
+    </Style>
+    <Style Selector="ListBox.rows ListBoxItem">
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+  </Window.Styles>
+  <DockPanel Margin="14">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Classes="h" Text="{Binding Title}" FontSize="16" Margin="0,0,0,2" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+      <ItemsControl ItemsSource="{Binding Counts}" Margin="0,0,0,8">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CardImportCount">
+            <Grid ColumnDefinitions="280,Auto">
+              <TextBlock Text="{Binding Label}" Classes="label" />
+              <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontWeight="SemiBold" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="{Binding RecordingsText}" IsVisible="{Binding HasRecordingsText}" TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,6" />
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+      <TextBlock Text="{x:Static vm:CardImportReportViewModel.FormatNote}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" Margin="0,0,0,8" />
+      <StackPanel Orientation="Horizontal">
+        <Button Content="Copy report" Click="Copy_Click" ToolTip.Tip="Copies the whole report as text, to paste into an email or a note." />
+        <Button Content="Close" Classes="accent" Click="Close_Click" />
+      </StackPanel>
+    </StackPanel>
+    <Panel>
+      <TextBlock Text="Nothing was skipped." IsVisible="{Binding !HasRows}" Opacity="0.7" />
+      <ListBox ItemsSource="{Binding Rows}" IsVisible="{Binding HasRows}" Classes="rows">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:CardImportReportRow">
+            <Grid ColumnDefinitions="70,*">
+              <TextBlock Classes="kind" Classes.skipped="{Binding IsSkipped}" Text="{Binding KindText}" FontSize="12" />
+              <StackPanel Grid.Column="1">
+                <TextBlock Text="{Binding Where}" FontFamily="monospace" FontSize="12" Opacity="0.75" TextWrapping="Wrap"
+                           IsVisible="{Binding Where.Length}" />
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12" />
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Panel>
+  </DockPanel>
+</Window>

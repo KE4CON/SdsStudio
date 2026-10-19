@@ -144,4 +144,5 @@ public partial class ProgramView : UserControl
     private async void CopyToCard_Click(object? sender, RoutedEventArgs e) => await CardToolsMenu.OpenSyncAsync(this);
     private async void Backups_Click(object? sender, RoutedEventArgs e) => await CardToolsMenu.OpenBackupsAsync(this);
     private async void CheckDatabase_Click(object? sender, RoutedEventArgs e) => await DbChangesWindow.OpenAsync(this, Vm);
+    private async void Discovery_Click(object? sender, RoutedEventArgs e) => await ImportMenu.OpenDiscoveryAsync(this);
 }

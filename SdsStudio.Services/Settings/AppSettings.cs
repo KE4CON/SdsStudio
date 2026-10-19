@@ -59,6 +59,7 @@ public sealed record AppSettings
     public UpdateCheckOptions Updates { get; init; } = new();
     public RigLinkSettings RigLink { get; init; } = new();
     public RadioReferenceSettings RadioReference { get; init; } = new();
+    public CardCheckSettings CardCheck { get; init; } = new();
 }
 
 /// <summary>

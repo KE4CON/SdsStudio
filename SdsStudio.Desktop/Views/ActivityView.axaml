@@ -60,6 +60,8 @@
               ToolTip.Tip="Read the activity log again. It also refreshes by itself a couple of seconds after each new hit." />
       <Button Content="Export ICS 214…" Click="ExportIcs214_Click"
               ToolTip.Tip="Make an ICS 214 Activity Log (CSV, printable form or PDF) from the hits this filter shows." />
+      <Button Content="Import from card…" Click="ImportFromCard_Click" IsEnabled="{Binding !IsImportingCard}"
+              ToolTip.Tip="Bring in the scanner's own activity logs and recordings from its SD card (the card open on the Program tab, or one you choose). Recordings are copied to your recordings folder. Importing the same card again adds nothing twice." />
     </WrapPanel>
 
     <!-- Status + where the database lives -->
