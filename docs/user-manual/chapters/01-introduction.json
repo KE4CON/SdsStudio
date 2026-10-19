@@ -2,114 +2,37 @@
   "order": 1,
   "title": "Introduction",
   "subtitle": "What SDS Studio does, which scanners it works with, and how to get the most from this manual.",
-  "in_this_chapter": [
-    "In a nutshell",
-    "What SDS Studio is",
-    "The two scanners it supports — and only these two",
-    "What you can do with it, tab by tab",
-    "The three programs in the package: the app, the sds command, and the station server",
-    "The safety promise: your SD card comes first",
-    "What has and has not been checked on a real radio yet",
-    "How to read this manual",
-    "Troubleshooting"
-  ],
+  "in_this_chapter": ["In a nutshell", "What SDS Studio is", "The two scanners it supports — and only these two", "What you can do with it, tab by tab", "The three programs in the package: the app, the sds command, and the station server", "The safety promise: your SD card comes first", "What has and has not been checked on a real radio yet", "How to read this manual", "Troubleshooting"],
   "blocks": [
     {"callout": {"kind": "tip", "label": "In a nutshell", "text": "SDS Studio is a free program for the **Uniden SDS100** and **SDS200** scanners. It edits the programming on the scanner's **microSD card**, controls the scanner live over a USB cable or (SDS200 only) your home network, keeps a history of everything the scanner hears, and can alert your phone or Home Assistant. It runs on Windows, macOS, Linux and the Raspberry Pi. It always backs up your card before it changes anything. If you only read one thing in this manual, read Chapter 3, **Opening a Card and the Program Tab**."}},
-
     {"h1": "What SDS Studio Is"},
     {"p": "Your scanner keeps all of its programming — the favorites lists, the systems, the channels you listen to, and its own settings — as files on a small **microSD card** inside the radio. Uniden's own program for editing those files is called **Sentinel**. SDS Studio does the same job in a different way, and adds things Sentinel does not do: it checks your lists for mistakes before they reach the scanner, shows your sites on a map, keeps a searchable log of every transmission, records audio from an SDS200, and sends alerts."},
     {"p": "SDS Studio is open-source software released under the **GNU General Public License version 3 (GPL v3)**. It is written and maintained by Jim, amateur radio call sign **KE4CON**. You do not need an account, a subscription, or an internet connection to use the main features."},
-
     {"h1": "The Two Scanners It Supports"},
     {"p": "SDS Studio supports exactly two scanners. Both are made by Uniden and both use the same card format and the same remote-control commands."},
-    {"table": {
-      "headers": ["Scanner", "What it is", "How SDS Studio talks to it"],
-      "widths": [1.2, 2.3, 3.0],
-      "rows": [
-        ["**SDS100**", "Uniden's handheld digital scanner.", "Its microSD card (through the USB cable in **Mass Storage** mode, or a card reader), and live control over the USB cable in **Serial** mode."],
-        ["**SDS200**", "Uniden's base/mobile digital scanner with an Ethernet (network) port.", "Its microSD card, live control over USB **Serial**, and live control plus audio over your home network."]
-      ]
-    }},
+    {"table": {"headers": ["Scanner", "What it is", "How SDS Studio talks to it"], "widths": [1.2, 2.3, 3.0], "rows": [["**SDS100**", "Uniden's handheld digital scanner.", "Its microSD card (through the USB cable in **Mass Storage** mode, or a card reader), and live control over the USB cable in **Serial** mode."], ["**SDS200**", "Uniden's base/mobile digital scanner with an Ethernet (network) port.", "Its microSD card, live control over USB **Serial**, and live control plus audio over your home network."]]}},
     {"callout": {"kind": "important", "label": "Only these two.", "text": "Uniden makes other scanners that store their programming in a similar way (for example the SDS150, BCD436HP and BCD536HP). SDS Studio does **not** support them. They have not been tested, so nothing in this manual applies to them, and you should not use SDS Studio on their cards."}},
-
     {"h1": "What You Can Do With It"},
     {"p": "The main window has eight tabs across the top. Each tab is one job. This table is your map of the whole program; each tab has its own chapter."},
-    {"table": {
-      "headers": ["Tab", "What it is for", "Chapter"],
-      "widths": [1.4, 4.1, 1.0],
-      "rows": [
-        ["**Program**", "Open the scanner's SD card and edit favorites lists, systems, departments, sites, channels and talkgroups. Check them (**Validate**), save them (**Save to card**), and bring channels in or out as spreadsheets or from CHIRP, an ICS 205 plan, or RadioReference.", "3, 4, 6"],
-        ["**Database**", "Browse the big radio database Uniden puts on the card (the HomePatrol database) by county, by distance from a spot, or by name, and copy what you want into a favorites list.", "5"],
-        ["**Map**", "See your sites and departments on a street map with their coverage circles, and set their location and range by clicking and dragging.", "7"],
-        ["**Scanner Settings**", "Change the scanner's own settings stored on the card: volume, squelch, custom searches, Close Call, fire tone-out, weather alerts, display, battery, service types and more.", "8"],
-        ["**Live**", "Connect to the scanner and watch what it hears. Hold, avoid, skip, press its keys, listen to an SDS200 through your computer, record, see a waterfall, analyze a trunked site, and tune a ham radio to what you hear.", "9, 10, 11"],
-        ["**Activity**", "The history of every transmission heard while connected, with charts of the busiest channels and times, and names for the radios (unit IDs) you hear.", "12"],
-        ["**Alerts**", "Rules that send a notification to your phone (using the free ntfy app) or to Home Assistant when something you care about is heard.", "13"],
-        ["**Preferences**", "Where SDS Studio keeps its history and recordings, speech-to-text, map downloads, update checks, and your RadioReference user name.", "14"]
-      ]
-    }},
-
+    {"table": {"headers": ["Tab", "What it is for", "Chapter"], "widths": [1.4, 4.1, 1.0], "rows": [["**Program**", "Open the scanner's SD card and edit favorites lists, systems, departments, sites, channels and talkgroups. Check them (**Validate**), save them (**Save to card**), and bring channels in or out as spreadsheets or from CHIRP, an ICS 205 plan, RadioReference or RepeaterBook. Copy your lists to your other radio's card, restore a backup, add what the scanner's Discovery mode found, and see what has changed in Uniden's database since a list was made.", "3, 4, 5, 7, 15, 16"], ["**Database**", "Browse the big radio database Uniden puts on the card (the HomePatrol database) by county, by distance from a spot or a ZIP code, or by name, and copy what you want into a favorites list. It also shows how old the database is.", "6"], ["**Map**", "See your sites and departments on a street map with their coverage circles, and set their location and range by clicking and dragging. The **Trip** planner finds every system along a drive and makes a travel list.", "8, 9"], ["**Scanner Settings**", "Change the scanner's own settings stored on the card: volume, squelch, custom searches, Close Call, fire tone-out, weather alerts, display, battery, service types and more.", "10"], ["**Live**", "Connect to the scanner and watch what it hears. Hold, avoid, skip, press its keys, listen to an SDS200 through your computer, record, see a waterfall, analyze a trunked site, and tune a ham radio to what you hear.", "11, 12, 13"], ["**Activity**", "The history of every transmission heard while connected — plus the radio's own logs and recordings imported from its card — with charts of the busiest channels and times, names for the radios (unit IDs) you hear, and an ICS 214 Activity Log export.", "14, 15, 16"], ["**Alerts**", "Rules that send a notification to your phone (using the free ntfy app) or to Home Assistant when something you care about is heard.", "17"], ["**Preferences**", "Where SDS Studio keeps its history and recordings, speech-to-text, map downloads, update checks, how old a database may get before you are warned, and your RadioReference user name.", "18"]]}},
     {"h1": "The Three Programs in the Package"},
     {"p": "When you install SDS Studio you get three programs. Most people only ever use the first one."},
-    {"table": {
-      "headers": ["Program", "What it is", "Who it is for"],
-      "widths": [1.6, 2.7, 2.2],
-      "rows": [
-        ["**SDS Studio** (the desktop app)", "The windowed program with the eight tabs described above.", "Everyone."],
-        ["**sds** (the command-line tool)", "The same card and live-control features, typed as commands in a terminal window. Handy for scripts and quick checks.", "People comfortable typing commands. See Chapter 15."],
-        ["**sdsstudio-server** (the station server)", "A program with no window that runs on a Raspberry Pi (or any computer), connects to one or more scanners, logs every hit, and serves a **web remote** page you open on your phone or tablet.", "People who want to control a scanner from the couch or another room. See Chapter 16."]
-      ]
-    }},
+    {"table": {"headers": ["Program", "What it is", "Who it is for"], "widths": [1.6, 2.7, 2.2], "rows": [["**SDS Studio** (the desktop app)", "The windowed program with the eight tabs described above.", "Everyone."], ["**sds** (the command-line tool)", "The same card and live-control features, typed as commands in a terminal window. Handy for scripts and quick checks.", "People comfortable typing commands. See Chapter 19."], ["**sdsstudio-server** (the station server)", "A program with no window that runs on a Raspberry Pi (or any computer), connects to one or more scanners, logs every hit, and serves a **web remote** page you open on your phone or tablet.", "People who want to control a scanner from the couch or another room. See Chapter 20."]]}},
     {"image": {"path": "../internal/screenshots/update-banner.png", "caption": "The SDS Studio window, showing the Program tab with a favorites list open. (This picture also shows the yellow “new version available” bar that appears above the tabs when an update has been released.)", "width": 6.2, "redact": [[24, 132, 800, 158]]}},
-
     {"h1": "The Safety Promise: Your SD Card Comes First"},
     {"p": "Your scanner's card may hold hours of careful programming. SDS Studio is built around one rule: **never damage the card**. In practice that means:"},
-    {"bullets": [
-      "**A backup before every save.** The first time you save after opening a card, SDS Studio copies the whole `favorites_lists` folder into a new folder called `SdsStudio_backups` beside the scanner's own `BCDx36HP` folder. Changes to the scanner's settings files are backed up the same way. Chapter 3 explains where to find these copies and how to put one back.",
-      "**Nothing you did not change is touched.** When SDS Studio saves a list, every line and column it did not edit is written back exactly as it was, even parts it does not understand.",
-      "**Mistakes are caught before they reach the radio.** **Validate** checks every list against Uniden's rules. Errors (things the scanner would reject or mis-scan) stop a save; warnings never do.",
-      "**The scanner is told to rebuild its index.** After writing programming, SDS Studio deletes a file called `app_data.cfg`, exactly as Uniden's file specification requires. The scanner rebuilds it the next time it starts. This is normal and expected."
-    ]},
+    {"bullets": ["**A backup before every save.** The first time you save after opening a card, SDS Studio copies the whole `favorites_lists` folder into a new folder called `SdsStudio_backups` beside the scanner's own `BCDx36HP` folder. Changes to the scanner's settings files are backed up the same way. Chapter 3 explains where to find these copies, and the **Backups…** window (Chapter 5) compares and puts one back.", "**Nothing you did not change is touched.** When SDS Studio saves a list, every line and column it did not edit is written back exactly as it was, even parts it does not understand.", "**Mistakes are caught before they reach the radio.** **Validate** checks every list against Uniden's rules. Errors (things the scanner would reject or mis-scan) stop a save; warnings never do.", "**The scanner is told to rebuild its index.** After writing programming, SDS Studio deletes a file called `app_data.cfg`, exactly as Uniden's file specification requires. The scanner rebuilds it the next time it starts. This is normal and expected."]},
     {"callout": {"kind": "warning", "label": "Make your own copy too.", "text": "Before you use SDS Studio for the first time, copy your whole SD card to a folder on your computer (the Installation Guide, Chapter 6, walks you through it). SDS Studio's automatic backups are a safety net, not a replacement for your own copy."}},
-
     {"h1": "What Has Been Checked on a Real Radio"},
     {"p": "SDS Studio follows Uniden's published documents: the **SDS100/SDS200 File Specification** (version 2.00) and the **Remote Command Specification** (version 1.02). Every feature has automatic tests against sample files and simulated scanners. However, the final round of checks against real SDS100 and SDS200 radios and real Sentinel-written cards has **not been finished yet**."},
     {"p": "Where Uniden's documents are silent or garbled, SDS Studio had to make a careful best reading. This manual says so plainly wherever it matters, in a callout like this one:"},
     {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "When you see this label, the feature works in testing but has not yet been confirmed with a real scanner. Keep your backup, check the result on the scanner, and report anything that looks wrong."}},
     {"p": "The biggest of these is the most basic one: the exact column layout of `.hpd` list files written by Sentinel has not yet been compared line-by-line with SDS Studio's reading of them. SDS Studio is designed so that anything it does not understand is kept exactly as it was, which is why your backup copy matters."},
-
     {"h1": "What You Need"},
-    {"table": {
-      "headers": ["Item", "Why"],
-      "widths": [2.2, 4.3],
-      "rows": [
-        ["An SDS100 or SDS200", "The scanner SDS Studio works with."],
-        ["The scanner's USB cable", "To open the card (Mass Storage mode) or for live control (Serial mode)."],
-        ["A computer running Windows 10 or 11, macOS, Linux, or a Raspberry Pi", "SDS Studio runs on all of these. See the Installation Guide."],
-        ["Optional: a home network", "For SDS200 network control and audio, and for the station server's web remote."],
-        ["Optional: an internet connection", "For map pictures, update checks, RadioReference imports, and ntfy phone alerts on the public server."]
-      ]
-    }},
-
+    {"table": {"headers": ["Item", "Why"], "widths": [2.2, 4.3], "rows": [["An SDS100 or SDS200", "The scanner SDS Studio works with."], ["The scanner's USB cable", "To open the card (Mass Storage mode) or for live control (Serial mode)."], ["A computer running Windows 10 or 11, macOS, Linux, or a Raspberry Pi", "SDS Studio runs on all of these. See the Installation Guide."], ["Optional: a home network", "For SDS200 network control and audio, and for the station server's web remote."], ["Optional: an internet connection", "For map pictures, update checks, RadioReference and RepeaterBook imports, and ntfy phone alerts on the public server."]]}},
     {"h1": "How to Read This Manual"},
-    {"bullets": [
-      "**Start with Chapters 2 and 3.** They cover the window and the Program tab, which is where most of the work happens.",
-      "**Skip what you do not need.** Every chapter starts with an **In a nutshell** box. If that is enough, move on.",
-      "**Words in bold** are the exact words you will see on the screen: button names, tab names, and messages.",
-      "**Text in `this style`** is something you type, a file or folder name, or a command.",
-      "**About the pictures.** They were taken with sample lists and a simulated scanner, so the names and numbers are examples. Folder and file paths from the computer used to take them have been blanked out; on your screen those spots show your own folders.",
-      "**Examples use made-up values.** When you see an address such as `192.168.1.50` or a card drive such as `E:\\`, use your own real value instead.",
-      "**Each feature chapter ends with Troubleshooting**, and Chapters 17 to 21 are reference chapters: Troubleshooting and FAQ, a Glossary of every term and abbreviation, Keyboard Shortcuts, a Menu and Navigation Reference, and Licenses and Credits.",
-      "**Installing is a separate book.** How to install SDS Studio, connect the cable, and set up a Raspberry Pi station is in the **SDS Studio Installation Guide**."
-    ]},
-
+    {"bullets": ["**Start with Chapters 2 and 3.** They cover the window and the Program tab, which is where most of the work happens.", "**Skip what you do not need.** Every chapter starts with an **In a nutshell** box. If that is enough, move on.", "**Words in bold** are the exact words you will see on the screen: button names, tab names, and messages.", "**Text in `this style`** is something you type, a file or folder name, or a command.", "**About the pictures.** They were taken with sample lists and a simulated scanner, so the names and numbers are examples. Folder and file paths from the computer used to take them have been blanked out; on your screen those spots show your own folders.", "**Examples use made-up values.** When you see an address such as `192.168.1.50` or a card drive such as `E:\\`, use your own real value instead.", "**Each feature chapter ends with Troubleshooting**, and Chapters 21 to 25 are reference chapters: Troubleshooting and FAQ, a Glossary of every term and abbreviation, Keyboard Shortcuts, a Menu and Navigation Reference, and Licenses and Credits.", "**Installing is a separate book.** How to install SDS Studio, connect the cable, and set up a Raspberry Pi station is in the **SDS Studio Installation Guide**."]},
     {"h1": "Troubleshooting"},
-    {"bullets": [
-      "**I have an SDS150, BCD436HP or BCD536HP.** — SDS Studio does not support these scanners. Use Uniden's Sentinel software instead.",
-      "**I am not sure which model I have.** — Look at the front of the radio: the SDS100 is the handheld; the SDS200 is the desktop or car unit with a network port on the back. On the **Scanner Settings** tab, SDS Studio also shows **Scanner model:** after you open the card.",
-      "**I am nervous about my programming.** — Copy your whole SD card to your computer first (Installation Guide, Chapter 6). Then try SDS Studio on that copy instead of the real card. Everything works the same, and nothing you do can affect the scanner.",
-      "**A feature in this manual is not in my copy of SDS Studio.** — You may have an older release. See Chapter 14, **Updates**, to check your version and update.",
-      "**A word in this manual is unfamiliar.** — Look it up in Chapter 18, **Glossary**."
-    ]}
+    {"bullets": ["**I have an SDS150, BCD436HP or BCD536HP.** — SDS Studio does not support these scanners. Use Uniden's Sentinel software instead.", "**I am not sure which model I have.** — Look at the front of the radio: the SDS100 is the handheld; the SDS200 is the desktop or car unit with a network port on the back. On the **Scanner Settings** tab, SDS Studio also shows **Scanner model:** after you open the card.", "**I am nervous about my programming.** — Copy your whole SD card to your computer first (Installation Guide, Chapter 6). Then try SDS Studio on that copy instead of the real card. Everything works the same, and nothing you do can affect the scanner.", "**A feature in this manual is not in my copy of SDS Studio.** — You may have an older release. See Chapter 18, **Updates**, to check your version and update.", "**A word in this manual is unfamiliar.** — Look it up in Chapter 22, **Glossary**."]}
   ]
 }

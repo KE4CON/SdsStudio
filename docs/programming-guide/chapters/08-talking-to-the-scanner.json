@@ -52,7 +52,7 @@
    ]
   },
   {
-   "p": "**Why it was built this way.** `CLAUDE.md` requires all scanner I/O to go through this interface so it can be faked in tests. The client above it never knows whether it is talking to a USB cable, a network socket or the in-memory `FakeTransport` the tests use (Chapter 15)."
+   "p": "**Why it was built this way.** `CLAUDE.md` requires all scanner I/O to go through this interface so it can be faked in tests. The client above it never knows whether it is talking to a USB cable, a network socket or the in-memory `FakeTransport` the tests use (Chapter 18)."
   },
   {
    "h2": "USB serial"

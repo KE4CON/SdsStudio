@@ -66,7 +66,8 @@
       "**The USB cable that came with the scanner.** The scanner end is a small **USB Mini-B** plug; the computer end is the standard flat **USB-A** plug. If your computer only has the small oval **USB-C** sockets, use a USB-C-to-USB-A adapter or a USB-C-to-Mini-B cable. Make sure it is a **data** cable — some cheap cables only charge.",
       "**A computer** running Windows, macOS, or Linux, or a Raspberry Pi (see the next table).",
       "**Free disk space.** The program carries its own copy of Microsoft's .NET runtime, so allow a few hundred megabytes for it, plus room for a full copy of your SD card (the card's size is the most it can take) and any audio recordings.",
-      "**An internet connection** while you install. After that, programming and live control work with no internet at all. (The **Map** tab downloads map pictures when you use it.)",
+      "**An internet connection** while you install. After that, programming and live control work with no internet at all. (The **Map** tab downloads map pictures when you use it, and the RadioReference and RepeaterBook imports need it.)",
+      "**For PDF copies of an ICS 214 Activity Log (optional):** the free **LibreOffice** office suite. Without it, SDS Studio still saves the printable form, and your web browser can print it to PDF.",
       "**For an SDS200 on your network (optional):** an Ethernet cable from the back of the SDS200 to your router or network switch.",
       "**For the phone/tablet station (optional):** a Raspberry Pi 4 or Pi 5 with at least 2 GB of memory and a 32 GB or larger microSD card (an **A2**-rated card is faster)."
     ]},

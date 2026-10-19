@@ -1,425 +1,60 @@
 {
- "order": 3,
- "title": "Validation",
- "subtitle": "Checking a favorites list against Uniden's rules before it reaches the card.",
- "in_this_chapter": [
-  "The shape of an issue",
-  "Walking the tree",
-  "Mapping rules to the specification",
-  "AudioOption: tones, NACs and color codes",
-  "TgidFormat: talkgroup IDs by system type",
-  "Service types and coverage",
-  "Errors block saving, warnings never do"
- ],
- "blocks": [
-  {
-   "h1": "What This Is / What It Is For"
-  },
-  {
-   "p": "Sentinel, Uniden's own programming software, accepts many values the scanner will quietly skip or mis-scan: a talkgroup ID that is out of range for its system type, a tone the radio cannot decode, a trunked system with no sites. SDS Studio checks a favorites list **before** it goes on the card and tells the user exactly what is wrong and where. This chapter covers that checker, the small rule classes it uses, and how each rule maps back to Uniden's file specification."
-  },
-  {
-   "callout": {
-    "kind": "tip",
-    "label": "The one-sentence version",
-    "text": "`Validator.Validate` walks the favorites tree and returns a list of issues, each with a severity, a human-readable path and a message; errors stop the desktop app from saving, warnings and information never do."
-   }
-  },
-  {
-   "callout": {
-    "kind": "note",
-    "label": "Jargon, in plain words",
-    "text": "**Validation** — checking data against rules before using it. **Severity** — how serious an issue is: an **Error** means the scanner will not handle the value correctly; a **Warning** means it will work but probably not as the user intended; **Info** is just worth knowing. **Regular expression** (regex) — a compact pattern language for matching text, such as \"`D` followed by exactly three digits\"."
-   }
-  },
-  {
-   "h1": "The Shape of an Issue"
-  },
-  {
-   "p": "**What it does.** Every finding is a `ValidationIssue` record: a severity, a path like `Sample County / Fire / Fire Dispatch`, a message, and (optionally) the node it refers to so a user interface can jump straight to it."
-  },
-  {
-   "code": [
-    "public enum Severity { Info, Warning, Error }",
-    "",
-    "public sealed record ValidationIssue(Severity Severity, string Path, string Message, HpdNode? Node = null)",
-    "{",
-    "    public override string ToString() => $\"{Severity,-7} {Path}: {Message}\";",
-    "}"
-   ]
-  },
-  {
-   "p": "**Why it was built this way.** A record with a `ToString` makes the same issues printable by the command line (`sds validate`) and bindable in the desktop app without either host knowing anything about the rules. The settings validator in Chapter 6 reuses this exact record, so both kinds of checks look the same to the user."
-  },
-  {
-   "p": "**How it works.** `Validate` collects issues into a list through a small local function `Add`, so each rule is one readable line. The method never throws for bad data — a bad value is an issue, not an exception."
-  },
-  {
-   "h1": "Walking the Tree"
-  },
-  {
-   "p": "**What it does.** `Validator.Validate(FavoritesList)` visits every system, department, channel, site and talkgroup in file order. For each it checks the name, the quick key and number tag, and the values specific to that record type."
-  },
-  {
-   "p": "**Why it was built this way.** Running the checks on the typed tree (Chapter 2) means each rule reads a property such as `c.Modulation` instead of counting tabs, and the path string is built from names the user recognizes."
-  },
-  {
-   "p": "**How it works.** Here is the conventional-channel part of the walk. Notice the duplicate check: two channels in the same system with the same frequency **and** the same tone are reported once, pointing back at the first one, because the scanner would simply stop on the same signal twice:"
-  },
-  {
-   "code": [
-    "foreach (var c in g.Channels)",
-    "{",
-    "    var cp = $\"{gp} / {c.Name}\";",
-    "    CheckName(c, cp, Add);",
-    "    CheckChannelCommon(c, cp, Add);",
-    "    if (c.FrequencyHz <= 0) Add(Severity.Error, cp, $\"Invalid frequency '{c.Record.Get(4)}'.\", c);",
-    "    else if (!Frequency.InSdsCoverage(c.FrequencyHz))",
-    "        Add(Severity.Warning, cp, $\"{c.FrequencyMHz} MHz is outside SDS100/SDS200 coverage.\", c);",
-    "    if (c.Modulation.Length > 0 && !ConvModulations.Contains(c.Modulation))",
-    "        Add(Severity.Error, cp, $\"Modulation '{c.Modulation}' must be AUTO, AM, NFM or FM.\", c);",
-    "    if (!AudioOption.IsValid(c.AudioOption))",
-    "        Add(Severity.Error, cp, $\"Audio option '{c.AudioOption}' is not a valid tone/NAC/color code.\", c);",
-    "    var key = (c.FrequencyHz, c.AudioOption.ToUpperInvariant());",
-    "    if (c.FrequencyHz > 0 && seen.TryGetValue(key, out var first))",
-    "        Add(Severity.Warning, cp, $\"Duplicate of '{first}' (same frequency and tone) in this system.\", c);",
-    "    else seen[key] = cp;",
-    "}"
-   ]
-  },
-  {
-   "p": "Trunked systems get their own checks. A trunked system with no sites is an **Error** — the scanner cannot follow a trunked system without a control channel to listen to — and so is a site with no frequencies:"
-  },
-  {
-   "code": [
-    "if (!ts.Sites.Any()) Add(Severity.Error, sp, \"Trunked system has no sites — the scanner cannot scan it.\", ts);",
-    "foreach (var site in ts.Sites)",
-    "{",
-    "    var p = $\"{sp} / site {site.Name}\";",
-    "    CheckName(site, p, Add);",
-    "    if (!site.Frequencies.Any()) Add(Severity.Error, p, \"Site has no frequencies.\", site);",
-    "    CheckLatLon(site.Latitude, site.Longitude, p, site, Add);",
-    "    foreach (var f in site.Frequencies.Where(f => f.FrequencyHz > 0 && !Frequency.InSdsCoverage(f.FrequencyHz)))",
-    "        Add(Severity.Warning, p, $\"Site frequency {Frequency.FormatMHz(f.FrequencyHz)} MHz is outside coverage.\", f);"
-   ]
-  },
-  {
-   "h2": "Checks shared by every record"
-  },
-  {
-   "p": "Names, keys, service types and delays appear on many record types, so they are small helper methods. The name rule reflects what the scanner's display can show: at most 64 characters, printable ASCII only:"
-  },
-  {
-   "code": [
-    "private static void CheckChannelCommon(ChannelNode c, string path, Action<Severity, string, string, HpdNode?> add)",
-    "{",
-    "    if (c.FuncTagId.Length > 0 && !ServiceTypes.IsValidId(c.FuncTagId))",
-    "        add(Severity.Error, path, $\"Service type id '{c.FuncTagId}' must be 1-37 or 208-218.\", c);",
-    "    if (c.Delay.Length > 0 && !Delays.Contains(c.Delay))",
-    "        add(Severity.Error, path, $\"Delay '{c.Delay}' must be one of 30,10,5,4,3,2,1,0,-5,-10.\", c);",
-    "    CheckKey(c.NumberTag, 999, \"Number Tag\", path, c, add);",
-    "}",
-    "…",
-    "private static void CheckName(HpdNode n, string path, Action<Severity, string, string, HpdNode?> add)",
-    "{",
-    "    if (string.IsNullOrWhiteSpace(n.Name)) add(Severity.Warning, path, \"Name is empty.\", n);",
-    "    if (n.Name.Length > MaxNameLength) add(Severity.Error, path, $\"Name is {n.Name.Length} characters; max is {MaxNameLength}.\", n);",
-    "    if (n.Name.Any(ch => ch < 0x20 || ch > 0x7E)) add(Severity.Error, path, \"Name has characters the scanner can't display (ASCII 0x20-0x7E only).\", n);",
-    "}"
-   ]
-  },
-  {
-   "p": "A quick key or number tag may be blank or `Off`; otherwise it must be a number from 0 to 99 (systems and departments) or 0 to 999 (channel number tags). Latitude and longitude, where present, must parse as decimal degrees within ±90 and ±180."
-  },
-  {
-   "h1": "Mapping Rules to the Specification"
-  },
-  {
-   "p": "Each rule traces back to a value in Uniden's **SDS Series File Specification v2.00** (the class comments name the sheets for the trickier ones). The table below lists every rule and where its limit comes from."
-  },
-  {
-   "table": {
-    "headers": [
-     "Rule",
-     "Severity",
-     "Where the limit comes from"
-    ],
-    "widths": [
-     2.4,
-     0.9,
-     3.2
-    ],
-    "rows": [
-     [
-      "Name length ≤ 64, ASCII 0x20–0x7E",
-      "Error",
-      "\"Name Tag\" is an ASCII character string; 64 is the scanner's name limit (`Validator.MaxNameLength`)."
-     ],
-     [
-      "Empty name",
-      "Warning",
-      "Allowed by the file, but the scanner shows nothing."
-     ],
-     [
-      "Quick Key / Number Tag: Off or 0–99 (0–999 for channels)",
-      "Error",
-      "System, department and channel record formats."
-     ],
-     [
-      "Modulation AUTO / AM / NFM / FM",
-      "Error",
-      "`C-Freq` \"Modulation\" values."
-     ],
-     [
-      "Audio option (tone / NAC / color code / RAN / Area)",
-      "Error",
-      "\"Sub Audio\" sheet; see `AudioOption` below."
-     ],
-     [
-      "Frequency inside SDS100/SDS200 coverage",
-      "Warning",
-      "Uniden's published receive coverage (`Frequency.SdsCoverageHz`)."
-     ],
-     [
-      "Service type 1–37 or 208–218",
-      "Error",
-      "\"Service Type\" sheet (`ServiceTypes`)."
-     ],
-     [
-      "Delay one of 30, 10, 5, 4, 3, 2, 1, 0, −5, −10",
-      "Error",
-      "`C-Freq`/`TGID` \"Delay\" values."
-     ],
-     [
-      "TGID format for the system type",
-      "Error",
-      "\"TGID\" sheet; see `TgidFormat` below."
-     ],
-     [
-      "Audio type ALL / ANALOG / DIGITAL",
-      "Error",
-      "`TGID` \"Audio Type\" values."
-     ],
-     [
-      "Trunked system with no site; site with no frequency",
-      "Error",
-      "The scanner needs a control channel."
-     ],
-     [
-      "Duplicate frequency+tone or duplicate TGID in one system",
-      "Warning",
-      "Not forbidden by the file; almost always a mistake."
-     ]
-    ]
-   }
-  },
-  {
-   "h1": "AudioOption: Tones, NACs and Color Codes"
-  },
-  {
-   "p": "**What it does.** The `C-Freq` record's sixth column holds the channel's receive filter, written as `Tone=C100.0` (a CTCSS tone), `Tone=D023` (a DCS code), `NAC=293` (a P25 network access code), `ColorCode=1` (DMR), `RAN=0` (NXDN) or `Area=0`, or blank for \"hear everything\". `AudioOption.IsValid` checks the syntax and the numeric ranges."
-  },
-  {
-   "p": "**Why it was built this way.** A single regular expression documents every legal form in one place. Ranges that a pattern cannot express cleanly (color code 0–15, RAN 0–63) are checked numerically afterwards. Each form also allows `Srch`, which tells the scanner to search for the code itself."
-  },
-  {
-   "p": "**How it works.** The pattern is generated at compile time (`[GeneratedRegex]`), which is faster than building it at run time and catches typos in the pattern when the project builds:"
-  },
-  {
-   "code": [
-    "public static partial class AudioOption",
-    "{",
-    "    [GeneratedRegex(@\"^(Tone=(Srch|C\\d{2,3}\\.\\d|D\\d{3})|NAC=(Srch|[0-9A-Fa-f]{1,3})|ColorCode=(Srch|\\d{1,2})|RAN=(Srch|\\d{1,2})|Area=(Srch|[01]))$\", RegexOptions.IgnoreCase)]",
-    "    private static partial Regex Pattern();",
-    "…",
-    "    public static bool IsValid(string value)",
-    "    {",
-    "        if (value.Length == 0) return true;",
-    "        if (!Pattern().IsMatch(value)) return false;",
-    "        var parts = value.Split('=');",
-    "        if (parts[1].Equals(\"Srch\", StringComparison.OrdinalIgnoreCase)) return true;",
-    "        return parts[0].ToUpperInvariant() switch",
-    "        {",
-    "            \"COLORCODE\" => int.Parse(parts[1]) <= 15,",
-    "            \"RAN\" => int.Parse(parts[1]) <= 63,",
-    "            _ => true,",
-    "        };",
-    "    }"
-   ]
-  },
-  {
-   "p": "`AudioOption.FromUserInput` goes the other way: it turns the friendly forms people type — `100`, `CTCSS 100`, `D023`, `DCS 23`, `NAC 293`, `All`, `CSQ` — into the file form. The CSV importer (Chapter 4) uses it for its Tone column. The stricter tone tables used by the CHIRP and ICS-205 importers live in `SubAudio`, also in Chapter 4."
-  },
-  {
-   "callout": {
-    "kind": "note",
-    "label": "Jargon, in plain words",
-    "text": "**CTCSS** (Continuous Tone-Coded Squelch System) — a sub-audible tone that opens the squelch only for one user group on a shared frequency. **DCS** (Digital-Coded Squelch) — the digital equivalent, a three-digit octal code. **NAC** (Network Access Code) — a three-digit hexadecimal code that does the same job on P25 digital radio. **Color code** and **RAN** (Radio Access Number) — the same idea for DMR and NXDN."
-   }
-  },
-  {
-   "h1": "TgidFormat: Talkgroup IDs by System Type"
-  },
-  {
-   "p": "**What it does.** A talkgroup ID means different things on different trunking systems. `TgidFormat.IsValid(systemType, tgid)` applies the specification's per-type rules, including the `i` prefix the file uses for individual (private) calls."
-  },
-  {
-   "p": "**Why it was built this way.** A P25 talkgroup of 70000 or an EDACS talkgroup written in the wrong format is accepted by the file but never matches traffic on the air, so the user hears nothing and does not know why. Catching it at validation time saves a frustrating trip to the scanner."
-  },
-  {
-   "p": "**How it works.** The method strips an optional `i`, then switches on the system type. Numeric types use a range check; EDACS accepts either a plain number or the agency-fleet-subfleet (AFS) form; LTR requires its `A-RR-NNN` form; Motorola Type I fleet-map forms are deliberately not checked because the specification says \"no check\" for them:"
-  },
-  {
-   "code": [
-    "public static bool IsValid(string systemType, string tgid)",
-    "{",
-    "    if (string.IsNullOrWhiteSpace(tgid)) return false;",
-    "    var icall = tgid.StartsWith('i');",
-    "    var num = icall ? tgid[1..] : tgid;",
-    "    bool InRange(long lo, long hi) => long.TryParse(num, out var v) && v >= lo && v <= hi && num.All(char.IsDigit);",
-    "",
-    "    switch (systemType)",
-    "    {",
-    "        case \"P25Standard\" or \"P25OneFrequency\" or \"P25X2_TDMA\":",
-    "            return icall ? InRange(0, 16_777_215) : InRange(1, 65_535);",
-    "        case \"MotoTrbo\" or \"DmrOneFrequency\":",
-    "            return icall ? InRange(0, 16_777_215) : InRange(1, 16_777_215);",
-    "        case \"Nxdn\" or \"NxdnOneFrequency\":",
-    "            return InRange(0, 65_535);",
-    "        case \"Edacs\":",
-    "            return icall ? InRange(0, 1_048_575) : EdacsAfs().IsMatch(tgid) || InRange(1, 65_535);",
-    "        case \"Ltr\":",
-    "            return !icall && Ltr().IsMatch(tgid);",
-    "        case \"Motorola\":",
-    "            // Type II numeric IDs are checked; Type I fleet-map formats are \"no check\" per the spec.",
-    "            if (icall) return InRange(0, 65_535);",
-    "            return tgid.Contains('-') || InRange(1, 65_535);",
-    "        default:",
-    "            return true;",
-    "    }",
-    "}"
-   ]
-  },
-  {
-   "p": "Unknown system types return `true`. That is a deliberate choice: the validator only flags what it can prove is wrong, so a system type added in future firmware is not reported as an error."
-  },
-  {
-   "h1": "Service Types and Coverage"
-  },
-  {
-   "p": "**What it does.** `ServiceTypes` (in `SdsStudio.Core/ServiceTypes.cs`) maps the numeric `FuncTagId` stored in the file to names such as \"Fire Dispatch\", and `Frequency.SdsCoverageHz` lists the bands the SDS100 and SDS200 can receive."
-  },
-  {
-   "p": "**How it works.** The validity check accepts the two ranges the specification reserves for standard and custom service types:"
-  },
-  {
-   "code": [
-    "public static string NameOf(string funcTagId) =>",
-    "    int.TryParse(funcTagId, out var id) && All.TryGetValue(id, out var n) ? n : funcTagId;",
-    "",
-    "public static bool IsValidId(string funcTagId) =>",
-    "    int.TryParse(funcTagId, out var id) && ((id >= 1 && id <= 37) || (id >= 208 && id <= 218));"
-   ]
-  },
-  {
-   "callout": {
-    "kind": "note",
-    "label": "Small mismatch to know about",
-    "text": "`IsValidId` accepts every number from 1 to 37 and 208 to 218, but the name table only has entries for the ids printed on the specification's sheet (for example there is no 5, 10 or 218). A file with one of those ids passes validation and displays as its raw number. If a real Sentinel file ever shows names for those ids, add them to `ServiceTypes.All`."
-   }
-  },
-  {
-   "p": "Coverage is a list of inclusive ranges in hertz. A channel outside them is only a **Warning**: the radio simply will not hear it, but the file is still valid:"
-  },
-  {
-   "code": [
-    "/// <summary>",
-    "/// SDS100/SDS200 receive coverage (MHz), from Uniden's published specifications.",
-    "/// Used for validation warnings only; never blocks saving.",
-    "/// </summary>",
-    "public static readonly (long Low, long High)[] SdsCoverageHz =",
-    "{",
-    "    (25_000_000, 512_000_000),",
-    "    (758_000_000, 824_000_000),",
-    "    (849_000_000, 869_000_000),",
-    "    (894_000_000, 960_000_000),",
-    "    (1_240_000_000, 1_300_000_000),",
-    "};",
-    "",
-    "public static bool InSdsCoverage(long hz) => SdsCoverageHz.Any(b => hz >= b.Low && hz <= b.High);"
-   ]
-  },
-  {
-   "h1": "Errors Block Saving, Warnings Never Do"
-  },
-  {
-   "p": "**What it does.** `CLAUDE.md` states the policy in one line: \"Validation errors block saving in the UI. Warnings never block.\" The desktop Program tab runs the validator before every save and refuses to write if there is any error."
-  },
-  {
-   "p": "**Why it was built this way.** An error means the scanner will mishandle the value, so writing it to the user's only working card would be doing harm. A warning is advice: a duplicate channel or an out-of-coverage frequency might be intentional, and blocking it would make the tool fight the user."
-  },
-  {
-   "p": "**How it works.** The Program tab's save command shows the pattern. It saves every favorites list changed in the session (Chapter 14), so it validates all of them first: errors in the list on screen, or in any other changed list (labelled with that list's name in brackets), stop the whole save before a byte is written:"
-  },
-  {
-   "code": [
-    "private void Save()",
-    "{",
-    "    if (_card is null) return;",
-    "    Validate();",
-    "    foreach (var s in _sessions.Values) s.Recheck();",
-    "    var currentBlocks = _session is { Dirty: true } && Issues.Any(i => i.Severity == Severity.Error);",
-    "    var others = _sessions.Values.Where(s => s.Dirty && s != _session)",
-    "        .SelectMany(s => Validator.Validate(s.List).Where(i => i.Severity == Severity.Error)",
-    "            .Select(i => i with { Path = $\"[{s.Entry.UserName}] {i.Path}\" }))",
-    "        .ToList();",
-    "    if (currentBlocks || others.Count > 0)",
-    "    {",
-    "        foreach (var i in others) Issues.Add(i);",
-    "        Status = \"Not saved — fix the errors listed below first.\"",
-    "                 + (others.Count > 0 ? \" Lines starting with [list name] are in other favorites lists you changed; open that list to fix them.\" : \"\");",
-    "        return;",
-    "    }",
-    "    var saved = new List<string>();",
-    "    foreach (var s in _sessions.Values.Where(s => s.Dirty))",
-    "    {",
-    "        _card.SaveList(s.Entry, s.List);",
-    "        s.MarkSaved();",
-    "        saved.Add(s.Entry.FileName);",
-    "    }",
-    "    if (_indexDirty && _index is not null)",
-    "    {",
-    "        _card.SaveIndex(_index);",
-    "        _indexDirty = false;",
-    "        saved.Add(\"f_list.cfg\");",
-    "    }",
-    "    RefreshDirty();",
-    "    Status = saved.Count == 0",
-    "        ? \"Nothing to save — no changes.\"",
-    "        : $\"Saved {string.Join(\", \", saved)}. Backup of the previous lists: {_card.LastBackupPath}\";",
-    "}"
-   ]
-  },
-  {
-   "p": "The command-line importers (`sds import`, `sds import-chirp`, `sds import-ics205`) are a deliberate exception: they save and then print the validation summary with a suggestion to run `sds validate`, because a scripted import should finish and report rather than stop half-way. `sds validate` itself returns exit code 1 when any error is found, so scripts can test for it."
-  },
-  {
-   "h1": "Why It Matters / Design Takeaways"
-  },
-  {
-   "bullets": [
-    "One issue record serves both validators and every host; rules stay in Core, presentation stays in the hosts.",
-    "Each rule traces back to a value in the specification; when the spec says \"no check\", the code does not invent one.",
-    "Only provable problems are errors. Anything that might be intentional is a warning, and unknown types pass.",
-    "Validation never throws; bad data is reported, not crashed on."
-   ]
-  },
-  {
-   "callout": {
-    "kind": "important",
-    "label": "Maintainer's rule",
-    "text": "Every new rule needs a specification citation in its comment and a test with one valid and one invalid value; if the rule cannot be proven from the spec, make it a Warning, never an Error."
-   }
-  }
- ]
+  "order": 3,
+  "title": "Validation",
+  "subtitle": "Checking a favorites list against Uniden's rules before it reaches the card.",
+  "in_this_chapter": ["The shape of an issue", "Walking the tree", "Mapping rules to the specification", "AudioOption: tones, NACs and color codes", "TgidFormat: talkgroup IDs by system type", "Service types and coverage", "Errors block saving, warnings never do"],
+  "blocks": [
+    {"h1": "What This Is / What It Is For"},
+    {"p": "Sentinel, Uniden's own programming software, accepts many values the scanner will quietly skip or mis-scan: a talkgroup ID that is out of range for its system type, a tone the radio cannot decode, a trunked system with no sites. SDS Studio checks a favorites list **before** it goes on the card and tells the user exactly what is wrong and where. This chapter covers that checker, the small rule classes it uses, and how each rule maps back to Uniden's file specification."},
+    {"callout": {"kind": "tip", "label": "The one-sentence version", "text": "`Validator.Validate` walks the favorites tree and returns a list of issues, each with a severity, a human-readable path and a message; errors stop the desktop app from saving, warnings and information never do."}},
+    {"callout": {"kind": "note", "label": "Jargon, in plain words", "text": "**Validation** — checking data against rules before using it. **Severity** — how serious an issue is: an **Error** means the scanner will not handle the value correctly; a **Warning** means it will work but probably not as the user intended; **Info** is just worth knowing. **Regular expression** (regex) — a compact pattern language for matching text, such as \"`D` followed by exactly three digits\"."}},
+    {"h1": "The Shape of an Issue"},
+    {"p": "**What it does.** Every finding is a `ValidationIssue` record: a severity, a path like `Sample County / Fire / Fire Dispatch`, a message, and (optionally) the node it refers to so a user interface can jump straight to it."},
+    {"code": ["public enum Severity { Info, Warning, Error }", "", "public sealed record ValidationIssue(Severity Severity, string Path, string Message, HpdNode? Node = null)", "{", "    public override string ToString() => $\"{Severity,-7} {Path}: {Message}\";", "}"]},
+    {"p": "**Why it was built this way.** A record with a `ToString` makes the same issues printable by the command line (`sds validate`) and bindable in the desktop app without either host knowing anything about the rules. The settings validator in Chapter 6 reuses this exact record, so both kinds of checks look the same to the user."},
+    {"p": "**How it works.** `Validate` collects issues into a list through a small local function `Add`, so each rule is one readable line. The method never throws for bad data — a bad value is an issue, not an exception."},
+    {"h1": "Walking the Tree"},
+    {"p": "**What it does.** `Validator.Validate(FavoritesList)` visits every system, department, channel, site and talkgroup in file order. For each it checks the name, the quick key and number tag, and the values specific to that record type."},
+    {"p": "**Why it was built this way.** Running the checks on the typed tree (Chapter 2) means each rule reads a property such as `c.Modulation` instead of counting tabs, and the path string is built from names the user recognizes."},
+    {"p": "**How it works.** Here is the conventional-channel part of the walk. Notice the duplicate check: two channels in the same system with the same frequency **and** the same tone are reported once, pointing back at the first one, because the scanner would simply stop on the same signal twice:"},
+    {"code": ["foreach (var c in g.Channels)", "{", "    var cp = $\"{gp} / {c.Name}\";", "    CheckName(c, cp, Add);", "    CheckChannelCommon(c, cp, Add);", "    if (c.FrequencyHz <= 0) Add(Severity.Error, cp, $\"Invalid frequency '{c.Record.Get(4)}'.\", c);", "    else if (!Frequency.InSdsCoverage(c.FrequencyHz))", "        Add(Severity.Warning, cp, $\"{c.FrequencyMHz} MHz is outside SDS100/SDS200 coverage.\", c);", "    if (c.Modulation.Length > 0 && !ConvModulations.Contains(c.Modulation))", "        Add(Severity.Error, cp, $\"Modulation '{c.Modulation}' must be AUTO, AM, NFM or FM.\", c);", "    if (!AudioOption.IsValid(c.AudioOption))", "        Add(Severity.Error, cp, $\"Audio option '{c.AudioOption}' is not a valid tone/NAC/color code.\", c);", "    var key = (c.FrequencyHz, c.AudioOption.ToUpperInvariant());", "    if (c.FrequencyHz > 0 && seen.TryGetValue(key, out var first))", "        Add(Severity.Warning, cp, $\"Duplicate of '{first}' (same frequency and tone) in this system.\", c);", "    else seen[key] = cp;", "}"]},
+    {"p": "Trunked systems get their own checks. A trunked system with no sites is an **Error** — the scanner cannot follow a trunked system without a control channel to listen to — and so is a site with no frequencies:"},
+    {"code": ["if (!ts.Sites.Any()) Add(Severity.Error, sp, \"Trunked system has no sites — the scanner cannot scan it.\", ts);", "foreach (var site in ts.Sites)", "{", "    var p = $\"{sp} / site {site.Name}\";", "    CheckName(site, p, Add);", "    if (!site.Frequencies.Any()) Add(Severity.Error, p, \"Site has no frequencies.\", site);", "    CheckLatLon(site.Latitude, site.Longitude, p, site, Add);", "    foreach (var f in site.Frequencies.Where(f => f.FrequencyHz > 0 && !Frequency.InSdsCoverage(f.FrequencyHz)))", "        Add(Severity.Warning, p, $\"Site frequency {Frequency.FormatMHz(f.FrequencyHz)} MHz is outside coverage.\", f);"]},
+    {"h2": "Checks shared by every record"},
+    {"p": "Names, keys, service types and delays appear on many record types, so they are small helper methods. The name rule reflects what the scanner's display can show: at most 64 characters, printable ASCII only:"},
+    {"code": ["private static void CheckChannelCommon(ChannelNode c, string path, Action<Severity, string, string, HpdNode?> add)", "{", "    if (c.FuncTagId.Length > 0 && !ServiceTypes.IsValidId(c.FuncTagId))", "        add(Severity.Error, path, $\"Service type id '{c.FuncTagId}' must be 1-37 or 208-218.\", c);", "    if (c.Delay.Length > 0 && !Delays.Contains(c.Delay))", "        add(Severity.Error, path, $\"Delay '{c.Delay}' must be one of 30,10,5,4,3,2,1,0,-5,-10.\", c);", "    CheckKey(c.NumberTag, 999, \"Number Tag\", path, c, add);", "}", "…", "private static void CheckName(HpdNode n, string path, Action<Severity, string, string, HpdNode?> add)", "{", "    if (string.IsNullOrWhiteSpace(n.Name)) add(Severity.Warning, path, \"Name is empty.\", n);", "    if (n.Name.Length > MaxNameLength) add(Severity.Error, path, $\"Name is {n.Name.Length} characters; max is {MaxNameLength}.\", n);", "    if (n.Name.Any(ch => ch < 0x20 || ch > 0x7E)) add(Severity.Error, path, \"Name has characters the scanner can't display (ASCII 0x20-0x7E only).\", n);", "}"]},
+    {"p": "A quick key or number tag may be blank or `Off`; otherwise it must be a number from 0 to 99 (systems and departments) or 0 to 999 (channel number tags). Latitude and longitude, where present, must parse as decimal degrees within ±90 and ±180."},
+    {"h1": "Mapping Rules to the Specification"},
+    {"p": "Each rule traces back to a value in Uniden's **SDS Series File Specification v2.00** (the class comments name the sheets for the trickier ones). The table below lists every rule and where its limit comes from."},
+    {"table": {"headers": ["Rule", "Severity", "Where the limit comes from"], "widths": [2.4, 0.9, 3.2], "rows": [["Name length ≤ 64, ASCII 0x20–0x7E", "Error", "\"Name Tag\" is an ASCII character string; 64 is the scanner's name limit (`Validator.MaxNameLength`)."], ["Empty name", "Warning", "Allowed by the file, but the scanner shows nothing."], ["Quick Key / Number Tag: Off or 0–99 (0–999 for channels)", "Error", "System, department and channel record formats."], ["Modulation AUTO / AM / NFM / FM", "Error", "`C-Freq` \"Modulation\" values."], ["Audio option (tone / NAC / color code / RAN / Area)", "Error", "\"Sub Audio\" sheet; see `AudioOption` below."], ["Frequency inside SDS100/SDS200 coverage", "Warning", "Uniden's published receive coverage (`Frequency.SdsCoverageHz`)."], ["Service type 1–37 or 208–218", "Error", "\"Service Type\" sheet (`ServiceTypes`)."], ["Delay one of 30, 10, 5, 4, 3, 2, 1, 0, −5, −10", "Error", "`C-Freq`/`TGID` \"Delay\" values."], ["TGID format for the system type", "Error", "\"TGID\" sheet; see `TgidFormat` below."], ["Audio type ALL / ANALOG / DIGITAL", "Error", "`TGID` \"Audio Type\" values."], ["Trunked system with no site; site with no frequency", "Error", "The scanner needs a control channel."], ["Duplicate frequency+tone or duplicate TGID in one system", "Warning", "Not forbidden by the file; almost always a mistake."]]}},
+    {"h1": "AudioOption: Tones, NACs and Color Codes"},
+    {"p": "**What it does.** The `C-Freq` record's sixth column holds the channel's receive filter, written as `Tone=C100.0` (a CTCSS tone), `Tone=D023` (a DCS code), `NAC=293` (a P25 network access code), `ColorCode=1` (DMR), `RAN=0` (NXDN) or `Area=0`, or blank for \"hear everything\". `AudioOption.IsValid` checks the syntax and the numeric ranges."},
+    {"p": "**Why it was built this way.** A single regular expression documents every legal form in one place. Ranges that a pattern cannot express cleanly (color code 0–15, RAN 0–63) are checked numerically afterwards. Each form also allows `Srch`, which tells the scanner to search for the code itself."},
+    {"p": "**How it works.** The pattern is generated at compile time (`[GeneratedRegex]`), which is faster than building it at run time and catches typos in the pattern when the project builds:"},
+    {"code": ["public static partial class AudioOption", "{", "    [GeneratedRegex(@\"^(Tone=(Srch|C\\d{2,3}\\.\\d|D\\d{3})|NAC=(Srch|[0-9A-Fa-f]{1,3})|ColorCode=(Srch|\\d{1,2})|RAN=(Srch|\\d{1,2})|Area=(Srch|[01]))$\", RegexOptions.IgnoreCase)]", "    private static partial Regex Pattern();", "…", "    public static bool IsValid(string value)", "    {", "        if (value.Length == 0) return true;", "        if (!Pattern().IsMatch(value)) return false;", "        var parts = value.Split('=');", "        if (parts[1].Equals(\"Srch\", StringComparison.OrdinalIgnoreCase)) return true;", "        return parts[0].ToUpperInvariant() switch", "        {", "            \"COLORCODE\" => int.Parse(parts[1]) <= 15,", "            \"RAN\" => int.Parse(parts[1]) <= 63,", "            _ => true,", "        };", "    }"]},
+    {"p": "`AudioOption.FromUserInput` goes the other way: it turns the friendly forms people type — `100`, `CTCSS 100`, `D023`, `DCS 23`, `NAC 293`, `All`, `CSQ` — into the file form. The CSV importer (Chapter 4) uses it for its Tone column. The stricter tone tables used by the CHIRP and ICS-205 importers live in `SubAudio`, also in Chapter 4."},
+    {"callout": {"kind": "note", "label": "Jargon, in plain words", "text": "**CTCSS** (Continuous Tone-Coded Squelch System) — a sub-audible tone that opens the squelch only for one user group on a shared frequency. **DCS** (Digital-Coded Squelch) — the digital equivalent, a three-digit octal code. **NAC** (Network Access Code) — a three-digit hexadecimal code that does the same job on P25 digital radio. **Color code** and **RAN** (Radio Access Number) — the same idea for DMR and NXDN."}},
+    {"h1": "TgidFormat: Talkgroup IDs by System Type"},
+    {"p": "**What it does.** A talkgroup ID means different things on different trunking systems. `TgidFormat.IsValid(systemType, tgid)` applies the specification's per-type rules, including the `i` prefix the file uses for individual (private) calls."},
+    {"p": "**Why it was built this way.** A P25 talkgroup of 70000 or an EDACS talkgroup written in the wrong format is accepted by the file but never matches traffic on the air, so the user hears nothing and does not know why. Catching it at validation time saves a frustrating trip to the scanner."},
+    {"p": "**How it works.** The method strips an optional `i`, then switches on the system type. Numeric types use a range check; EDACS accepts either a plain number or the agency-fleet-subfleet (AFS) form; LTR requires its `A-RR-NNN` form; Motorola Type I fleet-map forms are deliberately not checked because the specification says \"no check\" for them:"},
+    {"code": ["public static bool IsValid(string systemType, string tgid)", "{", "    if (string.IsNullOrWhiteSpace(tgid)) return false;", "    var icall = tgid.StartsWith('i');", "    var num = icall ? tgid[1..] : tgid;", "    bool InRange(long lo, long hi) => long.TryParse(num, out var v) && v >= lo && v <= hi && num.All(char.IsDigit);", "", "    switch (systemType)", "    {", "        case \"P25Standard\" or \"P25OneFrequency\" or \"P25X2_TDMA\":", "            return icall ? InRange(0, 16_777_215) : InRange(1, 65_535);", "        case \"MotoTrbo\" or \"DmrOneFrequency\":", "            return icall ? InRange(0, 16_777_215) : InRange(1, 16_777_215);", "        case \"Nxdn\" or \"NxdnOneFrequency\":", "            return InRange(0, 65_535);", "        case \"Edacs\":", "            return icall ? InRange(0, 1_048_575) : EdacsAfs().IsMatch(tgid) || InRange(1, 65_535);", "        case \"Ltr\":", "            return !icall && Ltr().IsMatch(tgid);", "        case \"Motorola\":", "            // Type II numeric IDs are checked; Type I fleet-map formats are \"no check\" per the spec.", "            if (icall) return InRange(0, 65_535);", "            return tgid.Contains('-') || InRange(1, 65_535);", "        default:", "            return true;", "    }", "}"]},
+    {"p": "Unknown system types return `true`. That is a deliberate choice: the validator only flags what it can prove is wrong, so a system type added in future firmware is not reported as an error."},
+    {"h1": "Service Types and Coverage"},
+    {"p": "**What it does.** `ServiceTypes` (in `SdsStudio.Core/ServiceTypes.cs`) maps the numeric `FuncTagId` stored in the file to names such as \"Fire Dispatch\", and `Frequency.SdsCoverageHz` lists the bands the SDS100 and SDS200 can receive."},
+    {"p": "**How it works.** The validity check accepts the two ranges the specification reserves for standard and custom service types:"},
+    {"code": ["public static string NameOf(string funcTagId) =>", "    int.TryParse(funcTagId, out var id) && All.TryGetValue(id, out var n) ? n : funcTagId;", "", "public static bool IsValidId(string funcTagId) =>", "    int.TryParse(funcTagId, out var id) && ((id >= 1 && id <= 37) || (id >= 208 && id <= 218));"]},
+    {"callout": {"kind": "note", "label": "Small mismatch to know about", "text": "`IsValidId` accepts every number from 1 to 37 and 208 to 218, but the name table only has entries for the ids printed on the specification's sheet (for example there is no 5, 10 or 218). A file with one of those ids passes validation and displays as its raw number. If a real Sentinel file ever shows names for those ids, add them to `ServiceTypes.All`."}},
+    {"p": "Coverage is a list of inclusive ranges in hertz. A channel outside them is only a **Warning**: the radio simply will not hear it, but the file is still valid:"},
+    {"code": ["/// <summary>", "/// SDS100/SDS200 receive coverage (MHz), from Uniden's published specifications.", "/// Used for validation warnings only; never blocks saving.", "/// </summary>", "public static readonly (long Low, long High)[] SdsCoverageHz =", "{", "    (25_000_000, 512_000_000),", "    (758_000_000, 824_000_000),", "    (849_000_000, 869_000_000),", "    (894_000_000, 960_000_000),", "    (1_240_000_000, 1_300_000_000),", "};", "", "public static bool InSdsCoverage(long hz) => SdsCoverageHz.Any(b => hz >= b.Low && hz <= b.High);"]},
+    {"h1": "Errors Block Saving, Warnings Never Do"},
+    {"p": "**What it does.** `CLAUDE.md` states the policy in one line: \"Validation errors block saving in the UI. Warnings never block.\" The desktop Program tab runs the validator before every save and refuses to write if there is any error."},
+    {"p": "**Why it was built this way.** An error means the scanner will mishandle the value, so writing it to the user's only working card would be doing harm. A warning is advice: a duplicate channel or an out-of-coverage frequency might be intentional, and blocking it would make the tool fight the user."},
+    {"p": "**How it works.** The Program tab's one save path, `SaveCore` (used by **Save to card** and by the unsaved-changes prompt), shows the pattern. It saves every favorites list changed in the session (Chapter 14), so it validates all of them first: errors in the list on screen, or in any other changed list (labelled with that list's name in brackets), stop the whole save before a byte is written:"},
+    {"code": ["private bool SaveCore()", "{", "    if (_card is null) return true;", "    Validate();", "    foreach (var s in _sessions.Values) s.Recheck();", "    var currentBlocks = _session is { Dirty: true } && Issues.Any(i => i.Severity == Severity.Error);", "    var others = _sessions.Values.Where(s => s.Dirty && s != _session)", "        .SelectMany(s => Validator.Validate(s.List).Where(i => i.Severity == Severity.Error)", "            .Select(i => i with { Path = $\"[{s.Entry.UserName}] {i.Path}\" }))", "        .ToList();", "    if (currentBlocks || others.Count > 0)", "    {", "        foreach (var i in others) Issues.Add(i);", "        Status = \"Not saved — fix the errors listed below first.\"", "                 + (others.Count > 0 ? \" Lines starting with [list name] are in other favorites lists you changed; open that list to fix them.\" : \"\");", "        return false;", "    }", "    var saved = new List<string>();", "    try", "    {", "        foreach (var s in _sessions.Values.Where(s => s.Dirty))", "        {", "            _card.SaveList(s.Entry, s.List);", "            s.MarkSaved();", "            saved.Add(s.Entry.FileName);", "        }", "        if (_indexDirty && _index is not null)", "        {", "            _card.SaveIndex(_index);", "            _indexDirty = false;", "            saved.Add(\"f_list.cfg\");", "        }", "    }", "    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)", "    {", "        RefreshDirty();", "        Status = $\"Not saved — couldn't write to the card: {ex.Message}\"", "                 + (saved.Count > 0 ? $\" ({string.Join(\", \", saved)} did save.)\" : \"\");", "        return false;", "    }", "    RefreshDirty();", "    Status = saved.Count == 0", "        ? \"Nothing to save — no changes.\"", "        : $\"Saved {string.Join(\", \", saved)}. Backup of the previous lists: {_card.LastBackupPath}\";", "    return !IsDirty;", "}"]},
+    {"p": "The command-line importers (`sds import`, `sds import-chirp`, `sds import-ics205`) are a deliberate exception: they save and then print the validation summary with a suggestion to run `sds validate`, because a scripted import should finish and report rather than stop half-way. `sds validate` itself returns exit code 1 when any error is found, so scripts can test for it."},
+    {"h1": "Why It Matters / Design Takeaways"},
+    {"bullets": ["One issue record serves both validators and every host; rules stay in Core, presentation stays in the hosts.", "Each rule traces back to a value in the specification; when the spec says \"no check\", the code does not invent one.", "Only provable problems are errors. Anything that might be intentional is a warning, and unknown types pass.", "Validation never throws; bad data is reported, not crashed on."]},
+    {"callout": {"kind": "important", "label": "Maintainer's rule", "text": "Every new rule needs a specification citation in its comment and a test with one valid and one invalid value; if the rule cannot be proven from the spec, make it a Warning, never an Error."}}
+  ]
 }

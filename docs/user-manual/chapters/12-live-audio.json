@@ -1,5 +1,5 @@
 {
-  "order": 10,
+  "order": 12,
   "title": "Live Audio, Recordings and Transcription (SDS200)",
   "subtitle": "Hear an SDS200 through your computer's speakers over the network, save each transmission as a sound file, and turn recordings into text on your own computer.",
   "in_this_chapter": [
@@ -49,7 +49,7 @@
 
     {"h1": "Listening"},
     {"steps": [
-      "On the **Live** tab, connect to the SDS200 over **Network (SDS200)** (Chapter 9). Listening also works without connecting first, as long as **SDS200 address** is filled in.",
+      "On the **Live** tab, connect to the SDS200 over **Network (SDS200)** (Chapter 11). Listening also works without connecting first, as long as **SDS200 address** is filled in.",
       "Click the **Audio** panel tab under **Recent hits**.",
       "Click **Listen: OFF**. It changes to **Listen: ON** and the status goes from **Connecting to the scanner's audio…** to **Listening**.",
       "You hear the scanner. While nothing is being received, the scanner sends silence — that is normal.",
@@ -94,12 +94,12 @@
         ["Linux and Raspberry Pi", "`~/.local/share/SdsStudio/Recordings`"]
       ]
     }},
-    {"p": "On the **Preferences** tab (Chapter 14) you can choose another folder, a **Maximum size** (2048 MB to start; the oldest recordings are deleted past it; 0 = no limit) and **Keep for** (30 days to start; 0 = keep forever). These apply the next time listening starts."},
+    {"p": "On the **Preferences** tab (Chapter 18) you can choose another folder, a **Maximum size** (2048 MB to start; the oldest recordings are deleted past it; 0 = no limit) and **Keep for** (30 days to start; 0 = keep forever). These apply the next time listening starts."},
 
     {"h1": "Playing Recordings Back"},
     {"bullets": [
       "**On the Live tab:** click **▶ Play** on a hit in **Recent hits**. The file opens in your computer's usual audio player.",
-      "**On the Activity tab:** click a hit, then **▶ Play** in the details on the right; **■ Stop** stops it. This plays inside SDS Studio (Chapter 12).",
+      "**On the Activity tab:** click a hit, then **▶ Play** in the details on the right; **■ Stop** stops it. This plays inside SDS Studio (Chapter 14).",
       "**Any time:** open the recordings folder (Preferences → **Open folder**) and double-click a file."
     ]},
 

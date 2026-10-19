@@ -2,7 +2,7 @@
 
 *How SDS Studio works inside, and why it was built that way — the maintainer's book.*
 
-*Generated October 18, 2026 · Markdown is the living source of truth.*
+*Generated October 19, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -53,13 +53,13 @@ The table below says what each project is for and which chapters cover it.
 
 | Project | Layer | What lives there | Chapters |
 | --- | --- | --- | --- |
-| `SdsStudio.Core` | 1a | SD-card file formats (`.hpd`/`.cfg`), the favorites tree, the HomePatrol database reader, validation, CSV/CHIRP/ICS-205, diff, geography math, and the editing tools (undo, copy/paste, bulk edit, quick keys). No radio, no network, no UI. | 2–7, 14 |
+| `SdsStudio.Core` | 1a | SD-card file formats (`.hpd`/`.cfg`), the favorites tree, the HomePatrol database reader, validation, CSV/CHIRP/ICS-205, diff, geography math, the editing tools (undo, copy/paste, bulk edit, quick keys), card-to-card sync, backups, the card's own folders, the ICS 214 form, database-change checks, the trip planner, the ZIP table and the RepeaterBook mapper. No radio, no network, no UI. | 2–7, 14–17 |
 | `SdsStudio.Protocol` | 1b | The Uniden remote-command protocol: transports, response framing, `ScannerClient`, GSI/waterfall/analyze parsing, and the RTSP/RTP/G.711 audio framing. | 8, 9 |
-| `SdsStudio.Services` | 2 | Everything with a lifetime or a network: hit logging, the SQLite activity store, alerts (ntfy, MQTT), audio playback/recording/transcription, RadioReference, map tiles, rig link, settings, update check, the station host and the desktop `LiveSession`. | 4, 7, 9–12 |
-| `SdsStudio.Desktop` | 3 | The Avalonia desktop app (`SdsStudio` executable): the `AppServices` composition root, one view-model per tab, the import windows, and the Program tab's editing UI. | 13, 14 |
-| `SdsStudio.Cli` | 3 | The `sds` command-line tool. | 1, 11 |
+| `SdsStudio.Services` | 2 | Everything with a lifetime or a network: hit logging, the SQLite activity store, alerts (ntfy, MQTT), audio playback/recording/transcription, RadioReference and RepeaterBook clients, card activity import, the ICS 214 hit reader and PDF maker, map tiles, rig link, settings, update check, the station host and the desktop `LiveSession`. | 4, 7, 9–12, 15–17 |
+| `SdsStudio.Desktop` | 3 | The Avalonia desktop app (`SdsStudio` executable): the `AppServices` composition root, one view-model per tab, the import windows, and the Program tab's editing UI. | 13–17 |
+| `SdsStudio.Cli` | 3 | The `sds` command-line tool. | 1, 11, 15–17 |
 | `SdsStudio.Server` | 3 | The headless station server and phone web remote (`sdsstudio-server`). | 11 |
-| `SdsStudio.Tests` | — | xUnit tests for every layer, with fakes for transports, scanners, audio servers and web services. | 15 |
+| `SdsStudio.Tests` | — | xUnit tests for every layer, with fakes for transports, scanners, audio servers and web services. | 18 |
 
 Outside the projects you will find `docs/` (these guides and their generator), `scripts/` (packaging and the one-command setup scripts), `build/` (Linux package files, macOS entitlements, the Windows signing shim), `samples/` (an example favorites list, a CSV template and an example station config) and `.github/workflows/` (continuous integration and the release pipeline).
 
@@ -114,7 +114,7 @@ dotnet test SdsStudio.slnx
 </PropertyGroup>
 ```
 
-**How it works.** The continuous-integration workflow (Chapter 15) runs the same restore, build and test commands on Ubuntu, Windows and macOS for every push and pull request. The test project copies its fixture files (sample `.hpd` and `.cfg` files, a small fake HomePatrol database, RadioReference captures) next to the test assembly so tests can open them by path.
+**How it works.** The continuous-integration workflow (Chapter 18) runs the same restore, build and test commands on Ubuntu, Windows and macOS for every push and pull request. The test project copies its fixture files (sample `.hpd` and `.cfg` files, a small fake HomePatrol database, RadioReference captures) next to the test assembly so tests can open them by path.
 
 > **Running one program** — To try the command-line tool while developing, run it through the project: `dotnet run --project SdsStudio.Cli -- validate samples/sample_favorites.hpd`. The two dashes separate `dotnet` options from the tool's own arguments.
 
@@ -136,7 +136,7 @@ Two things in SDS Studio are treated as the user's irreplaceable record. On the 
 
 ### Spec-sourced values and "Unverified on hardware"
 
-Every protocol command, file keyword, column index and range comes from Uniden's published specifications, cited in comments. Where the specification is silent or garbled, the code says so in a comment **and** the item is listed under "Unverified on hardware" in `CLAUDE.md` until it is confirmed against a real radio. You will see warning callouts with that label throughout this book; Chapter 16 collects them all.
+Every protocol command, file keyword, column index and range comes from Uniden's published specifications, cited in comments. Where the specification is silent or garbled, the code says so in a comment **and** the item is listed under "Unverified on hardware" in `CLAUDE.md` until it is confirmed against a real radio. You will see warning callouts with that label throughout this book; Chapter 19 collects them all.
 
 
 ### No magic strings or numbers
@@ -156,12 +156,12 @@ Network-calling services catch their own failures, record them in a `LastError`-
 
 ### Test timing
 
-Tests that relay through background tasks or real sockets use generous timeouts (5–10 seconds) or poll for a condition with a clear failure message — never a single tight fixed delay. This rule was learned the hard way: a 500 ms fake-transport timeout flaked under full-suite load. Chapter 15 shows the polling helpers.
+Tests that relay through background tasks or real sockets use generous timeouts (5–10 seconds) or poll for a condition with a clear failure message — never a single tight fixed delay. This rule was learned the hard way: a 500 ms fake-transport timeout flaked under full-suite load. Chapter 18 shows the polling helpers.
 
 
 ## How to Read the Rest of This Book
 
-Chapters 2 through 7 cover the offline side: the card's files, validation, imports, the HomePatrol database, the scanner's own settings and the map math. Chapters 8 through 12 cover the live side: the remote-command protocol, network audio, hit logging and alerts, the station server, and the rig link and update check. Chapter 13 covers the desktop shell: start-up and shutdown, the `AppServices` composition root, each tab's view-model, how tabs stay in sync, the import windows and the house UI rules. Chapter 14 covers the Phase 6 editing tools — undo, copy and paste, bulk edit, the quick-key planner, sorting and number tags — and how the Program tab uses them. Chapter 15 covers tests, CI and packaging, and Chapter 16 is a reference: a glossary, keyword and command tables, and the full "Unverified on hardware" list.
+Chapters 2 through 7 cover the offline side: the card's files, validation, imports, the HomePatrol database, the scanner's own settings and the map math. Chapters 8 through 12 cover the live side: the remote-command protocol, network audio, hit logging and alerts, the station server, and the rig link and update check. Chapter 13 covers the desktop shell: start-up and shutdown, the `AppServices` composition root, each tab's view-model, how tabs stay in sync, the import windows and the house UI rules. Chapter 14 covers the Phase 6 editing tools — undo, copy and paste, bulk edit, the quick-key planner, sorting and number tags — and how the Program tab uses them. Chapters 15 to 17 cover the newer card and report features: card-to-card sync, the backup browser and the folders the scanner writes itself (15); the ICS 214 export, the database-changes report and the trip planner (16); and the RepeaterBook import, the scanner's ZIP table and the database's multi-state file (17). Chapter 18 covers tests, CI and packaging, and Chapter 19 is a reference: a glossary, keyword and command tables, and the full "Unverified on hardware" list.
 
 Excerpts are copied from the source files exactly; a line containing only **…** means lines were left out at that point. Indentation common to every line of an excerpt has been removed so it fits the page.
 
@@ -448,20 +448,35 @@ public void SaveList(FavoritesListEntry entry, FavoritesList list)
 }
 ```
 
-The backup is taken **once per `SdCard` object**, so a session that saves ten times produces one snapshot of the card as it was before the session began — which is the copy a user would want back. It copies every file in `favorites_lists` to a time-stamped folder:
+The ordinary save backs up **once per `SdCard` object**, so a session that saves ten times produces one snapshot of the card as it was before the session began — which is the copy a user would want back. `TakeBackup` always makes a **new** backup; a restore or a card-to-card sync calls it so that the operation itself can be undone (Chapter 15). A second backup in the same second gets a `_2` suffix instead of overwriting the first:
 
 ```
 private void BackupOnce()
 {
-    if (LastBackupPath is not null || !Directory.Exists(FavoritesFolder)) return;
-    var dest = Path.Combine(BackupRoot, $"favorites_lists_{DateTime.Now:yyyyMMdd_HHmmss}");
-    Directory.CreateDirectory(dest);
-    foreach (var f in Directory.GetFiles(FavoritesFolder))
-        File.Copy(f, Path.Combine(dest, Path.GetFileName(f)), overwrite: true);
-    LastBackupPath = dest;
+    if (LastBackupPath is not null) return;
+    TakeBackup();
 }
 …
-private void InvalidateResumeState()
+public string? TakeBackup()
+{
+    if (!Directory.Exists(FavoritesFolder)) return null;
+    var dest = UniquePath(Path.Combine(BackupRoot, $"{FavoritesBackupPrefix}{DateTime.Now.ToString(BackupStampFormat, System.Globalization.CultureInfo.InvariantCulture)}"), "");
+    Directory.CreateDirectory(dest);
+    foreach (var f in Directory.GetFiles(FavoritesFolder))
+        File.Copy(f, Path.Combine(dest, Path.GetFileName(f)), overwrite: false);
+    LastBackupPath = dest;
+    return dest;
+}
+…
+private static string UniquePath(string basePath, string extension)
+{
+    var candidate = basePath + extension;
+    for (int n = 2; Directory.Exists(candidate) || File.Exists(candidate); n++)
+        candidate = $"{basePath}_{n}{extension}";
+    return candidate;
+}
+…
+internal void InvalidateResumeState()
 {
     if (File.Exists(AppDataPath)) File.Delete(AppDataPath);
 }
@@ -743,12 +758,12 @@ public static bool InSdsCoverage(long hz) => SdsCoverageHz.Any(b => hz >= b.Low 
 
 **Why it was built this way.** An error means the scanner will mishandle the value, so writing it to the user's only working card would be doing harm. A warning is advice: a duplicate channel or an out-of-coverage frequency might be intentional, and blocking it would make the tool fight the user.
 
-**How it works.** The Program tab's save command shows the pattern. It saves every favorites list changed in the session (Chapter 14), so it validates all of them first: errors in the list on screen, or in any other changed list (labelled with that list's name in brackets), stop the whole save before a byte is written:
+**How it works.** The Program tab's one save path, `SaveCore` (used by **Save to card** and by the unsaved-changes prompt), shows the pattern. It saves every favorites list changed in the session (Chapter 14), so it validates all of them first: errors in the list on screen, or in any other changed list (labelled with that list's name in brackets), stop the whole save before a byte is written:
 
 ```
-private void Save()
+private bool SaveCore()
 {
-    if (_card is null) return;
+    if (_card is null) return true;
     Validate();
     foreach (var s in _sessions.Values) s.Recheck();
     var currentBlocks = _session is { Dirty: true } && Issues.Any(i => i.Severity == Severity.Error);
@@ -761,25 +776,36 @@ private void Save()
         foreach (var i in others) Issues.Add(i);
         Status = "Not saved — fix the errors listed below first."
                  + (others.Count > 0 ? " Lines starting with [list name] are in other favorites lists you changed; open that list to fix them." : "");
-        return;
+        return false;
     }
     var saved = new List<string>();
-    foreach (var s in _sessions.Values.Where(s => s.Dirty))
+    try
     {
-        _card.SaveList(s.Entry, s.List);
-        s.MarkSaved();
-        saved.Add(s.Entry.FileName);
+        foreach (var s in _sessions.Values.Where(s => s.Dirty))
+        {
+            _card.SaveList(s.Entry, s.List);
+            s.MarkSaved();
+            saved.Add(s.Entry.FileName);
+        }
+        if (_indexDirty && _index is not null)
+        {
+            _card.SaveIndex(_index);
+            _indexDirty = false;
+            saved.Add("f_list.cfg");
+        }
     }
-    if (_indexDirty && _index is not null)
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
     {
-        _card.SaveIndex(_index);
-        _indexDirty = false;
-        saved.Add("f_list.cfg");
+        RefreshDirty();
+        Status = $"Not saved — couldn't write to the card: {ex.Message}"
+                 + (saved.Count > 0 ? $" ({string.Join(", ", saved)} did save.)" : "");
+        return false;
     }
     RefreshDirty();
     Status = saved.Count == 0
         ? "Nothing to save — no changes."
         : $"Saved {string.Join(", ", saved)}. Backup of the previous lists: {_card.LastBackupPath}";
+    return !IsDirty;
 }
 ```
 
@@ -1208,13 +1234,13 @@ public static HpdbCatalog Load(string folder, CancellationToken cancellationToke
 }
 ```
 
-Which file belongs to which state is itself an assumption, documented at the point where it is made:
+Which file belongs to which state was an assumption until a real card settled it; the comment records both:
 
 ```
 /// <summary>
-/// The system file for a state. ASSUMPTION (spec is silent): the six digits in s_xxxxxx.hpd are the
-/// state's StateId, zero-padded. The spec's directory listing shows s_000000 … s_000181 "(each
-/// state)" but never states the mapping. Unverified on a real card.
+/// The system file for a state: the six digits in s_xxxxxx.hpd are the state's StateId,
+/// zero-padded. The spec is silent on the mapping; confirmed on a real SDS200 card 2026-10-18
+/// (s_000017.hpd holds the StateId=17 Illinois systems).
 /// </summary>
 public static string StateFileName(int stateId) => string.Create(CultureInfo.InvariantCulture, $"s_{stateId:000000}.hpd");
 ```
@@ -1227,6 +1253,9 @@ Each state is held as a `Lazy<Task<…>>` inside a `ConcurrentDictionary`. If tw
 ```
 public HpdbStateFile? LoadState(int stateId, CancellationToken cancellationToken = default)
 {
+    // A caller that is already cancelled always gets its cancellation, even when the shared load has
+    // already finished (WaitAsync on a completed task would return the result instead — a test flake).
+    cancellationToken.ThrowIfCancellationRequested();
     var lazy = SharedLoad(stateId);
     try
     {
@@ -1243,7 +1272,7 @@ public HpdbStateFile? LoadState(int stateId, CancellationToken cancellationToken
         throw;
     }
 }
-
+…
 private Lazy<Task<HpdbStateFile?>> SharedLoad(int stateId) =>
     _stateFiles.GetOrAdd(stateId, id => new Lazy<Task<HpdbStateFile?>>(
         () => Task.Run(() => HasStateFile(id) ? HpdbStateFile.Load(StateFilePath(id), id, CancellationToken.None) : null),
@@ -1318,15 +1347,24 @@ internal HpdbSystem(SystemNode node, int stateFileId)
 }
 ```
 
-A system covers a county if it names it in `[AreaCounty]`, or if it is a county-level conventional system whose own `MyId` is that county. "Statewide" is an inference the specification does not state — a system that lists the state but no county at all — so it is only included when the caller asks for it:
+A system covers a county if it names it in `[AreaCounty]`, or if it is a county-level conventional system whose own `MyId` is that county. A real SDS200 card showed how Uniden marks a statewide system — an `[AreaCounty]` record with `CountyId=0`, which no real county has — so that id never counts as "this county", and statewide systems are included only when the caller asks for them. A state-listed system with no `[AreaCounty]` at all is still treated as statewide, an inference the specification does not state (Chapter 17 covers the multi-state file):
 
 ```
+/// <summary>
+/// "[AreaCounty] CountyId=0" marks a statewide system (no real county has id 0). Seen on a real
+/// card 2026-10-18 on STARCOM21 and 98 other systems; the spec does not describe it.
+/// </summary>
+public const int StatewideCountyId = 0;
+…
 public bool CoversCounty(int countyId) =>
-    CountyIds.Contains(countyId) || Id is { Kind: HpdbId.County } id && id.Value == countyId;
-
-/// <summary>Lists the state (ParentId or [AreaState]) and has no [AreaCounty] record at all.</summary>
+    countyId != StatewideCountyId && CountyIds.Contains(countyId) || Id is { Kind: HpdbId.County } id && id.Value == countyId;
+…
+/// <summary>
+/// Lists the state (ParentId or [AreaState]) and either has an "[AreaCounty] CountyId=0" record or
+/// no [AreaCounty] record at all.
+/// </summary>
 public bool IsStatewide(int stateId) =>
-    CountyIds.Count == 0 && Id is not { Kind: HpdbId.County } &&
+    (CountyIds.Count == 0 || CountyIds.Contains(StatewideCountyId)) && Id is not { Kind: HpdbId.County } &&
     (StateIds.Contains(stateId) || ParentId is { Kind: HpdbId.State } p && p.Value == stateId);
 ```
 
@@ -1383,6 +1421,12 @@ The matcher reuses `NodeLocation` (Chapter 7), the same class the map uses to re
 private static HpdRecord Clean(HpdRecord source)
 {
     var r = source.Clone();
+    CleanInPlace(r);
+    return r;
+}
+…
+private static void CleanInPlace(HpdRecord r)
+{
     if (r.Keyword == SiteFrequency.Keyword)
     {
         // "Reserve(MyId) is always TFreqId=0" — kept; ParentId (the HPDB SiteId) is not needed.
@@ -1397,7 +1441,6 @@ private static HpdRecord Clean(HpdRecord source)
     {
         r.Set(MyIdColumn, string.Empty);
     }
-    return r;
 }
 ```
 
@@ -1425,7 +1468,7 @@ HpdbAvoid? e = n switch
 
 Copying to a favorites list does not carry avoids across; they belong to the database view.
 
-> **Unverified on hardware** — The `s_xxxxxx.hpd` numbering by zero-padded StateId; `CountyInfo` vs `County`; `LM`/`LM_Frequency` layout (kept raw); `StateId=7` vs `7` in AreaState/AreaCounty; `.avd` vs `*.avoid` naming and department-vs-site avoid rows; all of the location rules above; "statewide" as state-listed with no AreaCounty; multi-state systems searched only in the queried state's file; real state-file column order. ZIP-code lookup is **not implemented** because the ZipTable format is not in the specification.
+> **Unverified on hardware** — The `LM`/`LM_Frequency` layout (kept raw); `.avd` vs `*.avoid` naming and department-vs-site avoid rows; the location rules above (range 0 = point, 0/blank coordinates = no location, rectangles fall back to the circle, no antimeridian boxes); a state-listed system with **no** `[AreaCounty]` treated as statewide (`CountyId=0` is the real marker); and the meaning of the two digits after a Canadian FSA in the ZIP table. Settled on a real SDS200 card (2026-10-18): `s_xxxxxx.hpd` numbering, `CountyInfo`, the `StateId=17` form, the multi-state file `s_000000.hpd`, the statewide marker, and the ZIP table layout (Chapter 17).
 
 
 ## Why It Matters / Design Takeaways
@@ -1928,7 +1971,7 @@ Two smaller details: duplicate requests for the same tile while a download is ru
 
 **Why it was built this way.** All the math lives in `MapViewport`, so the control is mostly drawing and input plumbing. The grid and overlays always draw, so the map stays useful with no network at all. `MapViewModel` takes only the tile source; Chapter 13 shows how `MainViewModel` loads the Program tab's open list into it and turns its edits into `NotifyListEdited`.
 
-**How it works.** `Render` draws in a fixed order; the attribution is always last, so nothing can cover it:
+**How it works.** `Render` draws in a fixed order — the trip planner's route and corridor (Chapter 16) under the markers — and the attribution is always last, so nothing can cover it:
 
 ```
 public override void Render(DrawingContext context)
@@ -1941,6 +1984,7 @@ public override void Render(DrawingContext context)
     DrawGrid(context);
     DrawTiles(context);
     DrawGridLabels(context);
+    DrawRoutes(context);
     DrawFeatures(context);
     DrawScaleBar(context);
     DrawAttribution(context);
@@ -2011,7 +2055,7 @@ public interface IScannerTransport : IAsyncDisposable
 }
 ```
 
-**Why it was built this way.** `CLAUDE.md` requires all scanner I/O to go through this interface so it can be faked in tests. The client above it never knows whether it is talking to a USB cable, a network socket or the in-memory `FakeTransport` the tests use (Chapter 15).
+**Why it was built this way.** `CLAUDE.md` requires all scanner I/O to go through this interface so it can be faked in tests. The client above it never knows whether it is talking to a USB cable, a network socket or the in-memory `FakeTransport` the tests use (Chapter 18).
 
 
 ### USB serial
@@ -3513,13 +3557,15 @@ Because records compare collection members by reference, `Equals` and `GetHashCo
 
 ## Start-Up
 
-**What it does.** `Program.Main` starts Avalonia with the classic desktop lifetime. A developer-only switch opens a standalone map harness instead (`Preview/MapPreview.cs`), so the map control can be worked on without loading a card:
+**What it does.** `Program.Main` starts Avalonia with the classic desktop lifetime. Two developer-only switches open a standalone harness instead — the map (`Preview/MapPreview.cs`) and the RepeaterBook import window with fixture data (`Preview/RepeaterBookPreview.cs`) — so those can be worked on, and screenshotted, without a card or a live service:
 
 ```
 public static void Main(string[] args)
 {
     // Developer-only standalone map harness (see Preview/MapPreview.cs).
     if (args.Contains(Preview.MapPreview.Switch)) { Preview.MapPreview.Run(args); return; }
+    // Developer-only RepeaterBook window harness with fixture data (see Preview/RepeaterBookPreview.cs).
+    if (args.Contains(Preview.RepeaterBookPreview.Switch)) { Preview.RepeaterBookPreview.Run(args); return; }
     BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 }
 ```
@@ -3621,6 +3667,14 @@ public TileStore Tiles { get; }
 /// <summary>True when <see cref="CurrentList"/> has unsaved edits (any tab may set it).</summary>
 [ObservableProperty] public partial bool IsDirty { get; set; }
 
+/// <summary>
+/// Runs a change on <see cref="CurrentList"/> as one undoable step of the Program tab's edit history
+/// (set by the Program tab; null in tests without it). Returns true when the list changed. Windows
+/// that add to the list (Discovery) use this so the change can be undone with Ctrl+Z; without it they
+/// fall back to <see cref="NotifyListEdited"/>.
+/// </summary>
+public Func<string, Action<FavoritesList>, bool>? ListEditor { get; set; }
+
 /// <summary>Raised when a tab edits the current list in place (e.g. Map moves a site) so other tabs refresh.</summary>
 public event Action<object?>? ListEdited;
 
@@ -3629,6 +3683,15 @@ public void NotifyListEdited(object? sender)
     IsDirty = true;
     ListEdited?.Invoke(sender);
 }
+
+/// <summary>
+/// Raised after a tab writes a NEW favorites list straight to the card (the Trip planner's
+/// "Create travel list…"), so the Program tab re-reads f_list.cfg and shows it. Saving the Program
+/// tab's older in-memory copy of f_list.cfg would otherwise drop the new list from the index.
+/// </summary>
+public event Action<Core.Favorites.FavoritesListEntry>? ListCreatedOnCard;
+
+public void NotifyListCreatedOnCard(Core.Favorites.FavoritesListEntry entry) => ListCreatedOnCard?.Invoke(entry);
 ```
 
 `hostOptions` exists for tests: they pass a fake transport factory so a whole `LiveSession` runs against a simulated scanner. The app passes nothing and gets the station defaults.
@@ -3646,7 +3709,7 @@ public MainViewModel(AppServices app)
     App = app;
     Program = new ProgramViewModel(app);
     Database = new DatabaseViewModel(app);
-    Map = new MapViewModel(app.Tiles);
+    Map = new MapViewModel(app.Tiles, new TripViewModel(app));
     ScannerSettings = new ScannerSettingsViewModel(app);
     Live = new LiveViewModel(app);
     Activity = new ActivityViewModel(app);
@@ -3721,7 +3784,7 @@ if (changed > 0)
 | `ActivityViewModel` | Unit names were exported | `ActivityViewModel` refreshes its list of export targets |
 | Import view-models | An import finished | (the same listeners) |
 
-**Why it was built this way.** The Program tab records every edit as a before/after snapshot of the whole list (Chapter 14). An edit made by another tab is not in that history, so undoing an older step would quietly throw the other tab's change away. The Program tab therefore clears its history when someone else edits the list:
+**Why it was built this way.** The Program tab records every edit as a before/after snapshot of the whole list (Chapter 14). An edit made by another tab is not in that history, so undoing an older step would quietly throw the other tab's change away. The Program tab therefore clears its history when someone else edits the list: Windows that change the list through `AppServices.ListEditor` instead — **Discovery…** and **Check against database…** (Chapters 15 and 16) — become ordinary undoable steps, so they keep the history.
 
 ```
 public ProgramViewModel(AppServices app)
@@ -3731,6 +3794,9 @@ public ProgramViewModel(AppServices app)
     QuickKeys = new QuickKeysViewModel(this);
     // Another tab edited the list in place (Map moved a site, Database added systems, Import...).
     _app.ListEdited += sender => OnUiThread(() => OnListEditedElsewhere(sender));
+    _app.ListCreatedOnCard += entry => OnUiThread(() => OnListCreatedElsewhere(entry));
+    // Other windows (Discovery) add to the open list through this tab's undo history.
+    _app.ListEditor = Edit;
 }
 …
 private void OnListEditedElsewhere(object? sender)
@@ -4153,7 +4219,1107 @@ public void Undo_and_redo_across_bulk_edits_and_pastes_are_lossless()
 > **Maintainer's rule** — Every new editing operation goes through the Program tab's `Edit(...)` runner (and so through `EditHistory.Do`), writes only the columns it means to change, checks its values against `SpecValues` or the spec first, and returns an `EditOutcome` or result the status line can show as-is.
 
 
-# 15. Building, Testing, and Releasing
+# 15. Card Tools: Two-Radio Sync, Backups and the Card's Own Folders
+
+*SdsStudio.Core/Sync, SdsStudio.Core/Backups and SdsStudio.Core/CardFolders: copying favorites lists between an SDS100 and an SDS200 card, browsing and restoring SDS Studio's backups, and reading what the scanner writes to its own card — discovery results, activity logs, recordings and version details.*
+
+
+## What This Is / What It Is For
+
+Three Core folders added in the card-tools work all deal with the SD card as a whole rather than one favorites list. `Sync/CardSync.cs` copies one card's favorites lists to the other radio's card (the desktop's **Copy to another card…** and `sds sync`). `Backups/CardBackups.cs` lists the backups SDS Studio has written beside `BCDx36HP`, compares one with the card, and restores it (**Backups…**, `sds backups`, `sds restore`). `CardFolders/` reads the folders the scanner itself writes — `discovery`, `activity_log`, `audio`, `alert` and `firmware` — plus `scanner.inf` (**Discovery…**, **Import from card…**, the Database tab's freshness line, `sds card-info`). All three follow Chapter 2's card-write discipline; the folder readers never write at all.
+
+> **The one-sentence version** — Sync and restore are whole-card writes, so each takes a **fresh** backup first, copies files byte for byte rather than rebuilding them, and deletes `app_data.cfg` afterwards; the folder readers are read-only and tolerant, turning every line they cannot use into a reported reason instead of an exception, because no real sample of those folders has been seen yet.
+
+> **Jargon, in plain words** — **Source / target** — the card copied from and the card copied to. **Preview / plan** — the list of changes worked out before anything is written. **Byte for byte** — copying a file's exact bytes, so nothing is reinterpreted. **Safety backup** — the backup taken just before a restore, so the restore can be undone. **FAT time stamp** — the 32-bit date-and-time packing used by the FAT file system (two-second resolution). **ESN** — the scanner's Electronic Serial Number, in `scanner.inf`. **Idempotent** — doing it twice has the same effect as doing it once. **Hex** — hexadecimal, base 16 (digits 0–9 and A–F).
+
+
+## CardSync: One Set of Lists on Two Radios
+
+**What it does.** `CardSync.Preview(source, target, options)` compares the source card's favorites (its `f_list.cfg` and every list file) with the target's and returns a `SyncPreview`: one `SyncListPlan` per list, the optional settings sections, and validation issues. `CardSync.Apply` writes it. Each list gets one action:
+
+```
+/// <summary>What a sync does to one favorites list on the target card.</summary>
+public enum SyncAction
+{
+    /// <summary>On the source, not on the target: copied across as a new list.</summary>
+    Add,
+    /// <summary>On both, different: the target's copy is replaced with the source's.</summary>
+    Update,
+    /// <summary>Only on the target, and "remove lists that aren't on the source" is on: deleted.</summary>
+    Remove,
+    /// <summary>On both and identical: nothing to do.</summary>
+    Unchanged,
+    /// <summary>Only on the target, and removing extras is off: left alone.</summary>
+    Keep,
+}
+```
+
+**Why it was built this way.** The class comment records the model research. Favorites list files are the same format on both models (header `TargetModel BCDx36HP`) and every favorites value has the same range on both, so list files can be copied unchanged. Everything model-specific — volume 0–29 on the SDS200 versus 0–15 on the SDS100, squelch, the Backlight columns marked "Only SDS100" or "Only SDS200", Battery — lives in `profile.cfg`, so that file is **never** copied whole. Only three self-contained sections may be copied, each opt-in through `SyncOptions`, and they are validated against the **target** model:
+
+```
+/// <summary>Which optional profile.cfg sections to copy as well. All off by default.</summary>
+public sealed record SyncOptions
+{
+    /// <summary>Delete target lists that the source doesn't have. Off by default.</summary>
+    public bool DeleteExtraLists { get; init; }
+    /// <summary>Copy the custom search ranges (profile.cfg LimitSearch records).</summary>
+    public bool CopyCustomSearches { get; init; }
+    /// <summary>Copy the fire tone-out channels (profile.cfg ToneOut records).</summary>
+    public bool CopyToneOuts { get; init; }
+    /// <summary>Copy the Close Call settings (profile.cfg CloseCall record).</summary>
+    public bool CopyCloseCall { get; init; }
+
+    public bool CopiesAnySettings => CopyCustomSearches || CopyToneOuts || CopyCloseCall;
+```
+
+**How it works.** `Apply` re-plans first, so it acts on the cards as they are now rather than as they were when the preview was shown, and refuses when the plan has errors or nothing to do. Then it follows the discipline: a new backup through `SdCard.TakeBackup` (Chapter 2), byte-for-byte copies (the source file is what the user built, so it is never rebuilt), the index saved through `SaveIndex`, `profile.cfg` saved through `SaveProfile` (which backs it up first), and `app_data.cfg` deleted:
+
+```
+var session = SdCard.Open(target.DataRoot); // a fresh session object, so its backup is a new one
+var backup = session.TakeBackup();
+Directory.CreateDirectory(session.FavoritesFolder);
+var written = new List<string>();
+var removed = new List<string>();
+
+foreach (var l in p.Lists)
+{
+    switch (l.Action)
+    {
+        case SyncAction.Add or SyncAction.Update:
+            // Byte-for-byte copy: the source file is what the user built; never rebuild it.
+            File.Copy(Path.Combine(source.FavoritesFolder, l.SourceFile!), Path.Combine(session.FavoritesFolder, l.TargetFile!), overwrite: true);
+            written.Add(l.TargetFile!);
+            break;
+        case SyncAction.Remove:
+            var path = Path.Combine(session.FavoritesFolder, l.TargetFile!);
+            if (File.Exists(path)) { File.Delete(path); removed.Add(l.TargetFile!); }
+            break;
+    }
+}
+if (plan.IndexChanged)
+{
+    session.SaveIndex(plan.TargetIndex); // backup already taken; deletes app_data.cfg
+    written.Add("f_list.cfg");
+}
+string? profileBackup = null;
+if (plan.TargetProfile is { } profile && p.Settings.Any(s => s.Changes))
+{
+    session.SaveProfile(profile); // backs up profile.cfg first; deletes app_data.cfg
+    profileBackup = session.SettingsBackupPaths.TryGetValue(ProfileConfig.FileName, out var pb) ? pb : null;
+    written.Add(ProfileConfig.FileName);
+}
+session.InvalidateResumeState();
+```
+
+
+### Matching Lists, and What the f_list.cfg Columns Do
+
+Each card numbers its own files (`f_000001.hpd`, …), so lists are matched by their **display name**, case-insensitively, with an occurrence number so that two lists with the same name pair up in order. An updated list keeps the target's file name; a new one gets the target's next free name:
+
+```
+/// <summary>(name key, entry) pairs: lower-cased name plus its occurrence number, so repeats match in order.</summary>
+private static List<KeyValuePair<string, FavoritesListEntry>> KeyByName(IEnumerable<FavoritesListEntry> entries)
+{
+    var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+    var result = new List<KeyValuePair<string, FavoritesListEntry>>();
+    foreach (var e in entries)
+    {
+        var name = e.UserName.Trim().ToUpperInvariant();
+        var n = seen.GetValueOrDefault(name) + 1;
+        seen[name] = n;
+        result.Add(new($"{name}\u0001{n}", e));
+    }
+    return result;
+}
+```
+
+The `[F-List]` record mixes columns that describe the list with columns that describe what one radio is scanning right now. The decision, recorded in the class comment and tested by `F_list_quick_key_and_number_tag_sync_but_on_off_columns_stay_per_target`:
+
+| Synced from the source | Kept as the target has it |
+| --- | --- |
+| `UserName` (the list's name), `Quick key`, `NumberTag` | `LocationControl`, `Monitor` (list on/off), Startup keys 0–9, the 100 `S-Qkey_00..99` system quick-key on/off columns, later columns, and the list's position in `f_list.cfg` |
+| A list **new** to the target: every column from the source (the target has no state for it yet) | Records other than `[F-List]` in the target's `f_list.cfg` |
+
+Settings sections are replaced in place where the first old record was (or before trailing blank lines when the target had none). An empty section on the source never wipes the target's — that would be a silent loss:
+
+```
+if (from.Count == 0 && to.Count > 0)
+{
+    // Copying "nothing" would wipe the target's section — never do that silently.
+    issues.Add(new(Severity.Warning, keyword, $"The source card has no {section.ToLowerInvariant()}, so the target's are left as they are."));
+    plans.Add(new SyncSettingsPlan(section, keyword, false, 0, to.Count, "None on the source; the target's are kept"));
+    return;
+```
+
+> **Unverified on hardware** — Sync has not yet been run on Jim's SDS100 card or loaded in either radio — it is tested on synthetic cards and on a copy of the SDS200 card synced to a synthetic SDS100 profile. Unverified: that each radio accepts list files written by the other model unchanged; how a radio handles a favorites-list quick key used twice in `f_list.cfg` (sync only warns); where `LimitSearch`/`ToneOut`/`CloseCall` lines belong when the target's `profile.cfg` had none. The `f_list.cfg` column split is a design choice, not a specification fact.
+
+
+## CardBackups: Listing, Comparing and Restoring
+
+**What it does.** `CardBackups.List` finds every backup in `SdsStudio_backups` by name, newest first; `Compare` says how one differs from the card now; `Restore` and `RestoreList` put a whole backup, or one list, back. Backups are recognized only by the exact names `SdCard` writes, so nothing else in the folder is ever touched:
+
+```
+[GeneratedRegex(@"^(?<prefix>favorites_lists|profile|discvery)_(?<stamp>\d{8}_\d{6})(?:_(?<n>\d+))?(?<ext>\.cfg)?$")]
+private static partial Regex NamePattern();
+```
+
+**Why it was built this way.** A comparison runs **from the card now to the backup**, so every change shown is exactly what restoring would do. Each list falls into one of four states: `Same`, `Changed`, `OnlyInBackup` (deleted since; restoring brings it back) and `OnlyOnCard` (made since; restoring the whole backup removes it). A restore is itself a write, so it takes a **fresh** safety backup first — the restore can always be undone from the same browser. Restores are deliberately **not** blocked by validation errors: a backup is the card's own earlier state, and refusing it would leave the user stuck with whatever broke the card.
+
+**How it works.** A whole favorites restore makes `favorites_lists` exactly match the backup: files made since are deleted (they are in the safety backup), then every backed-up file is copied back byte for byte:
+
+```
+safety = session.TakeBackup();
+Directory.CreateDirectory(session.FavoritesFolder);
+foreach (var f in Directory.GetFiles(session.FavoritesFolder))
+{
+    var name = System.IO.Path.GetFileName(f);
+    if (backupFiles.Contains(name)) continue;
+    File.Delete(f);
+    removed.Add(name);
+}
+foreach (var name in backupFiles.OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
+{
+    File.Copy(System.IO.Path.Combine(backup.Path, name), System.IO.Path.Combine(session.FavoritesFolder, name), overwrite: true);
+    written.Add(name);
+}
+session.InvalidateResumeState();
+```
+
+Restoring one list copies just that file and leaves its `f_list.cfg` line (name, quick key, on/off settings) as it is on the card now — unless the list was deleted since, in which case the backup's own line is put back:
+
+```
+var index = session.LoadIndex();
+if (!index.Entries.Any(e => string.Equals(e.FileName, fileName, StringComparison.OrdinalIgnoreCase)))
+{
+    var backupIndexPath = System.IO.Path.Combine(backup.Path, FavoritesIndexFileName);
+    var fromBackup = File.Exists(backupIndexPath)
+        ? FavoritesIndex.Load(backupIndexPath).Entries.FirstOrDefault(e => string.Equals(e.FileName, fileName, StringComparison.OrdinalIgnoreCase))
+        : null;
+    index.File.Records.Add(fromBackup?.Record.Clone()
+                           ?? FavoritesListEntry.Create(System.IO.Path.GetFileNameWithoutExtension(fileName), fileName).Record);
+    session.SaveIndex(index); // backup already taken above; also deletes app_data.cfg
+    written.Add(FavoritesIndexFileName);
+```
+
+> **Unverified on hardware** — Restoring a whole favorites backup deletes list files made since (they go into the safety backup first). No restored card has yet been checked in a radio.
+
+
+## CardFolders: Reading What the Scanner Writes
+
+**What it does.** `CardPaths` names the folders; `CardInfo` reads `scanner.inf`, `hpdb.cfg`'s date and the table files; `DiscoveryReader` and `DiscoveryFavorites` read Discovery results and add them to a list; `ActivityLogReader` and `CardRecordings` read the radio's own history, which `CardActivityImporter` (Services) puts into the activity database; `CardTimeNames` decodes the time stamps in folder and file names.
+
+**Why it was built this way.** Jim's real card has these folders but they are **empty**, so every layout here comes from the File Specification text alone. The readers therefore never throw for bad content: what they cannot use is recorded, with a reason, in an `ImportReport` or a skipped list, and the rest is still read. The card is FAT, which ignores case, but a copy on a Linux or macOS disk does not — so lookups ignore case too:
+
+```
+/// <summary>The child folder of <paramref name="parent"/> named <paramref name="name"/> (any case), or null.</summary>
+public static string? FindFolder(string? parent, string name)
+{
+    if (string.IsNullOrEmpty(parent) || !Directory.Exists(parent)) return null;
+    var exact = Path.Combine(parent, name);
+    if (Directory.Exists(exact)) return exact;
+    try
+    {
+        return Directory.EnumerateDirectories(parent)
+            .FirstOrDefault(d => string.Equals(Path.GetFileName(d), name, StringComparison.OrdinalIgnoreCase));
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+}
+```
+
+
+### FAT Time Stamps and the Specification's Broken Example
+
+Folders under `audio/user_rec` are named with a hexadecimal FAT time stamp. The specification gives the bit layout, an example and a C sample — and two of the three are wrong. The example "4D786CA → 2018-11-24_13-37-24" has lost a digit (that date packs to `0x4D786CAC`; the seven-digit text decodes to 1982), and the C sample parses the name with `strtol(…, 10)`, base 10, which cannot read hex letters. The decoder documents both and parses as hexadecimal:
+
+```
+/// <summary>
+/// Decodes a user_rec sub-folder name. The spec's bit layout (a FAT/DOS date-time packed into
+/// 32 bits, written in hexadecimal):
+/// <code>
+///   31-25 YYYY-1980 | 24-21 MM | 20-16 DD | 15-11 hh | 10-5 mm | 4-0 ss÷2
+/// </code>
+/// Notes on the spec text (both checked by unit tests):
+/// <list type="bullet">
+/// <item>Its example "4D786CA → 2018-11-24_13-37-24" has lost its last digit: 2018-11-24 13:37:24
+/// packs to 0x4D786CAC. Read literally, 0x04D786CA is 1982-06-23 16:54:20.</item>
+/// <item>Its C sample parses the name with <c>strtol(source_name, NULL, 10)</c> — base 10 — which
+/// cannot read hexadecimal letters; the name is parsed as hexadecimal here.</item>
+/// </list>
+/// Returns null for a name that is not 1-8 hex digits or whose fields are not a real date/time.
+/// </summary>
+public static DateTime? DecodeHexTimestamp(string? name)
+{
+    var text = name?.Trim();
+    if (string.IsNullOrEmpty(text) || text.Length > 8 ||
+        !uint.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var fat))
+        return null;
+    int year = (int)((fat >> 25) & 0x7F) + 1980;
+    int month = (int)((fat >> 21) & 0xF);
+    int day = (int)((fat >> 16) & 0x1F);
+    int hour = (int)((fat >> 11) & 0x1F);
+    int minute = (int)((fat >> 5) & 0x3F);
+    int second = (int)((fat << 1) & 0x3F);
+    if (month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month) ||
+        hour > 23 || minute > 59 || second > 59)
+        return null;
+    return new DateTime(year, month, day, hour, minute, second, DateTimeKind.Local);
+}
+```
+
+Two tests pin the finding down, so nobody "fixes" the decoder back to the printed example:
+
+```
+[Fact]
+public void Hex_timestamp_decodes_the_spec_example_with_its_lost_digit_restored()
+{
+    // Spec: "4D786CA -> 2018-11-24_13-37-24". 2018-11-24 13:37:24 packs to 0x4D786CAC.
+    Assert.Equal(new DateTime(2018, 11, 24, 13, 37, 24), CardTimeNames.DecodeHexTimestamp("4D786CAC"));
+    Assert.Equal("4D786CAC", CardTimeNames.EncodeHexTimestamp(new DateTime(2018, 11, 24, 13, 37, 24)));
+}
+…
+[Fact]
+public void Hex_timestamp_spec_example_read_literally_is_a_different_date()
+{
+    // The 7-digit example as printed decodes (with the spec's own bit layout) to 1982 — proof the
+    // example lost its last hex digit, not that the layout is wrong.
+    Assert.Equal(new DateTime(1982, 6, 23, 16, 54, 20), CardTimeNames.DecodeHexTimestamp("4D786CA"));
+}
+```
+
+Discovery recordings are drawn in the specification as `ss-mm-hh_DD-MM-YYYY.wav`, the reverse of every other recording name. `TryParseRecordingName` accepts both orders, so whichever the radio really writes is read.
+
+
+### Discovery Results, Activity Logs and Recordings
+
+**Discovery.** A run folder (`<Session>_Run0001`) holds `summary.log`, `detail.log` and one folder per channel (`<Hz>_<MOD>_<tone>`) or talkgroup. `ReadRun` merges all three into `DiscoveryItem`s, and anything missing is a note rather than a failure:
+
+```
+var summary = CardPaths.FindFile(info.FolderPath, CardPaths.SummaryLog);
+if (summary is null) report.Note(null, "This run has no summary.log, so hit counts come from detail.log or the recordings.");
+else summaryLines = ReadLog(summary, CardPaths.SummaryLog, info.Kind, items, report, ref settings, ct);
+
+var detail = CardPaths.FindFile(info.FolderPath, CardPaths.DetailLog);
+if (detail is null) report.Note(null, "This run has no detail.log, so there are no \"last heard\" times except from recording names.");
+else detailLines = ReadLog(detail, CardPaths.DetailLog, info.Kind, items, report, ref settings, ct);
+
+foreach (var dir in CardPaths.SubFolders(info.FolderPath))
+{
+    ct.ThrowIfCancellationRequested();
+    if (ReadChannelFolder(dir, info.Kind, items, report)) folders++;
+}
+
+foreach (var name in OtherFiles(info.FolderPath))
+    report.Note(null, $"Ignored the file \"{name}\" (only summary.log, detail.log and channel folders are read).");
+```
+
+`DiscoveryFavorites` adds the chosen items with the same factories every importer uses, skips anything already in the department, and names new channels `Disc 154.4150` / `Disc TG 125` unless the log gave a database name. A `,L/O` tone-lockout suffix has no favorites column, so the tone is added plainly with a note.
+
+**Activity logs.** The specification gives only the file name (`YYYY-MM-DD_hh-mm-ss_SystemName.log`), not the line format. The closest documented format is the remote protocol's `AST,ACTIVITY_LOG` output, so lines are read on that assumption: a line is a talkgroup call when it has a time and a `Tid:` or `Gad:` description, and everything else is skipped with its reason:
+
+```
+/// <summary>Talkgroup: "Tid:" (Motorola/EDACS/LTR/DMR) or "Gad:" (P25 group address), value up to the next separator.</summary>
+[GeneratedRegex(@"(?<![A-Za-z])(?:Tid|Gad)\s*:\s*(?<v>[0-9A-Fa-f][0-9A-Za-z\-]*)")]
+private static partial Regex TalkgroupPattern();
+
+/// <summary>Unit: "Uid:" / "Uid Src:" (Motorola, EDACS, DMR) or "Sad:" (P25 source address).</summary>
+[GeneratedRegex(@"(?<![A-Za-z])(?:Uid(?:\s+Src)?|Sad)\s*:\s*(?<v>\d+)")]
+private static partial Regex UnitPattern();
+```
+
+**Importing without duplicates.** `CardActivityImporter` gives every imported line and recording an import key built from the radio, the path on the card and the content, stored under a unique index in the activity database, so importing the same card again adds nothing. Recordings are **copied** into the recordings folder under `card-import/<ESN>`, never linked to the card:
+
+```
+var key = $"{result.ScannerId}|{rel}|{hash}|{n.ToString(CultureInfo.InvariantCulture)}";
+var hit = new Hit(e.Time, e.Time, "", file.SystemName, "", $"TGID {e.Talkgroup}", "", e.Talkgroup, "")
+{
+    ScannerId = result.ScannerId,
+    ScannerName = result.ScannerName,
+    UnitId = e.UnitId,
+    Source = HitSources.CardImport,
+```
+
+
+### CardInfo and the Database Freshness Check
+
+`CardInfo.Read` takes the model, ESN, firmware and table versions from `scanner.inf` — whose column order **was** confirmed on Jim's SDS200 card, including a trailing space after the firmware version — and the database date from `hpdb.cfg`:
+
+```
+// scanner.inf: Scanner  Model  ESN  F_Ver  R_Ver  Reserve  Zip_Ver  City_Ver  WiFi_Ver  SCPU_Ver  BT_Ver
+if (File.Exists(card.ScannerInfoPath))
+{
+    try
+    {
+        if (HpdFile.Load(card.ScannerInfoPath).Find(ScannerKeyword) is { } rec)
+        {
+            string F(int i) => rec.Get(i).Trim();
+            info = info with
+            {
+                HasScannerInfo = true,
+                ModelName = F(0),
+                Model = ScannerModels.Parse(F(0)),
+                Esn = F(1),
+                Firmware = F(2),
+                RegistryVersion = F(3),
+                ZipTableVersion = F(5),
+                CityTableVersion = F(6),
+                WifiVersion = F(7),
+                SubCpuVersion = F(8),
+```
+
+The age rule is deliberately simple — whole days between the database date and today, compared with the Preferences threshold (`CardCheckSettings.DefaultDatabaseWarningDays`, 30) — and nothing is downloaded, because Uniden's update service is undocumented; the Database tab and `sds card-info` point to Sentinel instead:
+
+```
+/// <summary>Whole days between the database date and <paramref name="now"/> (0 when newer); null without a date.</summary>
+public int? HpdbAgeDays(DateTime now) => HpdbDate is { } d ? Math.Max(0, (int)(now.Date - d.Date).TotalDays) : null;
+
+/// <summary>True when the database date is more than <paramref name="thresholdDays"/> old.</summary>
+public bool IsHpdbStale(DateTime now, int thresholdDays) => HpdbAgeDays(now) is { } age && age > thresholdDays;
+```
+
+> **Unverified on hardware** — Every card-folder layout: TAB-separated log lines (comma split as fallback); the `RunInfo_C/T`, `Summary_C/T_Log` and `Detail_C/T_Log` column orders; channel folder names and their tone strings; the undocumented `_A` suffix on trunk folders; the discovery WAV name order; `Color Code=1` vs `ColorCode=1`; the `,L/O` suffix; the activity-log line format; the hex folder names (decoded from the spec's layout, its example corrected); the WAV encoding of card recordings (anything but 16-bit PCM is copied but cannot be played); and what fills `alert/` and `inner_rec/`. Only the `scanner.inf` column order is confirmed.
+
+
+## The Hosts on Top
+
+The view-models only gather choices, show results and refuse unsafe moments. `CardSyncViewModel` refuses to write to the card open on the Program tab while it has unsaved edits, because the copy would write over them; `BackupsViewModel` runs the same unsaved-changes prompt as opening another card before a restore, then asks **Restore / Cancel** with Cancel as the default:
+
+```
+/// <summary>Why writing to <paramref name="target"/> must be refused right now, or null.</summary>
+private string? Refusal(SdCard target)
+{
+    if (_program.HasUnsavedChangesOn(target)) return UnsavedTargetMessage;
+    if (Options.CopiesAnySettings && _program.IsOpenCard(target) && _scannerSettingsDirty()) return UnsavedSettingsMessage;
+    return null;
+}
+```
+
+`DiscoveryViewModel` adds items through `AppServices.ListEditor`, the Program tab's undoable edit runner (Chapter 13), so a Discovery add is one **Undo** step. On the command line, `sds sync` prints the same preview (with `--dry-run` it stops there), and `sds backups`, `sds restore`, `sds card-info` and `sds import-card-activity` are thin printers over the same Core and Services calls.
+
+
+## Testing the Card Tools
+
+`CardSyncTests` (16 tests) cover previews, byte-for-byte apply with the backup and `app_data.cfg` delete, the `f_list.cfg` column split, validation blocking, settings sections validated against the target model, and two backups in one second. `CardBackupsTests` (10) cover listing, comparing, whole and single-list restores, undoing a restore, and that backups never go inside `favorites_lists`. `CardFoldersTests` (25) and `CardActivityImportTests` (8) cover the time stamps, tones, discovery runs, activity logs, recordings, `CardInfo`, and importing twice without duplicates. `RealCardSyncTests` and `CardFoldersRealCardTests` run against a copy of Jim's card when `SDSSTUDIO_REAL_CARD` is set. A representative test:
+
+```
+public void Apply_backs_up_the_target_first_copies_byte_for_byte_and_deletes_app_data()
+{
+    var source = Source();
+    var target = Target();
+    var oldFire = Text(target, "f_000002.hpd");
+    var oldIndex = File.ReadAllText(target.FavoritesIndexPath);
+
+    var r = CardSync.Apply(source, target);
+
+    Assert.True(r.Applied);
+    Assert.NotNull(r.BackupPath);
+    Assert.StartsWith(target.BackupRoot, r.BackupPath);
+    Assert.Equal(oldFire, File.ReadAllText(Path.Combine(r.BackupPath!, "f_000002.hpd"), HpdFile.FileEncoding));
+    Assert.Equal(oldIndex, File.ReadAllText(Path.Combine(r.BackupPath!, "f_list.cfg")));
+    Assert.False(File.Exists(target.AppDataPath));
+    Assert.True(File.Exists(source.AppDataPath)); // the source is only read
+```
+
+
+## Why It Matters / Design Takeaways
+
+- A whole-card write takes a **fresh** backup (`TakeBackup`), so sync and restore can each be undone from the backup browser.
+- Files are copied byte for byte; nothing a user built is re-serialized on its way to another card.
+- What differs between the models lives in `profile.cfg`, so that file stays per radio and only opt-in, self-contained sections cross over, validated against the target.
+- Readers of undocumented folders report every line they skip, with a reason, instead of guessing silently or throwing.
+- Where the specification is wrong (the hex example, the base-10 C sample), the code says so and a test pins the correction.
+
+> **Maintainer's rule** — Any new tool that writes more than one favorites list calls `SdCard.TakeBackup` first, copies files rather than rebuilding them, ends with `InvalidateResumeState`, and adds its "not yet seen on a real card" facts to `CLAUDE.md`'s "Unverified on hardware" list in the same commit.
+
+
+# 16. Reports and the Trip Planner
+
+*The ICS 214 Activity Log export (SdsStudio.Core/Import/Ics214.cs and Services/Activity/Ics214Export.cs), the "what changed in the database" report (SdsStudio.Core/Hpdb/HpdbChanges.cs), and the trip planner (SdsStudio.Core/Trip).*
+
+
+## What This Is / What It Is For
+
+Three features turn data SDS Studio already has into something new. The **ICS 214 export** turns logged hits into the Incident Command System's Activity Log form. **HpdbChanges** compares a favorites list with the card's HomePatrol database (Chapter 5) and lists what Uniden has renamed, removed or added since the list was made. The **trip planner** samples a route, works out the states it crosses, and finds every database department and site in reach of a corridor around it. All three keep their logic in Core (the activity hits arrive through a small Services adapter), so the desktop windows, the `sds` commands and the tests share one implementation.
+
+> **The one-sentence version** — The ICS 214 code copies FEMA's form into named constants and makes rows from hits; HpdbChanges matches by names, frequencies and talkgroup IDs because favorites carry no database ids, and applies only renames and additions; the trip planner reuses the Database tab's location matcher along sampled points, searching only the states the ZIP table says the route crosses plus the multi-state file.
+
+> **Jargon, in plain words** — **ICS** — Incident Command System; the **ICS 214** is its Activity Log form, with numbered **blocks**. **Operational period** — the time span an ICS form covers. **Collapse** — merging hits on one channel close together into one row. **HPDB id** — a database number such as `TrunkId=1001`. **Corridor** — the band of a given width either side of a route. **Sample** — a point on the route every so many miles. **Leg** — a stretch of route inside one state. **Great circle** — the shortest path between two points on the Earth's surface. **GPX** — GPS Exchange Format, an XML file of track points.
+
+
+## Ics214: the Form as Constants
+
+**What it does.** `Ics214` (Core) makes block 7 rows from hits and writes the form as CSV or as a printable HTML page laid out like the paper form. `Ics214Header` holds blocks 1–6 and 8. The block labels, the column headers and the number of rows per printed page are named constants, copied from FEMA's ICS 214 version 3.1 PDF, whose address is cited in the class comment:
+
+```
+public const string FormTitle = "ACTIVITY LOG (ICS 214)";
+
+// Block labels as printed on the form.
+public const string B1 = "1. Incident Name:", B2 = "2. Operational Period:", B3 = "3. Name:", B4 = "4. ICS Position:",
+    B5 = "5. Home Agency (and Unit):", B6 = "6. Resources Assigned:", B7 = "7. Activity Log:",
+    B7Continued = "7. Activity Log (continuation):", B8 = "8. Prepared by:";
+
+public const string HDateTime = "Date/Time", HNotableActivities = "Notable Activities";
+
+/// <summary>Rows printed on the form (page 1: resources and activity; continuation pages: activity).</summary>
+public const int ResourceRows = 8, FirstPageActivityRows = 24, ContinuationActivityRows = 36;
+
+/// <summary>Roughly how many characters of Notable Activities fit on one printed row (for paging long rows).</summary>
+public const int CharactersPerRow = 95;
+```
+
+**Why it was built this way.** A form someone hands in during an incident must look like the form. Keeping the labels as constants copied from the real PDF means the HTML, the CSV and any future format print the same words, and a reviewer can check them against FEMA's document in one place. The row counts (24 on page 1, 36 on a continuation page) were counted on that PDF; `CharactersPerRow` is an estimate and is listed as unverified.
+
+
+### From Hits to Block 7 Rows
+
+**How it works.** `BuildEntries` sorts hits by start time and, when `CollapseMinutes` is above zero, keeps one open run per channel: a hit that starts within the window of the previous hit on the same channel joins that run, so a busy dispatch channel becomes **5 transmissions 14:02–14:09** instead of five rows:
+
+```
+/// <summary>
+/// Block 7 rows, oldest first. Each hit becomes "Label — 154.2500 — 0:42" (or "TGID 1143" for a
+/// talkgroup), with its transcript added when <see cref="Ics214Options.IncludeTranscripts"/> is on.
+/// With <see cref="Ics214Options.CollapseMinutes"/> above 0, a run of hits on the same channel,
+/// each starting within that many minutes of the one before, becomes one row.
+/// </summary>
+public static IReadOnlyList<Ics214Entry> BuildEntries(IEnumerable<Ics214Hit> hits, Ics214Options? options = null)
+{
+    options ??= new Ics214Options();
+    var ordered = hits.OrderBy(h => h.Start).ToList();
+    var window = TimeSpan.FromMinutes(Math.Max(0, options.CollapseMinutes));
+    var groups = new List<List<Ics214Hit>>();
+    var open = new Dictionary<string, List<Ics214Hit>>(StringComparer.OrdinalIgnoreCase);
+    foreach (var h in ordered)
+    {
+        var key = KeyOf(h);
+        if (window > TimeSpan.Zero && open.TryGetValue(key, out var run) && h.Start - run[^1].Start <= window)
+        {
+            run.Add(h);
+            continue;
+        }
+        var g = new List<Ics214Hit> { h };
+        groups.Add(g);
+        open[key] = g;
+    }
+    return groups.Select(g => ToEntry(g, options)).OrderBy(e => e.Time).ToList();
+}
+```
+
+Each row reads *label — where — length*. The label avoids repeating the system name when the channel name already starts with it, and falls back to the department or the system when a hit has no channel name:
+
+```
+/// <summary>"McHenry Fire: Dispatch" — system then channel; the department or frequency when there is no channel name.</summary>
+public static string Label(Ics214Hit h)
+{
+    var system = h.System.Trim();
+    var channel = FirstNonEmpty(h.Channel, h.Department);
+    if (channel.Length == 0) return system.Length > 0 ? system : "Unknown channel";
+    if (system.Length == 0 || channel.StartsWith(system, StringComparison.OrdinalIgnoreCase)) return channel;
+    return system + " " + channel;
+}
+```
+
+
+### Reading the Hits, and Making the PDF
+
+`Ics214Export` (Services) is the only part that touches the activity database. It pages through `ActivityStore.SearchAsync` with the Activity tab's own `HitQuery`, so the form contains exactly the hits the user was looking at, and hands plain `Ics214Hit` records to Core:
+
+```
+/// <summary>Every hit matching <paramref name="query"/> (its Page/PageSize are ignored), oldest first.</summary>
+public static async Task<IReadOnlyList<StoredHit>> LoadHitsAsync(ActivityStore store, HitQuery query, CancellationToken ct = default)
+{
+    var all = new List<StoredHit>();
+    for (int page = 0; ; page++)
+    {
+        ct.ThrowIfCancellationRequested();
+        var result = await store.SearchAsync(query with { Page = page, PageSize = ReadPageSize }, ct).ConfigureAwait(false);
+        all.AddRange(result.Items);
+        if (result.Items.Count < ReadPageSize || all.Count >= result.TotalCount) break;
+    }
+    all.Reverse(); // SearchAsync is newest first
+    return all;
+}
+```
+
+The PDF is made by LibreOffice, run as a separate process with a timeout. The page is opened as an ordinary Writer document rather than as Writer/Web, which is what makes the table borders and page breaks come out as on the paper form:
+
+```
+public const string HtmlImportFilter = "HTML (StarWriter)";
+
+/// <summary>Writer's PDF export filter (pairs with <see cref="HtmlImportFilter"/>).</summary>
+public const string PdfExportFilter = "pdf:writer_pdf_Export";
+```
+
+> **Unverified on hardware** — The PDF route ("HTML (StarWriter)" import plus `writer_pdf_Export`) was measured only with LibreOffice 24.2 on Linux, not yet on Windows or macOS; the HTML page was checked in WebKit, not in Chrome, Edge or Safari; and ~95 characters per printed row is an estimate.
+
+
+## HpdbChanges: Matching a List to the Database
+
+**What it does.** `HpdbChanges.Check(list, options)` returns a `DbChangeReport`: for each favorites system, the database system it was matched with, a note saying where that system lives, and a list of `DbChange` rows — renamed, gone, new, moved, service type changed, or system not found. Only renames and additions are safe to apply:
+
+```
+/// <summary>True for the safe changes: renames and additions (new channels/talkgroups, sites, site frequencies).</summary>
+public bool CanApply => Kind is DbChangeKind.ChannelRenamed or DbChangeKind.DepartmentRenamed or DbChangeKind.SiteRenamed
+    or DbChangeKind.ChannelNew or DbChangeKind.SiteAdded or DbChangeKind.SiteFrequencyNew;
+```
+
+**Why it was built this way.** A system copied from the database carries no HPDB ids — `HpdbFavorites` blanks `MyId` and `ParentId` as the File Specification asks (Chapter 5), and Jim's Sentinel-written lists have them blank too — so names, frequencies and talkgroup IDs must do the matching. Names alone are not enough: "McHenry" is a county in Illinois and in North Dakota. Every candidate is therefore scored by how many department names, site names, frequencies and TGIDs it shares with the list, and a tie goes to a candidate in a state where the list's other systems were found. Every state file is searched, including the multi-state file `s_000000.hpd` (Chapter 17), and multi-state and statewide systems count for every state in their `[AreaState]`:
+
+```
+/// <summary>The best candidate, and whether it is a clear winner (only one, or a strictly higher score).</summary>
+private static (Candidate? Best, bool Clear) Best(List<Candidate> candidates, HashSet<int>? homeStates)
+{
+    if (candidates.Count == 0) return (null, false);
+    if (candidates.Count == 1) return (candidates[0], true);
+    var ordered = candidates.OrderByDescending(c => c.Score)
+        .ThenByDescending(c => homeStates is not null && StatesOf(c.System).Any(homeStates.Contains))
+        .ToList();
+    return (ordered[0], ordered[0].Score > ordered[1].Score);
+}
+…
+/// <summary>States a database system belongs to: [AreaState], its ParentId StateId, and (outside the multi-state file) the file's own state.</summary>
+private static IEnumerable<int> StatesOf(HpdbSystem s)
+{
+    foreach (var id in s.StateIds) yield return id;
+    if (s.ParentId is { Kind: HpdbId.State } p && p.Value != HpdbCatalog.MultipleStatesId) yield return p.Value;
+    if (s.StateFileId != HpdbCatalog.MultipleStatesId) yield return s.StateFileId;
+}
+```
+
+**How it works.** Departments are paired by HPDB id when the list kept one, then by name, then by content: a renamed department keeps at least half of its frequencies or talkgroups. When several of your departments were merged into one database department, the one sharing the most wins:
+
+```
+// 3. Content: a renamed department keeps most of its frequencies/TGIDs. When several of your
+//    departments were merged into one database department, the one sharing the most wins.
+var overlaps = new List<(GroupNode Fav, GroupNode Db, int Shared, int Of)>();
+foreach (var f in favDepts.Where(f => !pairs.ContainsKey(f)))
+{
+    var keys = ChannelKeys(f).Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    if (keys.Count == 0) continue;
+    foreach (var d in dbDepts.Where(d => !claimed.Contains(d)))
+    {
+        var shared = ChannelKeys(d).Select(x => x.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count(keys.Contains);
+        if (shared > 0 && shared * 2 >= keys.Count) overlaps.Add((f, d, shared, keys.Count));
+```
+
+Sites are paired the same way (id, name, then half their frequencies). A database site your list lacks is reported only when its tower is inside the coverage circle of a site you already have, because a statewide trunked system can have hundreds of sites; `DbChangeOptions.NewSitesNearbyOnly = false` (the window's toggle, `sds db-changes --all-sites`) lists them all.
+
+
+### Applying the Safe Changes
+
+`Apply` carries out renames and additions on the same list the report was made from, skipping any row whose node is no longer in the list. Additions are copied with the Database tab's own `HpdbFavorites.CopyItem`, so they arrive cleaned of database ids exactly as a Database-tab copy would; a new site is placed before the first department, as Uniden's files do:
+
+```
+public static int Apply(FavoritesList list, IEnumerable<DbChange> changes)
+{
+    var inList = new HashSet<HpdNode>(list.Systems.SelectMany(AllNodes), ReferenceEqualityComparer.Instance);
+    var applied = 0;
+    foreach (var c in changes)
+    {
+        if (!c.CanApply) continue;
+        switch (c.Kind)
+        {
+            case DbChangeKind.ChannelRenamed or DbChangeKind.DepartmentRenamed or DbChangeKind.SiteRenamed
+                when c.Target is { } t && inList.Contains(t):
+                t.Name = c.NewValue;
+                applied++;
+                break;
+            case DbChangeKind.ChannelNew when c.Parent is GroupNode g && inList.Contains(g) && c.Source is ChannelNode src:
+                g.Children.Add(HpdbFavorites.CopyItem(src));
+                applied++;
+                break;
+            case DbChangeKind.SiteAdded when c.Parent is TrunkSystem ts && inList.Contains(ts) && c.Source is Site site:
+                var firstGroup = ts.Children.FindIndex(x => x is TalkgroupGroup);
+                var copy = HpdbFavorites.CopyItem(site);
+                if (firstGroup < 0) ts.Children.Add(copy); else ts.Children.Insert(firstGroup, copy);
+                applied++;
+                break;
+            case DbChangeKind.SiteFrequencyNew when c.Parent is Site s && inList.Contains(s) && c.Source is SiteFrequency f:
+                var lastFreq = s.Children.FindLastIndex(x => x is SiteFrequency);
+                s.Children.Insert(lastFreq + 1, HpdbFavorites.CopyItem(f));
+                applied++;
+                break;
+        }
+    }
+    return applied;
+}
+```
+
+`DbChangesViewModel` runs `Apply` through the Program tab's undoable edit runner (`AppServices.ListEditor`), so **Apply all safe changes** is one **Undo** step. `sds db-changes` only reads and prints the report.
+
+> **Unverified on hardware** — The matching rules are SDS Studio's own: favorites carry no HPDB ids, so names, frequencies and TGIDs decide; a renamed department or site must keep half its frequencies; "nearby" new sites are towers inside the range circle of a site you have. Added talkgroups, channels and sites are copied like the Database tab copies them, but have not yet been loaded on a radio after an Apply.
+
+
+## The Trip Planner: Stops, Samples and States
+
+**What it does.** `TripStops` turns typed text into points — a US ZIP (`60098`, `60098-1234`), a Canadian postal code, or `lat,lon` — using the scanner's own ZIP table from the card. `GpxReader` reads GPX 1.0/1.1 tracks, routes or waypoints with `System.Xml` only (no DTDs, no external fetches). `TripRoute` measures and samples the route along great-circle lines. `TripPlanner.Plan` finds the systems; `TravelList` writes them to the card.
+
+**Why it was built this way.** The route is sampled rather than treated as line segments so that the Database tab's own `HpdbLocationMatcher` can be reused unchanged: "is this department within the corridor" becomes "is it within the corridor's width of any sample". The sample spacing is chosen so that the error is negligible, and the reasoning is in the code:
+
+```
+/// <summary>
+/// Distance between route samples. Null picks half the corridor, kept between 0.5 and 2 miles.
+/// Between two samples s miles apart, a point exactly at the corridor edge is at most
+/// √(w² + (s/2)²) − w miles further from the nearest sample than from the route — under 0.05 mile
+/// for the default 10-mile corridor and 2-mile step.
+/// </summary>
+public double? SampleStepMiles { get; init; }
+…
+public double EffectiveStepMiles => SampleStepMiles ?? Math.Clamp(CorridorMiles / 2, MinAutoStep, MaxAutoStep);
+```
+
+**How it works.** Jim's full card holds 68 state files (about 57 MB with the rest of the database), and reading them all is slow, so the planner reads only the states the route passes through. The ZIP table holds only each code's **center**, not its boundary, so a sample's state is "the state of the nearest ZIP center", and every state with a ZIP center within the corridor plus a 15-mile margin is searched as well. `ZipStateIndex` buckets the ~43,000 centers into half-degree cells so each lookup looks at a few hundred. Without a ZIP table, every state is searched:
+
+```
+// ---- States along the route
+var legs = new List<TripStateLeg>();
+List<HpdbState> states;
+if (zips is not null)
+{
+    var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var perSample = new string?[samples.Count];
+    for (var i = 0; i < samples.Count; i++)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var p = samples[i].Point;
+        perSample[i] = zips.Nearest(p, NearestZipMaxMiles)?.StateCode;
+        if (perSample[i] is { } c) codes.Add(c);
+        foreach (var e in zips.Within(p, options.CorridorMiles + options.StateMarginMiles)) codes.Add(e.StateCode);
+    }
+    legs = BuildLegs(catalog, samples, perSample, length);
+    states = codes.Select(catalog.FindState).OfType<HpdbState>()
+        .Where(s => s.Id != HpdbCatalog.MultipleStatesId).DistinctBy(s => s.Id).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
+}
+else states = catalog.SelectableStates.ToList();
+```
+
+
+### Matching Departments and Sites to the Corridor
+
+For each system, every department and site with a location is tested against every sample, after a cheap bounding-box test (`MightReach`) rules out the thousands that cannot possibly come close. The first and last route miles where an item reaches the corridor become its `FirstMile`/`LastMile`, so results come back in the order you reach them. Systems in the multi-state file are kept only when their `[AreaState]` names a searched state:
+
+```
+/// <summary>
+/// A quick, conservative box test before the per-sample distance checks: can this item possibly
+/// come within the corridor of any sample? Saves testing every one of a state's thousands of
+/// departments against every sample.
+/// </summary>
+private static bool MightReach(NodeLocation loc, GeoRect routeBox, double corridor)
+{
+    if (loc.IsRectangles && loc.Rectangles.Count > 0)
+        return loc.Rectangles.Any(r => Overlaps(Expand(routeBox, corridor), r));
+    if (loc.Center is not { } c) return false;
+    return Expand(routeBox, corridor + loc.RangeMiles).Contains(c);
+}
+…
+if (stateIds.Count > 0 && catalog.LoadState(HpdbCatalog.MultipleStatesId, cancellationToken) is { } multi)
+    foreach (var sys in multi.Systems)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (sys.StateIds.Any(stateIds.Contains) && Match(sys, samples, options.CorridorMiles, box) is { } hit) hits.Add(hit);
+```
+
+
+### TravelList: Writing the Result
+
+A picked system becomes an `HpdbSelection` of its departments and sites in reach plus — SDS Studio's own rule — the system's departments that have no location at all, so a trunked system whose talkgroup departments carry no location still brings its talkgroups along with the matching sites:
+
+```
+/// <summary>
+/// What to copy for a travel list: the departments and sites that reach the corridor, plus (by
+/// default) the system's departments that have no location — SDS Studio's own rule, so a
+/// trunked system whose talkgroup departments carry no location still brings its talkgroups along
+/// with the matching sites. The spec does not say how the radio's location control treats a
+/// department with no location.
+/// </summary>
+public HpdbSelection ToSelection(bool includeUnlocatedDepartments = true)
+{
+    var wanted = new HashSet<HpdNode>(Items.Select(i => i.Node), ReferenceEqualityComparer.Instance);
+    if (includeUnlocatedDepartments) wanted.UnionWith(UnlocatedDepartments);
+    // Keep file order so the copy reads like the database.
+    return new HpdbSelection(System, System.Items.Where(wanted.Contains).ToList());
+}
+```
+
+`TravelList.Create` copies the selections with the Database tab's code, validates the result (errors refuse the write and leave the card untouched), and writes a **new** list through `SdCard.CreateList` with location control on — `favorites_lists` is backed up first and `app_data.cfg` deleted. Names are cleaned to ASCII because card files are ASCII:
+
+```
+public static TravelListResult Create(SdCard card, string name, IEnumerable<HpdbSelection> selections)
+{
+    if (CheckName(name) is { } problem) throw new ArgumentException(problem, nameof(name));
+    var picked = selections.ToList();
+    if (picked.Count == 0) throw new ArgumentException("Nothing is picked for the travel list.", nameof(selections));
+
+    var (list, copy) = Build(picked);
+    var issues = Validator.Validate(list);
+    var errors = issues.Where(i => i.Severity == Severity.Error).ToList();
+    if (errors.Count > 0)
+        throw new InvalidOperationException("The travel list was not written — the copied systems have errors: " +
+                                            string.Join("; ", errors.Take(5).Select(e => e.ToString())));
+
+    var entry = card.CreateList(CleanName(name), list, locationControl: true);
+    return new TravelListResult(entry, list, copy, issues.Where(i => i.Severity != Severity.Error).ToList());
+}
+```
+
+On the desktop, `TripViewModel` raises `AppServices.NotifyListCreatedOnCard`, and the Program tab re-reads `f_list.cfg` so that saving its older in-memory index later cannot drop the new list (Chapter 13). `sds trip` prints the same plan, grouped by state leg, and leaves list-making to the desktop.
+
+> **Unverified on hardware** — Checked on a real card only as a search (60098 → 53703 finds STARCOM21 and WISCOM; a travel list built from all 157 hits validates); no travel list has yet been loaded into an SDS100/SDS200 and scanned on the road. Unverified: that a list with LocationControl On and Quick key Off is scanned with no further setup; how location control treats a department with no location; the nearest-ZIP-center state rule and its 15-mile margin; real Garmin or phone GPX exports. The route is straight great-circle lines, not roads.
+
+
+## Testing the Reports and the Planner
+
+`Ics214Tests` (18) cover labels, collapsing, transcripts, paging and the CSV/HTML output; `Ics214ExportTests` (3) read hits from a real SQLite store. `HpdbChangesTests` (15) cover renames by content, gone and moved items, nearby sites, same-named systems in two states, and `Apply`; `RealCardDbChangesTests` runs a real list against a copy of Jim's card. `TripPlannerTests` (26) use `TripFixture`, a synthetic card with invented states, systems and ZIP codes, to test sampling, legs, corridor edges, the multi-state file and the no-ZIP-table fallback; `TravelListTests` (5) cover names, validation and the backup; `RealCardTripTests` runs Woodstock to Madison on the real card; `TripViewModelTests` drive the desktop panel.
+
+
+## Why It Matters / Design Takeaways
+
+- A printed form's wording is data copied from the official form, kept as constants with the source cited.
+- When files carry no ids, match on content and score the candidates; never assume a name is unique across states.
+- Only renames and additions are applied automatically; removals are shown and left to the user.
+- The trip planner reuses the Database tab's location rules instead of inventing new geometry, and limits the search with the scanner's own ZIP table.
+- Every list these features write goes through the same copy, validate, backup and `app_data.cfg` path as the rest of the app.
+
+> **Maintainer's rule** — A report that adds to a favorites list copies from the database with `HpdbFavorites`, applies only changes it can undo through the Program tab's edit runner, and never removes anything the user programmed; anything that writes a new list goes through `SdCard.CreateList` so the backup and `app_data.cfg` delete happen.
+
+
+# 17. RepeaterBook, the ZIP Table and Multi-State Systems
+
+*The RepeaterBook client and mapper (token handling, the 429 back-off, attribution), the scanner's own ZIP table decoded from a real card (SdsStudio.Core/Geo/ZipTable.cs), and the HomePatrol database's multi-state file.*
+
+
+## What This Is / What It Is For
+
+This chapter covers three things that reach outside Uniden's specification. The **RepeaterBook import** is SDS Studio's second web service after RadioReference (Chapter 4): `RepeaterBookClient` (Services) talks to RepeaterBook's Export API and `RepeaterBookMapper` (Core) turns repeaters into conventional channels. The **ZIP table** is the scanner's own ZIP-code file, which the specification lists but does not describe; it was decoded from a real card and now drives the Database tab's ZIP search, the trip planner, `sds db --zip` and the RepeaterBook ZIP search. The **multi-state file** is a HomePatrol database file the specification does not mention, which holds systems such as STARCOM21.
+
+> **The one-sentence version** — The RepeaterBook client sends each user's own token only in a header, never logs or saves it unless asked, backs off after a 429 and always shows RepeaterBook's credit line; the ZIP table is 16-byte big-endian records proven against public ZIP centers; and every state search also reads `s_000000.hpd`, keeping the multi-state systems that name that state.
+
+> **Jargon, in plain words** — **API** — Application Programming Interface, the way a program asks a web service for data. **Token** — a long password that identifies one user of one approved program. **HTTP 429** — the web's "too many requests" answer; **Retry-After** is its optional "wait this long" header. **User-Agent** — the header that names the program making a request. **FIPS code** — the U.S. government's number for a state (Illinois is 17). **FSA** — Forward Sortation Area, the first three characters of a Canadian postal code. **Big-endian** — a multi-byte number stored most-significant byte first. **Centroid** — the center point of an area.
+
+
+## RepeaterBook: a Per-User Token That Never Leaks
+
+**What it does.** `RepeaterBookClient.SearchAsync(query)` runs one search on the North America endpoint (`api/export.php`) by state plus county or city, and returns an `RbResult<RbExport>` — never an exception. Band and mode filtering happen on the reply, so one search is one request.
+
+> **Not usable until RepeaterBook approves SDS Studio** — RepeaterBook's API page says distributed programs "must not receive, embed, or distribute one shared app_ token"; instead each user generates their own token for an **approved** application. SDS Studio has not yet been approved, so no token exists and **no live call has ever been made**. Everything below is tested against recorded and hand-made replies.
+
+**Why it was built this way.** The token is a credential, so it gets a type of its own. It is a class, not a record, so no generated `ToString` or `Equals` can print it; its value is `internal`; any text shown to the user passes through `Redact`; and a shared `app_` token is refused before anything is sent:
+
+```
+/// <summary>
+/// The user's own RepeaterBook app token ("rbuapp_…"). RepeaterBook's API page: distributed apps such as
+/// SDS Studio "must not receive, embed, or distribute one shared app_ token. Instead, each RepeaterBook
+/// user generates their own app-bound user token for the approved application" at /user/api_apps.php.
+/// Not a record, so no generated ToString/Equals can print it; nothing logs or saves it except
+/// <see cref="Settings.AppSecrets"/> when the user turns "Remember on this computer" on.
+/// </summary>
+public sealed class RepeaterBookToken
+{
+    /// <summary>Prefix of a distributed app's per-user token (API page, "Distributed/client-side applications").</summary>
+    public const string UserTokenPrefix = "rbuapp_";
+    /// <summary>Prefix of a shared server-side token, which must never be used in a desktop app (API page).</summary>
+    public const string SharedTokenPrefix = "app_";
+
+    public RepeaterBookToken(string? value) => Value = (value ?? "").Trim();
+
+    internal string Value { get; }
+    public bool IsEmpty => Value.Length == 0;
+    public bool IsSharedServerToken => Value.StartsWith(SharedTokenPrefix, StringComparison.Ordinal);
+
+    /// <summary>Removes the token from any text before it is shown or logged.</summary>
+    public string Redact(string text) => Value.Length == 0 ? text : text.Replace(Value, "[token hidden]", StringComparison.Ordinal);
+
+    public override string ToString() => IsEmpty ? "RepeaterBook token (none)" : "RepeaterBook token (hidden)";
+}
+```
+
+The token is saved only in `secrets.json`, and only when the user turns **Remember on this computer** on (Chapter 13 covers the settings store). The command-line tool goes further: a token typed on the command line would land in shell history and process listings, so `sds import-repeaterbook` refuses `--token` outright and reads it from the saved secrets, an environment variable, or a hidden prompt:
+
+```
+if (Option(args, "--token") is not null)
+    return Fail("For safety the token is never typed on the command line. Use --token-from-settings, " +
+                $"the {TokenEnvironmentVariable} environment variable, or enter it when asked.");
+```
+
+
+### The Request, and Backing Off After a 429
+
+**How it works.** The token goes in the `X-RB-App-Token` header, which the API page calls "preferred and more reliable" — never in the URL — and the User-Agent names the program and a contact address, as the page requires:
+
+```
+/// <summary>"SDSStudio/1.2.0 (+https://github.com/KE4CON/SdsStudio; ke4con@users.noreply.github.com)".</summary>
+public static string UserAgentFor(string version) =>
+    $"SDSStudio/{(string.IsNullOrWhiteSpace(version) ? "0.0.0-dev" : version.Trim())} (+{ProjectUrl}; {ContactEmail})";
+…
+using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+request.Headers.TryAddWithoutValidation("User-Agent", _userAgent);
+request.Headers.TryAddWithoutValidation(TokenHeader, _token.Value);
+request.Headers.TryAddWithoutValidation("Accept", "application/json");
+```
+
+RepeaterBook's rate limits are "intentionally unpublished", and clients "must back off immediately on 429 responses". There is no documented wait, so `RbBackoff` honors a `Retry-After` header in full when one is sent and otherwise waits 60 seconds, doubling on each further 429 up to 15 minutes. Those two numbers are SDS Studio's own choice and are listed as unverified. Requests are never retried automatically — while the back-off runs, `SearchAsync` returns `RateLimited` without sending anything, and the user sees how long to wait:
+
+```
+/// <summary>Records a 429 and returns how long the client will now wait.</summary>
+public TimeSpan OnRateLimited(TimeSpan? retryAfter)
+{
+    lock (_lock)
+    {
+        // A server-given Retry-After is always honored in full (never shortened).
+        var wait = retryAfter is { } ra && ra > TimeSpan.Zero ? ra : _next;
+        if (retryAfter is null) _next = _next * 2 > MaxBackoff ? MaxBackoff : _next * 2;
+        _until = _clock.GetUtcNow() + wait;
+        return wait;
+    }
+}
+…
+if (response.StatusCode == HttpStatusCode.TooManyRequests || code == ErrRateLimited)
+{
+    var backoff = Backoff.OnRateLimited(RetryAfter(response));
+    return RbResult<RbExport>.Fail(RbErrorKind.RateLimited, RateLimitMessage(backoff), ErrRateLimited, backoff);
+```
+
+Other failures map RepeaterBook's documented error codes (`auth_missing`, `auth_invalid`, `auth_inactive`, `auth_revoked`, `auth_scope_denied`, `ua_mismatch`) to `Authentication` or `Forbidden`, and network faults, time-outs and unreadable replies to their own kinds, each with a plain message that has passed through `Redact`. The house rule for network services (Chapter 1) holds: nothing throws back into the caller.
+
+
+### Attribution
+
+RepeaterBook requires its credit wherever its data is shown. The wording is a constant, quoted verbatim from the API page, and every RepeaterBook surface prints it: the import window's credit bar, the first line of every import report, and the command-line output:
+
+```
+public static class RepeaterBookAttribution
+{
+    /// <summary>The wording RepeaterBook requires, verbatim (API page, read 2026-10-18).</summary>
+    public const string Text = "Data courtesy of RepeaterBook.com.";
+    public const string SiteUrl = "https://www.repeaterbook.com/";
+    /// <summary>The attribution line with its link, for plain-text places (import report, CLI).</summary>
+    public const string Line = Text + " " + SiteUrl;
+}
+```
+
+
+## RepeaterBookMapper: Repeaters to Channels
+
+**What it does.** `RepeaterBookMapper.Plan` decides, per repeater, how it will become a `[C-Freq]`: the **output** frequency (what a scanner listens to), NFM or FM from the listed bandwidth (AUTO when unknown, and for any digital mode), the output tone or the DMR color code / P25 NAC / NXDN RAN as the Audio Option, and service type 13 ("Ham"). D-STAR, System Fusion, M17 and TETRA cannot be decoded by the SDS100/SDS200, so a repeater with only those is skipped with a reason. The window shows the same plan the import writes, so what the user sees is what is written.
+
+**Why it was built this way.** The tone is the subtle part. RepeaterBook lists an **access** tone (PL — what you transmit to open the repeater) and sometimes an **output** tone (TSQ — what the repeater sends). Its own wiki warns that many repeaters do not transmit their access tone, so using it as the receive tone can leave a channel that never opens. That choice is therefore off by default (changed on 2026-10-18) and warned on every channel it touches:
+
+```
+/// <summary>
+/// When RepeaterBook lists no output (TSQ) tone but does list the access (PL, uplink) tone, use the
+/// access tone as the receive tone. RepeaterBook's own wiki (downlink_tone) warns that many repeaters
+/// do not transmit their access tone, which would keep the channel silent — so every channel this
+/// applies to gets a warning in the report. OFF by default (2026-10-18): with no tone the channel
+/// opens on any carrier, which is a better failure than a channel that never opens.
+/// </summary>
+public bool UseAccessToneWhenNoOutputTone { get; init; }
+```
+
+```
+var access = ParseTone(r.UplinkTone);
+switch (access.Kind)
+{
+    case ToneKind.Ok when options.UseAccessToneWhenNoOutputTone:
+        notes.Add(new(ImportIssueKind.Warning,
+            $"receive tone {access.Display} is the repeater's ACCESS tone (RepeaterBook PL / uplink) — RepeaterBook lists no output tone. " +
+            "Many repeaters don't transmit their access tone; if this channel stays silent while the repeater is busy, clear its tone."));
+        return (access.Audio, $"{access.Display} (access tone)");
+```
+
+Band edges come from 47 CFR 97.301 (the U.S. amateur band plan), cited in the code. Tone text forms (`100.0`, `D023`, `CSQ`, `Restricted`) are the ones CHIRP's RepeaterBook source parses, because RepeaterBook does not document them; JSON key names likewise come from QDMR, CHIRP and the `repeaterbook` Python package and are collected in `RbFields`.
+
+> **Unverified on hardware** — The API page shows no JSON key names or sample reply; no source shows an NXDN RAN key, so NXDN channels usually import with no RAN. Unverified: the `county` value form (sent without " County"), city search, the tone text forms, the "On-air" status spelling, the error-body shape, whether a 429 carries Retry-After, and the 60-second-to-15-minute back-off. ZIP search is a state query filtered by distance (the API has no latitude/longitude parameter), and RepeaterBook's terms list "nearby repeater discovery tools" as generally not authorized — to be confirmed with RepeaterBook when applying. The department reach (25 miles) is the user's estimate, not data.
+
+
+## The ZIP Table: a File the Specification Does Not Describe
+
+**What it does.** `ZipTable` reads `BCDx36HP/firmware/ZipTable_Vx_xx_xx.dat` — the table the radio itself uses when you set its location by ZIP code — and answers `Find("60098")` with the state and the code's center point. It is read from the user's card each time and never bundled, because it is Uniden's data.
+
+**Why it was built this way.** The File Specification lists the file but not its format. Rather than guess, the layout was worked out from a real SDS200 card's 693,758-byte table and written down at the top of the class, then proven against independent public ZIP centers:
+
+```
+///   "START_ZIP_TABLE\0"                                  16-byte header
+///   US record, 16 bytes:  state[2] zip[5] 0x00  lat:u32be lon:u32be
+///   Canada record, 16 bytes: province[2] fsa[3] 0x00 ?[2]  lat:u32be lon:u32be
+///   16 zero bytes, then "END_ZIP_TABLE\0"
+///
+/// Coordinates are unsigned 1/600000-degree units (1/10000 of a minute) offset so they never go
+/// negative: latitude = v / 600000 − 90, longitude = v / 600000 − 360. The two Canadian bytes after
+/// the FSA are ASCII digits whose meaning is unknown; they are ignored.
+```
+
+**How it works.** `Parse` checks the header, then reads 16-byte records until the all-zero record. A record is a US ZIP when byte 7 is zero and bytes 2–6 are digits, otherwise a Canadian FSA; anything else is refused rather than guessed. Coordinates are unsigned big-endian integers in 1/600,000 of a degree, offset by +90 and +360 so they are never negative:
+
+```
+public static ZipTable Parse(ReadOnlySpan<byte> data)
+{
+    var start = Encoding.ASCII.GetBytes(StartMarker + "\0");
+    if (data.Length < RecordSize || !data[..start.Length].SequenceEqual(start))
+        throw new InvalidDataException($"Not a scanner ZIP table: it does not start with {StartMarker}.");
+
+    var byCode = new Dictionary<string, ZipEntry>(StringComparer.Ordinal);
+    for (var o = RecordSize; o + RecordSize <= data.Length; o += RecordSize)
+    {
+        var r = data.Slice(o, RecordSize);
+        if (r[0] == 0) break; // the all-zero record before END_ZIP_TABLE
+        if (!IsUpper(r[0]) || !IsUpper(r[1])) throw new InvalidDataException($"Unexpected ZIP table record at byte {o}.");
+        var state = Encoding.ASCII.GetString(r[..2]);
+        string code;
+        if (r[7] == 0 && AllDigits(r.Slice(2, 5))) code = Encoding.ASCII.GetString(r.Slice(2, 5)); // US
+        else if (r[5] == 0) code = Encoding.ASCII.GetString(r.Slice(2, 3));                           // Canada FSA
+        else throw new InvalidDataException($"Unexpected ZIP table record at byte {o}.");
+        var lat = BinaryPrimitives.ReadUInt32BigEndian(r.Slice(8, 4)) / UnitsPerDegree - LatitudeOffset;
+        var lon = BinaryPrimitives.ReadUInt32BigEndian(r.Slice(12, 4)) / UnitsPerDegree - LongitudeOffset;
+        byCode.TryAdd(code, new ZipEntry(state, code, new GeoPoint(Math.Round(lat, 6), Math.Round(lon, 6))));
+    }
+    return new ZipTable(byCode);
+
+    static bool IsUpper(byte b) => b is >= (byte)'A' and <= (byte)'Z';
+    static bool AllDigits(ReadOnlySpan<byte> s)
+    {
+        foreach (var b in s) if (b is < (byte)'0' or > (byte)'9') return false;
+        return true;
+    }
+}
+```
+
+`Find` accepts what people type — a ZIP+4, stray spaces, or a full Canadian postal code — and `SdCard.LoadZipTable` finds the newest table in the card's `firmware` folder. The trip planner wraps the entries in a cell index, `ZipStateIndex` (Chapter 16):
+
+```
+/// <summary>
+/// Looks up a US ZIP (first five digits; "60098-1234" works) or a Canadian postal code (first three
+/// characters, e.g. "K1A 0B1" → "K1A"). Null when the code isn't in the table.
+/// </summary>
+public ZipEntry? Find(string? code)
+{
+    if (string.IsNullOrWhiteSpace(code)) return null;
+    var c = code.Trim().ToUpperInvariant();
+    if (c.Length >= 5 && c.Take(5).All(char.IsAsciiDigit)) return _byCode.GetValueOrDefault(c[..5]);
+    c = c.Replace(" ", "");
+    return c.Length >= 3 ? _byCode.GetValueOrDefault(c[..3]) : null;
+}
+…
+/// <summary>The scanner's own ZIP-code table from this card, or null when the card has none.</summary>
+public Geo.ZipTable? LoadZipTable() =>
+    Geo.ZipTable.FindFile(FirmwareFolder) is { } path ? Geo.ZipTable.Load(path) : null;
+```
+
+The proof is a gated test that runs only when `SDSSTUDIO_REAL_CARD` points at a copy of a real card; the synthetic tests build tiny tables with `ZipTableFixture` so no Uniden data enters the repository:
+
+```
+/// <summary>Phase 4: the owner's real card (see RealCardTests for how to point at a copy).</summary>
+[Fact]
+public void Real_card_zip_table_matches_known_zip_centers()
+{
+    if (Environment.GetEnvironmentVariable("SDSSTUDIO_REAL_CARD") is not { Length: > 0 } path) return;
+    var table = SdCard.Open(path).LoadZipTable();
+    if (table is null) return;
+    // Independent reference points (public ZIP centroids), each must land within ~2 miles.
+    (string Zip, string State, double Lat, double Lon)[] known =
+    {
+        ("60098", "IL", 42.32, -88.45), // Woodstock IL
+        ("90210", "CA", 34.09, -118.41),
+        ("10001", "NY", 40.75, -74.00),
+        ("98101", "WA", 47.61, -122.33),
+    };
+    foreach (var k in known)
+    {
+        var e = table.Find(k.Zip)!;
+        Assert.Equal(k.State, e.StateCode);
+        Assert.True(Geodesy.DistanceMiles(e.Location, new GeoPoint(k.Lat, k.Lon)) < 2, $"{k.Zip} decoded to {e.Location}");
+    }
+}
+```
+
+
+## Multi-State Systems and the Statewide Marker
+
+**What it does.** The HomePatrol database keeps one `s_xxxxxx.hpd` file per state, numbered by `StateId` (Chapter 5). A real SDS200 card showed what the specification never mentions: `hpdb.cfg` lists a `StateId=0` entry named `_MultipleStates`, and `s_000000.hpd` holds every system that covers more than one state — STARCOM21, which lists Illinois and Missouri in `[AreaState]`, lives there, not in Illinois' file. Before this was found, the Database tab simply could not find STARCOM21.
+
+**Why it was built this way.** Rather than special-case one system, every per-state query also reads the multi-state file and keeps the systems whose `[AreaState]` names the state being searched, and the internal entry is hidden from the state pickers:
+
+```
+/// <summary>
+/// StateId 0 is "_MultipleStates": s_000000.hpd holds every system that covers more than one
+/// state (STARCOM21, for example, lists Illinois and Missouri in [AreaState]). Seen on a real
+/// card 2026-10-18; the spec does not describe it. Each search for a state also searches this file,
+/// keeping only systems whose [AreaState] names that state.
+/// </summary>
+public const int MultipleStatesId = 0;
+…
+/// <summary>
+/// Every system in the state's file. The file is the state ("Scan channel (each state)"), so no
+/// filtering by ParentId/[AreaState] is applied; a system that lists more than one state in
+/// [AreaState] is found under whichever state's file Uniden put it in.
+/// </summary>
+public IReadOnlyList<HpdbSystem> SystemsInState(int stateId, CancellationToken cancellationToken = default)
+{
+    var own = LoadState(stateId, cancellationToken)?.Systems ?? (IReadOnlyList<HpdbSystem>)Array.Empty<HpdbSystem>();
+    if (stateId == MultipleStatesId || LoadState(MultipleStatesId, cancellationToken) is not { } multi) return own;
+    return own.Concat(multi.Systems.Where(s => s.StateIds.Contains(stateId))).ToList();
+}
+…
+/// <summary>States a user can pick: every StateInfo except the internal "_MultipleStates" entry.</summary>
+public IEnumerable<HpdbState> SelectableStates => States.Where(s => s.Id != MultipleStatesId && !s.Name.StartsWith('_'));
+```
+
+**How it works.** (The summary comment above `SystemsInState` predates the multi-state change and still says a system is found only under its own state's file; the code under it is current.) `FindNear` and `SearchByName` do the same for location and name searches, filtering the multi-state file's matches by the states asked for. The same card showed how Uniden marks a statewide system — `[AreaCounty] CountyId=0`, on STARCOM21 and 98 other systems — which `HpdbSystem.IsStatewide` now uses (Chapter 5). `HpdbChanges` describes a match in this file as "multiple states", and the trip planner always adds it to the states it searches (Chapter 16):
+
+```
+if (!ids.Contains(MultipleStatesId) && ids.Count > 0 && LoadState(MultipleStatesId, cancellationToken) is { } multi)
+{
+    var file = multi;
+    results.AddRange(file.FindNear(center, radiusMiles).Where(m => m.System.StateIds.Any(ids.Contains)));
+```
+
+
+## Testing
+
+`RepeaterBookTests` (28) cover reply parsing, the state FIPS table, every tone and mode rule, filters, imports and their attribution, the header and User-Agent (and that the token never appears in a URL, a message or `ToString`), county and city encoding, both back-off paths with a fake clock, error-code mapping, refusing empty and shared tokens, and that the token is saved only in `secrets.json`. `ImportRepeaterBookViewModelTests` drive the window and the CLI tests run the command against a fake HTTP handler. `ZipTableTests` (6) and `HpdbMultiStateTests` (5) cover the two file discoveries, with gated real-card runs in `RealCardTests`. The back-off test shows the style — a fake clock, and a check that nothing was sent while waiting:
+
+```
+public async Task Back_off_after_429_honors_retry_after_and_sends_nothing_until_it_ends()
+{
+    var clock = new ManualClock();
+    var backoff = new RbBackoff(clock);
+    var first = true;
+    var h = new FakeRbHandler(_ =>
+    {
+        if (!first) return FakeRbHandler.Json(File.ReadAllText(Fixture("empty.json")));
+        first = false;
+        var resp = FakeRbHandler.Json("""{"status":"error","error_code":"rate_limited","message":"Too many requests"}""", HttpStatusCode.TooManyRequests);
+        resp.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(120));
+        return resp;
+    });
+    var client = Client(h, backoff);
+
+    var r1 = await client.SearchAsync(McHenry);
+    Assert.Equal(RbErrorKind.RateLimited, r1.Error);
+    Assert.Equal(TimeSpan.FromSeconds(120), r1.RetryAfter);
+    Assert.Contains("will not ask again for 2 minutes", r1.Message);
+
+    clock.Now += TimeSpan.FromSeconds(60);
+    var r2 = await client.SearchAsync(McHenry);
+    Assert.Equal(RbErrorKind.RateLimited, r2.Error);
+    Assert.Single(h.Requests); // backed off: nothing was sent
+
+    clock.Now += TimeSpan.FromSeconds(61);
+    Assert.True((await client.SearchAsync(McHenry)).Success);
+    Assert.Equal(2, h.Requests.Count);
+}
+```
+
+
+## Why It Matters / Design Takeaways
+
+- A credential gets its own type that cannot print itself, travels only in a header, and is saved only on request, in the secrets file.
+- When a service says "back off" without saying how long, pick a conservative wait, never retry automatically, and tell the user.
+- Required attribution is a constant used by every surface, not a sentence typed in three places.
+- An undocumented file is decoded from a real sample, written down where the code is, and proven against independent data by a test.
+- A file the specification never mentions is handled generally (every state query reads it), not by special-casing the one system that exposed it.
+
+> **Maintainer's rule** — Never let a token reach a URL, a log line, an exception message or `ToString`; never ship or commit Uniden's ZIP table or database files — tests build synthetic ones, and real-card checks stay behind `SDSSTUDIO_REAL_CARD`; and when RepeaterBook approves SDS Studio and the first live call is made, update every "unverified" item above and in `CLAUDE.md` in the same commit.
+
+
+# 18. Building, Testing, and Releasing
 
 *The test project and its fakes, test timing rules, CI, the release pipeline, packaging, and dormant signing.*
 
@@ -4169,7 +5335,7 @@ This chapter covers how SDS Studio is kept honest and how it reaches users: the 
 
 ## The Test Project
 
-**What it does.** `SdsStudio.Tests` is one xUnit project organized by layer: `Core/` (file round trips, favorites, validation, CSV and diff, settings, the HPDB, geography, importers), `Protocol/` (framing, client, GSI, waterfall and analyze), `Audio/` (RTSP, RTP, G.711, player, recorder, transcription), `Services/` (activity store, alerts, RadioReference, rig link, tile store, unit IDs, update check, live session and settings), `Station/` (station host and web server) and `Desktop/` (the map view-model only — no UI is instantiated). There are close to 400 `[Fact]` and `[Theory]` methods.
+**What it does.** `SdsStudio.Tests` is one xUnit project organized by layer: `Core/` (file round trips, favorites, validation, CSV and diff, settings, the HPDB, geography, importers), `Protocol/` (framing, client, GSI, waterfall and analyze), `Audio/` (RTSP, RTP, G.711, player, recorder, transcription), `Services/` (activity store, alerts, RadioReference, rig link, tile store, unit IDs, update check, live session and settings), `Station/` (station host and web server) and `Desktop/` (the tabs' and windows' view-models, driven against fixture cards). There are 874 `[Fact]` and `[Theory]` methods in 64 files. Tests that need Jim's real card (`RealCardTests`, `RealCardSyncTests`, `RealCardTripTests`, `RealCardDbChangesTests`, `CardFoldersRealCardTests`) return early unless `SDSSTUDIO_REAL_CARD` points at a copy, so no Uniden data is ever committed.
 
 **Why it was built this way.** `CLAUDE.md` asks for every layer-1 and layer-2 class to have tests, with fakes for transports and audio. Fixture files in `Fixtures/` — a sample favorites list, `f_list.cfg`, `profile.cfg`, `discvery.cfg`, a tiny hand-made HPDB and trimmed RadioReference captures — are copied next to the test assembly so tests open them by path. The RadioReference captures come from the dsd-neo project (GPL-3.0-or-later, compatible with SDS Studio's GPL v3) and are credited in the test files.
 
@@ -4200,6 +5366,8 @@ Each fake replaces exactly one real boundary, so the code above it runs unchange
 | `FakePublisher` | An MQTT broker (`IMqttPublisher`) | Topics, retained state, discovery, reconnect. |
 | `FakeRigctld`, `FakeRig` | Hamlib's rigctld server; any `IRigControl` | The rigctld text protocol and the follow-mode rate limit. |
 | `FakeSink`, `ThrowingSink` | Any `IHitSink` | That hits reach sinks, and that a throwing sink does not stop the others. |
+| `FakeRbHandler`, `ManualClock` | RepeaterBook's Export API; the clock (`TimeProvider`) | Token header and User-Agent, error codes, and the 429 back-off without real waiting. |
+| `HpdbFixture`, `TripFixture`, `ZipTableFixture` | A card's HomePatrol database and ZIP table, with invented states, systems and codes | Database search, multi-state systems, the trip planner and ZIP decoding — with no Uniden data in the repository. |
 
 `FakeTransport` shows the idea in a few lines. Replies are produced by a script and delivered in seven-character pieces, "like a serial port or several UDP datagrams would", so every protocol test also exercises reassembly:
 
@@ -4377,7 +5545,7 @@ Following the house installer standard, each platform has a one-command setup sc
 > **Maintainer's rule** — Every new boundary gets a fake and a test; every test that waits on a background task polls with a clear message and a 5–10 second deadline; and no signing key, token or password ever goes into the repository.
 
 
-# 16. Reference
+# 19. Reference
 
 *Glossary, file keywords, remote commands, ports and paths, and the complete "Unverified on hardware" list.*
 
@@ -4395,19 +5563,25 @@ Terms are defined in full on first use in each chapter; this is the collected li
 
 | Term | Meaning |
 | --- | --- |
+| Access tone / output tone | On a ham repeater, the tone a radio sends to open it (PL, uplink) and the tone the repeater sends (TSQ, downlink). Only the output tone helps a receiver (17). |
 | AFS | Agency-Fleet-Subfleet, the EDACS talkgroup notation such as `05-123`. |
 | `app_data.cfg` | The scanner's resume-state file; Uniden's specification requires a PC application to delete it after writing program data. |
+| Attribution | RepeaterBook's required credit, `RepeaterBookAttribution.Text` (17). |
 | Backup-of-record | The copy SDS Studio treats as irreplaceable: the card's lists (backed up before every save) and the SQLite hit log (written before any integration). |
 | `BCDx36HP` | The data folder on the card, named after the BCD436HP/BCD536HP models that share the file format. |
 | Close Call | A scanner feature that detects strong nearby transmitters. |
 | Color code / RAN / NAC | Access codes that pick one user group on a shared DMR, NXDN or P25 channel. |
 | Concealment frame | Silence of the right length inserted for lost audio packets so recordings stay in real time. |
+| Corridor / sample / leg | The trip planner's band either side of the route, its points every 0.5–2 miles, and a stretch inside one state (16). |
 | CSV / RFC 4180 | Comma-separated values, and the document defining their quoting rules. |
 | CTCSS / DCS | Sub-audible tone and digital code squelch systems for analog FM. |
 | Department | Uniden's word for a group of channels or talkgroups inside a system (`C-Group`/`T-Group`). |
 | `EditHistory` | Undo/redo for one favorites list by whole-list text snapshots, up to 100 steps (14). |
+| ESN | Electronic Serial Number, from `scanner.inf`; tags card imports (15). |
+| FAT time stamp | 32-bit packed date and time used for `audio/user_rec` folder names, written in hexadecimal (15). |
 | Favorites list | A user-made collection of systems on the card (`favorites_lists/f_xxxxxx.hpd`). |
 | FIPS / SAME | County codes and the weather-alert encoding that uses them. |
+| FSA | Forward Sortation Area: a Canadian postal code's first three characters, as stored in the ZIP table (17). |
 | FuncTagId | The numeric service type stored in channel records (e.g. 3 = Fire Dispatch). |
 | G.711 μ-law | The 8 kHz, 8-bit telephone audio code the SDS200 streams. |
 | GSI / PSI | Get / Push Scanner Information: the XML status document. |
@@ -4415,23 +5589,30 @@ Terms are defined in full on first use in each chapter; this is the collected li
 | Hit | One transmission, from audio open to audio close. |
 | HPDB | HomePatrol Database: Uniden's built-in database on the card. |
 | `HpdRecord` / sentence | One tab-separated line of a Uniden file. |
+| ICS 214 | The Incident Command System's Activity Log form (16). |
 | Kerchunk | A very short key-up; hits shorter than half a second are dropped. |
 | Lossless round trip | Load then save produces identical bytes. |
 | MQTT | A publish/subscribe messaging protocol used by home automation. |
+| Multi-state file | `s_000000.hpd` (`StateId=0`, `_MultipleStates`): every system covering more than one state (17). |
 | ntfy | A push-notification service driven by HTTP POST. |
 | Number tag | A number for jumping straight to a system (Off/0–99) or a channel/talkgroup (Off/0–999) (14). |
 | Pre-roll / post-roll | Audio kept from just before and just after a hit in its recording. |
 | Profile | The scanner's settings file, `profile.cfg`. |
 | Quick-key space | One set of 0–99 quick keys that must not clash: favorites lists, systems in a list, or departments and sites in a system (14). |
 | RTSP / RTP / SDP | The audio session control protocol, its media packets, and the stream description. |
+| Safety backup | The fresh backup a restore or sync takes first, so it can be undone (15). |
 | Sink | A destination for hits (`IHitSink`) or alerts (`IAlertSink`). |
 | Snapshot | An immutable copy of one station scanner's state (`ScannerSnapshot`). |
+| Statewide marker | `[AreaCounty] CountyId=0` (`HpdbSystem.StatewideCountyId`) (5, 17). |
 | Talkgroup / TGID | A virtual channel on a trunked system and its id. |
+| Token (RepeaterBook) | A user's own `rbuapp_` key for one approved app; `RepeaterBookToken` (17). |
+| Travel list | A favorites list written by the trip planner with LocationControl On (16). |
 | Trunked system | A radio system that assigns frequencies on demand via a control channel; it needs sites. |
 | Typed view | A class whose properties read and write single columns of an `HpdRecord`. |
 | Unit ID / `U_Id` | The id of the individual radio that transmitted. |
 | WAL | SQLite's write-ahead logging mode, allowing concurrent readers and a writer. |
 | Web Mercator | The square map projection used by OpenStreetMap tiles. |
+| ZIP table | `firmware/ZipTable_Vx_xx_xx.dat`, 16-byte records of state, code and center (17). |
 
 
 ## File and Record Keywords
@@ -4466,6 +5647,8 @@ Every keyword is a named constant (usually `Keyword` on the class that handles i
 | `TrunkDiscovery` / `DiscoveryTrunk` | `discvery.cfg` | `TrunkDiscoverySession` (6) |
 | `Scanner` | `scanner.inf` | `SdCard.ReadScannerInfo` (2) |
 | (whole file) | `app_data.cfg` | Deleted by `SdCard` after every write (2, 6) |
+| `RunInfo_C`, `RunInfo_T`, `Summary_C_Log`, `Summary_T_Log`, `Detail_C_Log`, `Detail_T_Log` | discovery `summary.log`, `detail.log` | `DiscoveryReader` constants (15) |
+| `START_ZIP_TABLE`, `END_ZIP_TABLE` | `firmware/ZipTable_*.dat` | `ZipTable.StartMarker`, `EndMarker` (17) |
 
 
 ## Remote Commands
@@ -4518,7 +5701,14 @@ From the "Command List" sheet of the Remote Command Specification v1.02; constan
 | Alert rules | `<app-data>/SdsStudio/alert-rules.json` | `AlertRuleStore` |
 | Map tile cache | `<app-data>/SdsStudio/tiles/<host-hash>/` | `TileStore` |
 | Recordings | `<local-app-data>/SdsStudio/Recordings/`; 2 GB, 30 days, 10 min per file | `AudioSettings`, `HitRecorderOptions` |
-| Card backups | `SdsStudio_backups/` beside `BCDx36HP` | `SdCard.BackupRoot` |
+| Card backups | `SdsStudio_backups/` beside `BCDx36HP`: `favorites_lists_yyyyMMdd_HHmmss[_n]/`, `profile_…[_n].cfg`, `discvery_…[_n].cfg` | `SdCard.BackupRoot`, `CardBackups` |
+| Card-import recordings | `<recordings folder>/card-import/<ESN>/<path on card>` | `CardActivityImporter.ImportFolderName` |
+| Database age warning | 30 days (0 = never) | `CardCheckSettings.DefaultDatabaseWarningDays` |
+| Trip corridor | 10 miles each side; samples 0.5–2 miles; state margin 15 miles | `TripPlanOptions` |
+| RepeaterBook API | `https://www.repeaterbook.com/api/export.php`; token header `X-RB-App-Token`; token page `/user/api_apps.php` | `RepeaterBookClient` |
+| RepeaterBook back-off | Retry-After honored; else 60 s doubling to 15 min; never retried automatically | `RbBackoff` |
+| RepeaterBook token (CLI) | `--token-from-settings`, `SDSSTUDIO_REPEATERBOOK_TOKEN`, or a hidden prompt | `Cli.TokenEnvironmentVariable` |
+| ICS 214 PDF | LibreOffice, `HTML (StarWriter)` import, `pdf:writer_pdf_Export`, 2-minute timeout | `LibreOfficePdf` |
 | Linux install | `/opt/sdsstudio`; config `/etc/sdsstudio/server.json`; data `/var/lib/sdsstudio` | `scripts/make-linux-packages.sh`, `build/linux/` |
 
 `<app-data>` is `Environment.SpecialFolder.ApplicationData`: `%APPDATA%` on Windows, `~/.config` on Linux, `~/Library/Application Support` on macOS.
@@ -4565,12 +5755,11 @@ This is the list from `CLAUDE.md`, grouped by area, with what confirming or corr
 
 | Item | If it turns out different |
 | --- | --- |
-| `s_xxxxxx.hpd` numbered by zero-padded StateId | Change `HpdbCatalog.StateFileName`. |
-| `CountyInfo` vs. `County`; `StateId=7` vs. `7` in AreaState/AreaCounty | Drop the alternative once known (both are read today). |
+| `County` as an alternative to `CountyInfo` (the real card uses `CountyInfo` and the `StateId=17` form) | Drop the alternative read. |
 | `LM`/`LM_Frequency` layout | Add typed views for Locate-Me data. |
 | `.avd` vs. `*.avoid` naming; department-vs-site avoid rows | Change `AvoidFileName` and `HpdbAvoidList.LevelFor`. |
-| Location rules (range 0 = point, 0/blank = no location, Rectangles fallback, no antimeridian boxes); "statewide" inference; multi-state systems searched only in their own state file | Change `HpdbLocationMatcher` and `HpdbSystem.IsStatewide`. |
-| Real state-file column order; ZIP lookup not implemented (ZipTable format unknown) | Adjust node columns; implement ZIP search once the format is known. |
+| Location rules (range 0 = point, 0/blank = no location, Rectangles fallback, no antimeridian boxes); a state-listed system with **no** `[AreaCounty]` treated as statewide (`CountyId=0` is the real marker) | Change `HpdbLocationMatcher` and `HpdbSystem.IsStatewide`. |
+| The two ASCII digits after a Canadian FSA in `ZipTable_*.dat` (ignored) | Read them in `ZipTable.Parse` if they turn out to matter. |
 
 
 ### Editing tools
@@ -4592,6 +5781,39 @@ This is the list from `CLAUDE.md`, grouped by area, with what confirming or corr
 | RR NAC tone text (`293 NAC`); LTR TGID layout; NXDN RAN meaning | Change `ToneToAudioOption`, `Tgid` and the conventional-networked mapping. |
 | Whether the SDS follows Hytera XPT, Capacity Max, NXDN Type D, LTR MultiNet/Passport | Change `RrSystemTypes.Map` (to Unsupported, or remove the warning). |
 | Writing `Sprinter`/`Narrow` band types; reverse DCS polarity (no file column) | Change the site band-type writes; keep the polarity warning. |
+
+
+### Two radios, backups and the card's own folders
+
+| Item | If it turns out different |
+| --- | --- |
+| Sync not yet run on Jim's SDS100 card or in either radio; that each radio accepts list files written by the other model unchanged | Add a per-model conversion step in `CardSync.Apply` (today files are copied byte for byte). |
+| How a radio handles a favorites-list quick key used twice in `f_list.cfg` (sync only warns) | Make the warning an error, or renumber on sync. |
+| Where `LimitSearch`/`ToneOut`/`CloseCall` lines belong when the target `profile.cfg` had none (appended before trailing blank lines) | Change `CardSync.ReplaceSection`. |
+| The `f_list.cfg` split: `UserName`/`Quick key`/`NumberTag` sync; LocationControl, Monitor, Startup keys, `S-Qkey_00..99` stay per radio (a design choice) | Change `CardSync.Plan` and its class comment. |
+| A restored card not yet checked in a radio; a whole favorites restore deletes lists made since | Change `CardBackups.Restore`. |
+| Discovery: TAB-separated lines; the `RunInfo`/`Summary`/`Detail` column orders; channel folder names and tone strings; the trunk folder `_A` suffix; WAV name order; `Color Code=1` vs `ColorCode=1`; the `,L/O` suffix | Change `DiscoveryReader`, `DiscoveryTone` and `CardTimeNames`. |
+| Activity-log line format (not in the spec; read as the remote `AST,ACTIVITY_LOG` layout) | Change `ActivityLogReader.ParseLine`. |
+| `user_rec` hex folder names (spec example lost a digit; C sample parses base 10); card WAV encoding; what fills `alert/` and `inner_rec/` | Change `CardTimeNames.DecodeHexTimestamp`, `CardRecordings` and the importer's WAV check. |
+
+
+### Reports and the trip planner
+
+| Item | If it turns out different |
+| --- | --- |
+| ICS 214: rows per page counted on FEMA's v3.1 PDF; ~95 characters per printed row (estimate); PDF measured only with LibreOffice 24.2 on Linux; HTML checked in WebKit only | Change `Ics214` constants or `LibreOfficePdf` filters. |
+| Database changes: matching by names, frequencies and TGIDs; a renamed department/site keeps half its frequencies; "nearby" = inside a site's range circle; applied additions not yet loaded on a radio | Change `HpdbChanges` matching passes and `DbChangeOptions`. |
+| Trip planner: no travel list yet scanned on the road; LocationControl On with Quick key Off needing no further setup; location control with unlocated departments; the nearest-ZIP-center state rule and 15-mile margin; real Garmin/phone GPX files | Change `TripHit.ToSelection`, `TravelList.Create`, `TripPlanOptions.StateMarginMiles` or `GpxReader`. |
+
+
+### RepeaterBook
+
+| Item | If it turns out different |
+| --- | --- |
+| No live call made: SDS Studio is not yet an approved app, so no token exists | Run the tests' recorded scenarios against the live API once approved. |
+| JSON key names (from QDMR, CHIRP and the `repeaterbook` Python package); no NXDN RAN key | Change `RbFields` and `RepeaterBookJson`. |
+| `county` value form, city search, tone text forms, "On-air" spelling, error-body shape, whether 429 carries Retry-After, the 60 s → 15 min back-off | Change `RepeaterBookClient.BuildUri`, `RepeaterBookMapper.ParseTone`, `RbBackoff`. |
+| ZIP search is a state query filtered by distance; RepeaterBook's terms list nearby-discovery tools as generally not authorized — confirm when applying | Remove or change the ZIP search mode in the window and CLI. |
 
 
 ### Map, audio, alerts, station, rig and installers

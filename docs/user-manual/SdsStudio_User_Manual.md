@@ -2,7 +2,7 @@
 
 *Every screen, button, and option in SDS Studio, explained in plain language.*
 
-*Generated October 18, 2026 · Markdown is the living source of truth.*
+*Generated October 19, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -40,14 +40,14 @@ The main window has eight tabs across the top. Each tab is one job. This table i
 
 | Tab | What it is for | Chapter |
 | --- | --- | --- |
-| **Program** | Open the scanner's SD card and edit favorites lists, systems, departments, sites, channels and talkgroups. Check them (**Validate**), save them (**Save to card**), and bring channels in or out as spreadsheets or from CHIRP, an ICS 205 plan, or RadioReference. | 3, 4, 6 |
-| **Database** | Browse the big radio database Uniden puts on the card (the HomePatrol database) by county, by distance from a spot, or by name, and copy what you want into a favorites list. | 5 |
-| **Map** | See your sites and departments on a street map with their coverage circles, and set their location and range by clicking and dragging. | 7 |
-| **Scanner Settings** | Change the scanner's own settings stored on the card: volume, squelch, custom searches, Close Call, fire tone-out, weather alerts, display, battery, service types and more. | 8 |
-| **Live** | Connect to the scanner and watch what it hears. Hold, avoid, skip, press its keys, listen to an SDS200 through your computer, record, see a waterfall, analyze a trunked site, and tune a ham radio to what you hear. | 9, 10, 11 |
-| **Activity** | The history of every transmission heard while connected, with charts of the busiest channels and times, and names for the radios (unit IDs) you hear. | 12 |
-| **Alerts** | Rules that send a notification to your phone (using the free ntfy app) or to Home Assistant when something you care about is heard. | 13 |
-| **Preferences** | Where SDS Studio keeps its history and recordings, speech-to-text, map downloads, update checks, and your RadioReference user name. | 14 |
+| **Program** | Open the scanner's SD card and edit favorites lists, systems, departments, sites, channels and talkgroups. Check them (**Validate**), save them (**Save to card**), and bring channels in or out as spreadsheets or from CHIRP, an ICS 205 plan, RadioReference or RepeaterBook. Copy your lists to your other radio's card, restore a backup, add what the scanner's Discovery mode found, and see what has changed in Uniden's database since a list was made. | 3, 4, 5, 7, 15, 16 |
+| **Database** | Browse the big radio database Uniden puts on the card (the HomePatrol database) by county, by distance from a spot or a ZIP code, or by name, and copy what you want into a favorites list. It also shows how old the database is. | 6 |
+| **Map** | See your sites and departments on a street map with their coverage circles, and set their location and range by clicking and dragging. The **Trip** planner finds every system along a drive and makes a travel list. | 8, 9 |
+| **Scanner Settings** | Change the scanner's own settings stored on the card: volume, squelch, custom searches, Close Call, fire tone-out, weather alerts, display, battery, service types and more. | 10 |
+| **Live** | Connect to the scanner and watch what it hears. Hold, avoid, skip, press its keys, listen to an SDS200 through your computer, record, see a waterfall, analyze a trunked site, and tune a ham radio to what you hear. | 11, 12, 13 |
+| **Activity** | The history of every transmission heard while connected — plus the radio's own logs and recordings imported from its card — with charts of the busiest channels and times, names for the radios (unit IDs) you hear, and an ICS 214 Activity Log export. | 14, 15, 16 |
+| **Alerts** | Rules that send a notification to your phone (using the free ntfy app) or to Home Assistant when something you care about is heard. | 17 |
+| **Preferences** | Where SDS Studio keeps its history and recordings, speech-to-text, map downloads, update checks, how old a database may get before you are warned, and your RadioReference user name. | 18 |
 
 
 ## The Three Programs in the Package
@@ -57,8 +57,8 @@ When you install SDS Studio you get three programs. Most people only ever use th
 | Program | What it is | Who it is for |
 | --- | --- | --- |
 | **SDS Studio** (the desktop app) | The windowed program with the eight tabs described above. | Everyone. |
-| **sds** (the command-line tool) | The same card and live-control features, typed as commands in a terminal window. Handy for scripts and quick checks. | People comfortable typing commands. See Chapter 15. |
-| **sdsstudio-server** (the station server) | A program with no window that runs on a Raspberry Pi (or any computer), connects to one or more scanners, logs every hit, and serves a **web remote** page you open on your phone or tablet. | People who want to control a scanner from the couch or another room. See Chapter 16. |
+| **sds** (the command-line tool) | The same card and live-control features, typed as commands in a terminal window. Handy for scripts and quick checks. | People comfortable typing commands. See Chapter 19. |
+| **sdsstudio-server** (the station server) | A program with no window that runs on a Raspberry Pi (or any computer), connects to one or more scanners, logs every hit, and serves a **web remote** page you open on your phone or tablet. | People who want to control a scanner from the couch or another room. See Chapter 20. |
 
 ![The SDS Studio window, showing the Program tab with a favorites list open. (This picture also shows the yellow “new version available” bar that appears above the tabs when an update has been released.)](../internal/screenshots/update-banner.png)
 
@@ -69,7 +69,7 @@ When you install SDS Studio you get three programs. Most people only ever use th
 
 Your scanner's card may hold hours of careful programming. SDS Studio is built around one rule: **never damage the card**. In practice that means:
 
-- **A backup before every save.** The first time you save after opening a card, SDS Studio copies the whole `favorites_lists` folder into a new folder called `SdsStudio_backups` beside the scanner's own `BCDx36HP` folder. Changes to the scanner's settings files are backed up the same way. Chapter 3 explains where to find these copies and how to put one back.
+- **A backup before every save.** The first time you save after opening a card, SDS Studio copies the whole `favorites_lists` folder into a new folder called `SdsStudio_backups` beside the scanner's own `BCDx36HP` folder. Changes to the scanner's settings files are backed up the same way. Chapter 3 explains where to find these copies, and the **Backups…** window (Chapter 5) compares and puts one back.
 - **Nothing you did not change is touched.** When SDS Studio saves a list, every line and column it did not edit is written back exactly as it was, even parts it does not understand.
 - **Mistakes are caught before they reach the radio.** **Validate** checks every list against Uniden's rules. Errors (things the scanner would reject or mis-scan) stop a save; warnings never do.
 - **The scanner is told to rebuild its index.** After writing programming, SDS Studio deletes a file called `app_data.cfg`, exactly as Uniden's file specification requires. The scanner rebuilds it the next time it starts. This is normal and expected.
@@ -96,7 +96,7 @@ The biggest of these is the most basic one: the exact column layout of `.hpd` li
 | The scanner's USB cable | To open the card (Mass Storage mode) or for live control (Serial mode). |
 | A computer running Windows 10 or 11, macOS, Linux, or a Raspberry Pi | SDS Studio runs on all of these. See the Installation Guide. |
 | Optional: a home network | For SDS200 network control and audio, and for the station server's web remote. |
-| Optional: an internet connection | For map pictures, update checks, RadioReference imports, and ntfy phone alerts on the public server. |
+| Optional: an internet connection | For map pictures, update checks, RadioReference and RepeaterBook imports, and ntfy phone alerts on the public server. |
 
 
 ## How to Read This Manual
@@ -107,7 +107,7 @@ The biggest of these is the most basic one: the exact column layout of `.hpd` li
 - **Text in `this style`** is something you type, a file or folder name, or a command.
 - **About the pictures.** They were taken with sample lists and a simulated scanner, so the names and numbers are examples. Folder and file paths from the computer used to take them have been blanked out; on your screen those spots show your own folders.
 - **Examples use made-up values.** When you see an address such as `192.168.1.50` or a card drive such as `E:\`, use your own real value instead.
-- **Each feature chapter ends with Troubleshooting**, and Chapters 17 to 21 are reference chapters: Troubleshooting and FAQ, a Glossary of every term and abbreviation, Keyboard Shortcuts, a Menu and Navigation Reference, and Licenses and Credits.
+- **Each feature chapter ends with Troubleshooting**, and Chapters 21 to 25 are reference chapters: Troubleshooting and FAQ, a Glossary of every term and abbreviation, Keyboard Shortcuts, a Menu and Navigation Reference, and Licenses and Credits.
 - **Installing is a separate book.** How to install SDS Studio, connect the cable, and set up a Raspberry Pi station is in the **SDS Studio Installation Guide**.
 
 
@@ -116,8 +116,8 @@ The biggest of these is the most basic one: the exact column layout of `.hpd` li
 - **I have an SDS150, BCD436HP or BCD536HP.** — SDS Studio does not support these scanners. Use Uniden's Sentinel software instead.
 - **I am not sure which model I have.** — Look at the front of the radio: the SDS100 is the handheld; the SDS200 is the desktop or car unit with a network port on the back. On the **Scanner Settings** tab, SDS Studio also shows **Scanner model:** after you open the card.
 - **I am nervous about my programming.** — Copy your whole SD card to your computer first (Installation Guide, Chapter 6). Then try SDS Studio on that copy instead of the real card. Everything works the same, and nothing you do can affect the scanner.
-- **A feature in this manual is not in my copy of SDS Studio.** — You may have an older release. See Chapter 14, **Updates**, to check your version and update.
-- **A word in this manual is unfamiliar.** — Look it up in Chapter 18, **Glossary**.
+- **A feature in this manual is not in my copy of SDS Studio.** — You may have an older release. See Chapter 18, **Updates**, to check your version and update.
+- **A word in this manual is unfamiliar.** — Look it up in Chapter 22, **Glossary**.
 
 
 # 2. A Tour of the Window
@@ -161,14 +161,14 @@ The window can be resized and maximized like any other. It will not get smaller 
 | --- | --- | --- |
 | **Program** | Open the card and edit your favorites lists. | A card (or a copy) |
 | **Database** | Copy systems from Uniden's database on the card into a list. | A card with its database |
-| **Map** | Place sites and departments on a map. | A list open on Program |
+| **Map** | Place sites and departments on a map, or plan a trip (**Trip**). | A list open on Program (a card for **Trip**) |
 | **Scanner Settings** | Edit the scanner's own settings stored on the card. | A card |
 | **Live** | Connect to the scanner and control it. | A cable or network |
-| **Activity** | Look back at what was heard. | Hits from **Live** |
+| **Activity** | Look back at what was heard, import the radio's own logs, and export an ICS 214. | Hits from **Live** |
 | **Alerts** | Get notified when something is heard. | **Live** connected |
 | **Preferences** | SDS Studio's own options. | Nothing |
 
-Several tabs also have their own smaller row of tabs inside them. For example, **Activity** has **Hits**, **Reports** and **Unit names**, and **Live** has **Audio**, **Rig link**, **Waterfall** and **Site analysis**. They work the same way: click one to switch.
+Several tabs also have their own smaller row of tabs inside them. For example, **Activity** has **Hits**, **Reports** and **Unit names**, **Map** has **Sites and departments** and **Trip**, and **Live** has **Audio**, **Rig link**, **Waterfall** and **Site analysis**. They work the same way: click one to switch.
 
 
 ## Buttons, Toggle Buttons and Drop-Down Lists
@@ -199,15 +199,15 @@ Lists of problems (from **Validate** on the Program tab or the checks on the Sca
 
 ## How Tabs Share Your Work
 
-- **One card, one open list.** The card and favorites list you open on **Program** are the same ones the **Database**, **Map**, **Activity** (unit names) and the import windows work on.
-- **Edits made elsewhere still need saving on Program.** When the **Database** tab adds systems, the **Map** tab moves a site, or an import adds channels, the list becomes *unsaved*. Go back to **Program** and click **Save to card** to write it to the card. Such an edit also clears the Program tab's **Undo** history for that list (Chapter 4).
+- **One card, one open list.** The card and favorites list you open on **Program** are the same ones the **Database**, **Map**, **Activity** (unit names), the import windows, **Discovery…** and **Check against database…** work on.
+- **Edits made elsewhere still need saving on Program.** When the **Database** tab adds systems, the **Map** tab moves a site, an import or **Discovery…** adds channels, or **Check against database…** applies a change, the list becomes *unsaved*. Go back to **Program** and click **Save to card** to write it to the card. Such an edit also clears the Program tab's **Undo** history for that list (Chapter 4) — except **Discovery…** and **Check against database…**, whose changes **Undo** can take back.
 - **Scanner Settings saves itself.** Its own **Save to card** button writes the scanner's settings files; it does not save your favorites lists, and Program's button does not save settings.
 - **Live, Activity and Alerts share one connection.** Connecting on **Live** is what feeds **Activity** and **Alerts**.
 
 
 ## The Update Bar
 
-If update checks are on (the default — see Chapter 14), SDS Studio quietly asks the project's GitHub page whether a newer version exists each time it starts. If one does, a yellow bar appears above the tabs, for example **SDS Studio 1.2.0 is available (you have 1.0.0).**
+If update checks are on (the default — see Chapter 18), SDS Studio quietly asks the project's GitHub page whether a newer version exists each time it starts. If one does, a yellow bar appears above the tabs, for example **SDS Studio 1.2.0 is available (you have 1.0.0).**
 
 | Button | What it does |
 | --- | --- |
@@ -229,7 +229,7 @@ Use your own card location and your own SDS200 address. The Installation Guide, 
 
 ## Where SDS Studio Keeps Its Own Files
 
-Your preferences, the activity history and your alert rules live in your own user folder, never next to the program and never on the scanner's card. The **Preferences** tab shows the exact location under **Where SDS Studio keeps its settings**, with an **Open settings folder** button. Chapter 14 lists every file.
+Your preferences, the activity history and your alert rules live in your own user folder, never next to the program and never on the scanner's card. The **Preferences** tab shows the exact location under **Where SDS Studio keeps its settings**, with an **Open settings folder** button. Chapter 18 lists every file.
 
 
 ## Troubleshooting
@@ -286,7 +286,7 @@ SDS Studio remembers the card. Next time you start it with the same card connect
 | **Systems and departments** | The chosen list's systems as a tree. Under each system are its departments, and for trunked systems its sites. Each line shows a count, such as **Fire (2)**. A **⊘** at the end means it is set to Avoid. **Ctrl-click** or **Shift-click** selects several (Chapter 4). | **+ Conventional**, **+ Trunked**, a system-type list, **+ Department**, **+ Site**, **Delete**. |
 | **Channels / talkgroups** | On the **Channels** tab: the channels (or talkgroups) of the department you clicked — or of every department you selected — with frequency or TGID, name, service type, and **⊘** if avoided. The **Quick Keys** tab beside it is the quick-key planner (Chapter 4). | A **Frequency (MHz) or TGID** box, **+ Add**, **Delete**, and the channel editor. |
 
-Drag the thin gaps between the columns to make one wider. The toolbar along the top holds **Open SD card…**, **Validate**, **Save to card**, **Import CSV…**, **Export CSV…**, **Import ▾** and **Export ▾**. The row under it — **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Sort ▾**, **Number tags ▾**, **Avoid**, **Unavoid** — is the editing toolbar, explained in Chapter 4.
+Drag the thin gaps between the columns to make one wider. The toolbar along the top holds **Open SD card…**, **Validate**, **Save to card**, **Import CSV…**, **Export CSV…**, **Import ▾** and **Export ▾**, then four card tools: **Copy to another card…** and **Backups…** (Chapter 5), **Check against database…** (Chapter 16) and **Discovery…** (Chapter 15). The row under it — **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Sort ▾**, **Number tags ▾**, **Avoid**, **Unavoid** — is the editing toolbar, explained in Chapter 4.
 
 
 ## Favorites Lists
@@ -388,17 +388,19 @@ The numbers in the backup folder are the date and time (here October 18, 2026 at
 
 ### Putting a Backup Back
 
-1. Close SDS Studio and connect the card in Mass Storage mode.
+The easy way is **Backups…** on the Program toolbar (Chapter 5): it lists every backup, shows what restoring it would change, and puts back the whole backup or one list, after first backing up the card as it is now so you can undo it.
+
+1. By hand, if SDS Studio cannot open the card: close SDS Studio and connect the card in Mass Storage mode.
 2. Open the card's `BCDx36HP` folder and rename `favorites_lists` to `favorites_lists_broken`.
 3. Copy the backup folder you want from `SdsStudio_backups` into `BCDx36HP`, and rename the copy to `favorites_lists`.
-4. Eject the card and unplug. Your old lists are back.
+4. Delete `app_data.cfg` in `BCDx36HP` if it is there, eject the card and unplug. Your old lists are back.
 
 
 ## If You Have Unsaved Changes: Save, Don't Save or Cancel
 
-Opening a card — a different one, or the same one again — and closing SDS Studio both start fresh from what is on the card. So whenever a favorites list still has changes you have not saved, SDS Studio stops and asks first. A small window titled **Unsaved changes** opens with the heading **Save your changes?** and names every list involved, in the order they appear on the left, for example:
+Opening a card — a different one, or the same one again — closing SDS Studio, and restoring a backup with **Backups…** (Chapter 5) all replace what the Program tab has open with what is on the card. So whenever a favorites list still has changes you have not saved, SDS Studio stops and asks first. A small window titled **Unsaved changes** opens with the heading **Save your changes?** and names every list involved, in the order they appear on the left, for example:
 
-> **What the window says** — **You have unsaved changes in 2 favorites lists: My Local, Weekend Trip. Save them to the card before continuing?** If you changed only favorites-list quick keys (Chapter 4), it says **You have unsaved changes to the favorites-list quick keys (f_list.cfg).** instead.
+> **What the window says** — **You have unsaved changes in 2 favorites lists: My Local, Weekend Trip. Save them to the card before continuing?** If favorites-list quick keys (Chapter 4) changed as well, **, and in the favorites-list quick keys (f_list.cfg)** is added before the question; if only they changed, it says **You have unsaved changes to the favorites-list quick keys (f_list.cfg).** Under it: **Save writes them to the card the same way Save to card does (a backup is made first). Don't save throws them away. Cancel takes you back with nothing lost.**
 
 | Button | What happens |
 | --- | --- |
@@ -406,7 +408,7 @@ Opening a card — a different one, or the same one again — and closing SDS St
 | **Don't save** | Carries on without saving. The unsaved changes are thrown away and the card keeps what was last saved. This cannot be undone. |
 | **Cancel** (or **Esc**, or closing the small window) | Nothing else happens: no card is opened, or SDS Studio stays open, and every change is still there, unsaved. The status line says **Cancelled — your unsaved changes are still here.** |
 
-With **Open SD card…** the question comes after you pick the folder, so closing the folder window without picking anything never asks. When nothing is unsaved, the window does not appear at all.
+With **Open SD card…** the question comes after you pick the folder, so closing the folder window without picking anything never asks. When nothing is unsaved, the window does not appear at all. When restoring a backup, choosing **Cancel** — or a **Save** that is blocked — stops the restore, and the Backups window says **Restore cancelled — nothing was changed.** or **Restore not done — your changes couldn't be saved.** **Copy to another card…** does not ask: if the card you are copying **to** is the one open here with unsaved changes, it refuses until you save or undo them.
 
 
 ### When Save Is Blocked
@@ -418,7 +420,7 @@ With **Open SD card…** the question comes after you pick the folder, so closin
 3. Click **Save to card**, then open the other card or close SDS Studio again. This time nothing is unsaved, so nobody asks.
 4. If you really want to drop the changes instead, close again and choose **Don't save**.
 
-> **What the question covers.** — It covers the favorites lists and `f_list.cfg`, including changes made on the **Map** and **Database** tabs, by imports, and by naming units on **Activity** — those all edit the list that is open on the Program tab. Changes on the **Scanner Settings** tab are separate and are **not** covered: save them on that tab with its own **Save to card** before you close SDS Studio or open another card.
+> **What the question covers.** — It covers the favorites lists and `f_list.cfg`, including changes made on the **Map** and **Database** tabs, by imports, by **Discovery…** and **Check against database…**, and by naming units on **Activity** — those all edit the list that is open on the Program tab. Changes on the **Scanner Settings** tab are separate and are **not** covered: save them on that tab with its own **Save to card** before you close SDS Studio or open another card.
 
 
 ## Spreadsheets: Import CSV… and Export CSV…
@@ -446,11 +448,11 @@ After an import the status line says **Imported 12 row(s).** and lists up to thr
 
 - **No BCDx36HP data in … Pick the SD card root or its BCDx36HP folder.** — You picked the wrong folder. Click **Open SD card…** again and choose the top of the card or `BCDx36HP`.
 - **The card is not in the folder window.** — The scanner is in Serial mode, or the card is not inserted. Reconnect and choose **Mass Storage** on the scanner.
-- **… is listed in f_list.cfg but missing.** — The card's index names a list file that is not there. Do not save. Compare with your backup copy and restore if needed.
+- **… is listed in f_list.cfg but missing.** — The card's index names a list file that is not there. Do not save. Click **Backups…** (Chapter 5) to compare with a backup and restore it, or use your own copy.
 - **Save to card stays faded.** — Nothing has changed yet, or no card is open.
 - **Not saved — fix the errors listed below first.** — Fix each **Error** line and save again. Warnings can stay. A line starting with a list name in brackets, such as **[Weekend Trip]**, is in that list: click the list to fix it.
 - **My changes disappeared.** — **Don't save** was chosen in the **Unsaved changes** window when a card was opened or SDS Studio was closed. That cannot be undone: make the changes again and save. (Switching lists never loses changes. If you only just made a mistake inside a list, try **Undo**.)
-- **A window asks “Save your changes?” although I did not edit anything.** — Another tab changed the open list: the **Map** tab moved a site, the **Database** tab added systems, an import added channels, or **Activity** named a unit. Click **Save** to keep that change or **Don't save** to drop it.
+- **A window asks “Save your changes?” although I did not edit anything.** — Another tab changed the open list: the **Map** tab moved a site, the **Database** tab added systems, an import, **Discovery…** or **Check against database…** added channels, or **Activity** named a unit. Click **Save** to keep that change or **Don't save** to drop it.
 - **Not saved … so SDS Studio did not close (or did not open the other card).** — An error in a changed list, or a card that could not be written, blocked the save. Click **OK**, fix the **Error** lines on the Program tab, click **Save to card**, and try again — or choose **Don't save** if you want to drop the changes.
 - **I changed Scanner Settings and they were not saved when I closed.** — The unsaved-changes question covers favorites lists only. Save Scanner Settings on their own tab before closing.
 - **I typed a frequency and it went back to the old value.** — SDS Studio could not read it. Type digits and one dot, such as `460.0250`.
@@ -626,11 +628,144 @@ Blue cells are in use, red cells clash (**2 items!**), an orange border marks th
 - **Undo still works after an import added nothing.** — Normal: an import that adds nothing does not change the list, so it leaves the history alone.
 
 
-# 5. The Database Tab (HomePatrol Database)
+# 5. Copying Between Your Two Radios and Restoring Backups
 
-*Find systems in Uniden's radio database on your card — by county, by distance from a spot, or by name — and copy them into a favorites list.*
+*Keep your SDS100 and SDS200 cards in step with Copy to another card…, and look at, compare and put back SDS Studio's own backups with Backups….*
 
-> **In a nutshell** — Open your card on the **Program** tab and pick the list you want to add to. On **Database**, choose **State / county**, **Location** or **Name**, then look at the **Results**. Click **Whole system** for everything in a system, or **Pick** for just one department or site. Click **Add to favorites list**. Then go back to **Program** and click **Save to card** — nothing is written to the card until you do.
+> **In a nutshell** — **To make both radios match:** open the card with the lists you want on the **Program** tab, click **Copy to another card…**, click **Browse…** beside **Copy to** and pick the other radio's card, read the list of changes, and click **Apply**. The other card is backed up first, and its own settings (volume, squelch, backlight, battery, location, display) are never touched. **To undo something:** click **Backups…**, pick a backup, read what restoring would change, and click **Restore this backup** or **Restore just this list**. A fresh backup is made first, so a restore can itself be undone.
+
+
+## What These Two Tools Are For
+
+Many people own both radios: an SDS100 handheld for the car and an SDS200 at home. **Copy to another card…** keeps **one** set of favorites lists and writes it to the other radio's card, showing exactly what will change before anything is written. **Backups…** shows the copies SDS Studio makes in `SdsStudio_backups` every time it writes to a card (Chapter 3), compares any one with the card now, and puts it back — without renaming folders by hand. Both buttons are on the **Program** tab's top toolbar, after **Export ▾**, and are faded until a card is open.
+
+
+## Copy to Another Card…
+
+Both cards must be connected at once: use two card readers, or one radio on its USB cable in **Mass Storage** mode plus a reader for the other card. A copy of a card in a folder on your computer works too.
+
+1. On the **Program** tab, open the card whose lists you want on both radios. Click **Save to card** first if anything is unsaved — only what is saved on the card is copied.
+2. Click **Copy to another card…**. A window titled **Copy to another card** opens with **Copy from** already filled in.
+3. Click **Browse…** beside **Copy to**. In the folder window titled **Select the other radio's card to copy TO (or its BCDx36HP folder)**, click the other card once and confirm (**Select Folder** on Windows, **Open** on a Mac).
+4. Read the list under **What will change on the target card** (below).
+5. Click **Apply**. The status line says **Done. The target card now has the source's favorites lists.** and a green **Report** box lists what was written. Eject both cards before unplugging them.
+
+![Copy to another card, before Apply: from an SDS100 card to an SDS200 card. One list will be updated (its changes are opened), one is new, and one that is only on the SDS200 card is kept. Folder paths have been blanked out.](../internal/screenshots/copy-to-card-preview.png)
+
+*Figure: Copy to another card, before Apply: from an SDS100 card to an SDS200 card. One list will be updated (its changes are opened), one is new, and one that is only on the SDS200 card is kept. Folder paths have been blanked out.*
+
+| Control | What it does |
+| --- | --- |
+| **Copy from** + **Browse…** | The card with the lists you want on both radios; starts as the card open on Program. The gray line under it names the model and counts the lists, for example **SDS100 — 2 favorites lists**. |
+| **Copy to** + **Browse…** | The other radio's card — the one that changes. |
+| **Remove lists that aren't on the source: ON / OFF** | **OFF** (standard): lists only on the target are left alone. **ON**: they are deleted (after the backup). |
+| **Also copy custom searches: ON / OFF** | Also copies the custom search ranges from the source's scanner settings (`profile.cfg`). Standard: OFF. |
+| **Also copy fire tone-outs: ON / OFF** | Also copies the fire tone-out channels. Standard: OFF. |
+| **Also copy Close Call settings: ON / OFF** | Also copies the Close Call settings line (bands, pause, alert); the Close Call mode stays as each radio has it. Standard: OFF. |
+| **Apply** / **Check again** / **Close** | Write the changes (faded when there is nothing to copy or an error must be fixed) / read both cards again / close without writing. |
+
+
+### Reading the List of Changes
+
+The bold line sums it up, for example **1 to add, 1 to update, 0 to remove, 0 unchanged, 1 kept (only on the target).** Below it is one row per list, with the columns **Action**, **Favorites list**, **File on target** and **Changes**. Changing any toggle button rebuilds the list at once.
+
+| Action | What it means |
+| --- | --- |
+| **Add** (green) | On the source only. Copied as a new list with the target's next free file name, shown as, for example, `f_000003.hpd (new)`. |
+| **Update** (amber) | On both, but different. The target's copy is replaced. **Changes** counts the differences, such as **8 added, 0 removed, 0 changed**, and notes a renamed list or a changed list quick key. |
+| **Remove** (red) | On the target only, with **Remove lists that aren't on the source** ON. It will be deleted. |
+| **Unchanged** | Identical on both: **Already the same**. |
+| **Keep** | On the target only, removing OFF: **Not on the source; left as it is**. |
+
+Click **Show the changes** on an **Add** or **Update** row to see every difference: **+** lines are what the target gains, **-** lines what it loses. Lists are matched by **name**, not file name, because each card numbers its own files; an updated list keeps the target's file name. Lines above **Apply** start with **Info**, **Warning** or **Error**. An **Error** (a source list that fails **Validate**, or the same card picked twice) stops **Apply**; a **Warning**, such as a list quick key used twice on the target, does not.
+
+
+### Apply: What Is Copied and What Is Never Copied
+
+**Apply** reads both cards again, backs up the target's whole `favorites_lists` folder into its `SdsStudio_backups`, copies each added or updated list file **exactly as it is**, deletes removed lists, updates the target's list index (`f_list.cfg`), and deletes the target's `app_data.cfg`, as Uniden requires. If you chose to copy settings, the target's `profile.cfg` is backed up and only those sections change. The **Report** ends with **To undo it, open the target card on the Program tab and press Backups… there.**
+
+![After Apply: every row reads Unchanged (or Keep), and the Report names the backup folder and the files written. Folder paths have been blanked out.](../internal/screenshots/copy-to-card-report.png)
+
+*Figure: After Apply: every row reads Unchanged (or Keep), and the Report names the backup folder and the files written. Folder paths have been blanked out.*
+
+| Copied from the source | Kept as each radio has it |
+| --- | --- |
+| The list files: systems, departments, sites, channels, talkgroups and their settings. | Which lists are on (**Monitor**), **Location control**, the startup keys, and which system quick keys are on in each list. |
+| Each list's name, list quick key and number tag. | Volume, squelch, backlight, battery, location, display, owner information and clock. |
+| Custom searches, fire tone-outs and Close Call — only if their toggles are ON. | The target's list order and the rest of its `f_list.cfg`. |
+
+> **Why the radio's own settings stay put.** — The models allow different values — volume 0–29 on the SDS200 but 0–15 on the SDS100, for example — and only the handheld has a battery. Those settings live in `profile.cfg`, so that file is never copied whole. Favorites lists are the same format on both models, so they copy unchanged.
+
+> **Not yet confirmed on a real radio.** — Copying is tested on sample cards and a copy of an SDS200 card, but lists written by one model have not yet been loaded into the other. Keep the backup until you have checked the lists on the radio.
+
+
+## Backups…
+
+Click **Backups…** on the Program toolbar. A window titled **Backups**, headed **Backups of this card**, opens for the card open on the Program tab.
+
+![The Backups window: backups on the left, newest first; on the right, the selected backup compared with the card now. One list has changed since; restoring it would remove two channels. Folder paths have been blanked out.](../internal/screenshots/backups-compare.png)
+
+*Figure: The Backups window: backups on the left, newest first; on the right, the selected backup compared with the card now. One list has changed since; restoring it would remove two channels. Folder paths have been blanked out.*
+
+| Part | What it shows or does |
+| --- | --- |
+| **Backups (newest first)** | Each backup's date and time (for example **Sun 2026-10-18  23:13:03**; **(#2)** marks a second one in the same second), its kind — **Favorites lists**, **Scanner settings (profile.cfg)** or **Discovery sessions (discvery.cfg)** — its size (**2 favorites lists, 3 files, 2.2 KB**) and its list names. |
+| **Compared with the card now** | A summary such as **1 list changed since.** or **This backup is the same as the card now — restoring it would change nothing.**, then one row per list. For a settings backup it counts the lines that differ. |
+| **Restore this backup** (blue) | Puts everything in the selected backup back. Asks first. |
+| **Restore just this list** | Puts back only the list clicked on the right; other lists are not changed. Faded until you click a list. |
+| **Refresh** / **Close** | Read the backups folder again / close the window. |
+
+| State of a list | What restoring would do |
+| --- | --- |
+| **Same** | Nothing: **No differences.** |
+| **Changed** (amber) | Put the backup's version back, for example **Restoring would: 0 added, 2 removed, 0 changed.** **Show the changes** lists each one. |
+| **Only in backup** | Deleted from the card since; restoring brings it back. |
+| **Only on card** | Made after this backup. Restoring the **whole** backup removes it (it is in the safety backup first); **Restore just this list** never removes anything. |
+
+
+### Restoring a Whole Backup or Just One List
+
+1. Click a backup on the left and read the right-hand side.
+2. Click **Restore this backup**, or click one list on the right and click **Restore just this list**.
+3. If a favorites list on the Program tab has unsaved changes, the **Unsaved changes** window asks first (Chapter 3): **Save**, **Don't save** or **Cancel**.
+4. A question such as **Restore just this list?** explains what will happen and that the card is backed up first. Click **Restore**. **Cancel** is the standard button, so pressing **Enter** cancels.
+5. The status line says **Restored. The Program tab now shows the card as restored.** and a **Report** names the files written and the safety backup.
+
+![After Restore just this list: a new safety backup (top) was made first, and the Report says where the card's previous state was saved. Paths have been blanked out.](../internal/screenshots/backups-restore-report.png)
+
+*Figure: After Restore just this list: a new safety backup (top) was made first, and the Report says where the card's previous state was saved. Paths have been blanked out.*
+
+
+### Undoing a Restore
+
+Every restore first backs up the card as it is — the **safety backup**, now at the top of the list. To undo the restore, click it and click **Restore this backup**. Restores are never blocked by **Validate** errors, because a backup is the card's own earlier state. Each restore deletes `app_data.cfg`, like any write.
+
+> **Not yet confirmed on a real radio.** — Restores are tested on sample cards but not yet checked in a radio afterwards.
+
+
+## From the Command Line
+
+`sds sync` copies one card's lists to the other (`--dry-run` only shows the changes), `sds backups` lists a card's backups and their differences, and `sds restore` puts one back, or one list with `--list f_000001.hpd`. See Chapter 19.
+
+
+## Troubleshooting
+
+- **The buttons are faded.** — No card is open. Click **Open SD card…** on the Program tab first.
+- **No BCDx36HP data in … Pick the target SD card's root folder (or its BCDx36HP folder).** — Pick the top of the card or its `BCDx36HP` folder.
+- **The source and target are the same card.** — Click **Browse…** beside **Copy to** and choose the other card.
+- **The target card is the one open in the Program tab, and it has unsaved changes.** — Save them (**Save to card**) or undo them, then copy.
+- **Can't copy yet — fix the errors listed below first.** — A source list fails **Validate**. Fix and save it on the source card, then click **Check again**.
+- **Nothing to copy — the target card already matches.** — The cards already agree.
+- **The … card has no profile.cfg, so its settings can't be copied.** — Turn the **Also copy** toggles OFF, or start that radio once with the card in it.
+- **No backups yet.** — SDS Studio has not written to this card yet.
+- **Restore cancelled — nothing was changed.** — **Cancel** (or **Enter**) was chosen in a question window.
+
+
+# 6. The Database Tab (HomePatrol Database)
+
+*Find systems in Uniden's radio database on your card — by county, by distance from a spot or a ZIP code, or by name — copy them into a favorites list, and see at a glance how old the database is.*
+
+> **In a nutshell** — Open your card on the **Program** tab and pick the list you want to add to. On **Database**, choose **State / county**, **Location** or **Name**. On **Location**, the quickest way in is a ZIP code: type it in the **ZIP code** box, click **Use ZIP code**, then **Search**. Look at the **Results**. Click **Whole system** for everything in a system, or **Pick** for just one department or site. Click **Add to favorites list**. Then go back to **Program** and click **Save to card** — nothing is written to the card until you do. If the line under the heading turns amber, the database is old: update it with Uniden's Sentinel.
 
 
 ## What the HomePatrol Database Is
@@ -647,6 +782,17 @@ The Database tab lets you browse that same database and copy pieces of it into a
 - The first time the tab opens a card, it reads the database index. A moving bar and **Reading the database index (hpdb.cfg)…** show while it works. Big databases take a few seconds.
 
 When it is ready, the top line says **HomePatrol database** followed by the database date and how many states and counties it covers, for example **Database dated October 1, 2026 · 2 states · 3 counties** (that is a small test card; a full card covers far more). Copies you make are as current as that date.
+
+
+### The Freshness Line: How Old Is the Database?
+
+Under the heading, a second line reads the scanner's details straight off the card: the model, its firmware version, the versions of its ZIP code and city tables, and the database's age — for example **SDS200 · firmware 1.25.00 · ZIP table 1.00.00 · City table 1.00.00 · database 17 days old**. The model and versions come from the card's `scanner.inf` file, the date from the database itself.
+
+When the database is older than the limit under **Preferences → Database age check** (30 days unless you change it, Chapter 18), the line turns amber and a yellow box says so, with a tip to update it with Uniden Sentinel — SDS Studio cannot download updates, because Uniden's update service is not documented. Afterwards, **Check against database…** (Chapter 16) shows what changed in your lists.
+
+![The freshness line and the amber warning for a database 59 days old, with the reminder to update it with Uniden Sentinel.](../internal/screenshots/database-header-freshness.png)
+
+*Figure: The freshness line and the amber warning for a database 59 days old, with the reminder to update it with Uniden Sentinel.*
 
 
 ## The Layout of the Tab
@@ -686,11 +832,21 @@ Picking a county, or switching the statewide button, runs the search straight aw
 | **Longitude (decimal degrees, east +)** | Your longitude. West is negative in North America, for example `-88.4481`. |
 | **Radius (miles)** | How far to look, for example `25`. SDS Studio finds departments and sites whose coverage reaches within this distance of the point. |
 | **Search in** | Which state files to read. **All states (slower)** reads every state, which takes a while the first time on a full database; pick one state to be quicker. |
+| **ZIP code (US) or postal code (Canada)** | A five-digit ZIP code such as `60098` (a ZIP+4 such as `60098-1234` also works), or a Canadian postal code such as `K1A 0B1` (only its first three characters are used). It is looked up in the scanner's own ZIP table on the card — the same table the radio uses when you enter a ZIP code on it. |
+| **Use ZIP code** | Fills **Latitude** and **Longitude** with the center of that ZIP code and sets **Search in** to its state. Pressing **Enter** in the ZIP box does the same. A gray note says, for example, **ZIP 60098 (IL) — center point from the scanner's ZIP table.** |
 | **Use the scanner's saved location** | Fills in the location and range saved in the scanner's own settings (`profile.cfg`) on this card. If the card has one, it is filled in for you when the tab opens, and a note says **Filled in from the scanner's saved location (profile.cfg).** |
 
 Click **Search**. Each system in the results shows how far away it is, for example **4.4 mi away**. Departments and sites that matched are marked **search match**.
 
-> **Finding your latitude and longitude.** — Open a web map, right-click your home, and copy the two numbers it shows. Or set your location once on the **Map** tab or the scanner itself and use **Use the scanner's saved location**. Searching by U.S. ZIP code is not available on this tab.
+
+### Searching Around a ZIP Code
+
+1. On the **Location** tab inside **Find systems**, type your ZIP code in **ZIP code (US) or postal code (Canada)**, for example `60098`, and click **Use ZIP code** (or press **Enter**).
+2. Check **Radius (miles)** — for example `25` — and click **Search**.
+
+![A Location search from a ZIP code on a test card: Use ZIP code filled in the latitude and longitude and chose the state; the results include Two-State Interop Net, a system that covers two states.](../internal/screenshots/database-zip-search.png)
+
+*Figure: A Location search from a ZIP code on a test card: Use ZIP code filled in the latitude and longitude and chose the state; the results include Two-State Interop Net, a system that covers two states.*
 
 
 ## Search 3: Name
@@ -706,6 +862,8 @@ Click **Search**. Each system in the results shows how far away it is, for examp
 The line under **Results** sums up the search, for example **3 systems in Alpha County (with statewide systems).** Each system line shows its name in bold and, underneath, its type and counts, such as **Trunked (P25Standard) · 2 departments · 3 talkgroups · 2 sites**. Click the small arrow beside a system to open or close its list of departments and sites.
 
 Click any line to see its channels on the right. The title above them names what you clicked, for example **Testland Regional P25 / Regional Law — Department · 2 talkgroups**. For a site, the right side lists the site's frequencies.
+
+**Multi-state and statewide systems are found too.** Uniden keeps systems such as STARCOM21 (Illinois and Missouri) in a separate multi-state file. Every search now looks there as well, so they appear for each state they cover, and statewide systems appear in every county when **Statewide systems: included** is on.
 
 
 ## Picking What to Copy
@@ -727,7 +885,7 @@ The line beside these buttons keeps count, for example **Picked: 1 whole system,
 3. Click **Add to favorites list**. A report appears under the button: **Added:**, **Merged into existing:** or **Skipped:** for each system. The status line sums it up, for example **3 systems added, 0 merged, 0 skipped. The list is now unsaved — click "Save to card" in the Program tab to write it.**
 4. Your picks are cleared. Go to **Program**, look over the new systems, and click **Save to card**.
 
-> **Not yet confirmed on a real radio.** — Parts of the database format are garbled or missing in Uniden's specification. SDS Studio reads both spellings where the document is unclear, treats a system listed for a state with no county as “statewide”, and searches a system that covers several states only in the state you search. Location matching uses circles; areas drawn as rectangles fall back to their circle. Check copied systems on the scanner.
+> **Not yet confirmed on a real radio.** — Parts of the database format are garbled or missing in Uniden's specification. The multi-state file and the statewide marker were found on a real SDS200 card, and its ZIP table decodes to within a mile of known ZIP centers, but a system listed for a state with no county at all is still only assumed to be statewide, and areas drawn as rectangles fall back to their circle. Check copied systems on the scanner.
 
 
 ## Troubleshooting
@@ -741,13 +899,17 @@ The line beside these buttons keeps count, for example **Picked: 1 whole system,
 - **Nothing matched. Try a bigger radius, another state, or part of a name.** — Widen the search.
 - **Searching takes a long time.** — The first search in each state reads that state's file. Choose one state in **Search in** instead of **All states (slower)**.
 - **The database is still loading.** — Wait for the moving bar to finish.
+- **This card has no ZIP table (BCDx36HP/firmware/ZipTable_….dat). Type a latitude and longitude instead.** — The card has no ZIP table (a copy of the card may have left out the `firmware` folder). Type the position, or copy the whole card again.
+- **'…' isn't in the scanner's ZIP table. Check the code, or type a latitude and longitude.** — Check the digits. Very new ZIP codes may be missing from an older table.
+- **The freshness line is amber.** — The database is older than the Preferences limit. Update it with Sentinel's database update and write it to the card, or raise the limit under **Preferences → Database age check**.
+- **firmware unknown (no scanner.inf)** — The card (or copy) has no `scanner.inf`. The scanner writes it; copy the whole card, not just some folders.
 
 
-# 6. Import and Export: CHIRP, ICS 205 and RadioReference
+# 7. Import and Export: CHIRP, ICS 205, RadioReference and RepeaterBook
 
-*Bring channels in from a ham radio's CHIRP file, an emergency-management radio plan, or the RadioReference database — and write an ICS 205 plan back out.*
+*Bring channels in from a ham radio's CHIRP file, an emergency-management radio plan, the RadioReference database or RepeaterBook's ham repeater directory — and write an ICS 205 plan back out.*
 
-> **In a nutshell** — Open a card and a favorites list on the **Program** tab. Click **Import ▾** and choose **From CHIRP (CSV file)…**, **From an ICS 205 radio plan (CSV file)…** or **From RadioReference…**. Fill in the window, click **Import**, read the **Import report**, and click **Close**. Back on Program, check the new channels and click **Save to card**. To make a printable ICS 205 form, click **Export ▾** → **ICS 205 radio plan (CSV or printable form)…**.
+> **In a nutshell** — Open a card and a favorites list on the **Program** tab. Click **Import ▾** and choose **From CHIRP (CSV file)…**, **From an ICS 205 radio plan (CSV file)…** **From RadioReference…** or **From RepeaterBook (ham repeaters)…**. Fill in the window, click **Import**, read the **Import report**, and click **Close**. Back on Program, check the new channels and click **Save to card**. To make a printable ICS 205 form, click **Export ▾** → **ICS 205 radio plan (CSV or printable form)…**.
 
 
 ## Where the Menus Are
@@ -759,7 +921,12 @@ Both menus are on the **Program** tab's toolbar and are faded until a card is op
 | **Import ▾** | **From CHIRP (CSV file)…** | **Import from CHIRP** |
 | **Import ▾** | **From an ICS 205 radio plan (CSV file)…** | **Import ICS 205** |
 | **Import ▾** | **From RadioReference…** | **Import from RadioReference** |
+| **Import ▾** | **From RepeaterBook (ham repeaters)…** | **Import from RepeaterBook** |
 | **Export ▾** | **ICS 205 radio plan (CSV or printable form)…** | **Export ICS 205** |
+
+![The Import ▾ menu on the Program tab, with its four choices. The card path has been blanked out.](../internal/screenshots/import-menu-repeaterbook.png)
+
+*Figure: The Import ▾ menu on the Program tab, with its four choices. The card path has been blanked out.*
 
 The plain **Import CSV…** and **Export CSV…** buttons are SDS Studio's own spreadsheet format, covered in Chapter 3.
 
@@ -842,6 +1009,49 @@ A trunked system type the SDS100/SDS200 cannot follow is still listed, with **�
 > **Not yet confirmed on a real radio.** — Some RadioReference details are mapped by best reading: its category tags are copied 1:1 to Uniden's service types, NAC tone text and LTR talkgroup numbers are converted by pattern, and a few system types (for example Hytera XPT, Capacity Max, NXDN Type D, LTR MultiNet/Passport) come in with a warning because it is not known whether the scanner follows them. Check imported systems on the scanner.
 
 
+## From RepeaterBook
+
+**RepeaterBook.com** is the best-known directory of amateur (ham) radio repeaters in North America. SDS Studio can search it by county, city or distance from a ZIP code and add the repeaters as conventional channels, listening on each repeater's **output** frequency with the right tone or digital code.
+
+> **Not usable yet: waiting for RepeaterBook's approval.** — RepeaterBook lets a program like SDS Studio use its directory only after it has **approved** that program, and then each user makes their **own** token (a long password for that one program) on RepeaterBook's site. SDS Studio has **not yet been approved**, so nobody can make a token for it, and **this import cannot be used until it is**. The window and the `sds import-repeaterbook` command are ready, and this section describes how they will work. If you open **API Apps** on RepeaterBook's site and SDS Studio is not listed, it has not been approved yet.
+
+1. Click **Import ▾** → **From RepeaterBook (ham repeaters)…**. A window titled **Import from RepeaterBook** opens.
+2. **1. Your RepeaterBook token.** Paste your token (it starts with `rbuapp_`). No token? Click **Get a token…**, which opens RepeaterBook's **API Apps** page; sign in, choose SDS Studio, generate a token and paste it. Turn **Remember on this computer** ON to keep it for next time.
+3. **2. Find repeaters.** In **Search by**, choose **State and county**, **City** or **ZIP code and distance**, fill in the boxes that appear (for example **State** `Illinois (IL)` and **County** `McHenry`), and click **Search**.
+4. Set the **Show** filters and **Put them in** options (tables below). The list updates as you change them.
+5. **3. Choose repeaters.** Every repeater that can be imported starts as **✓ Selected**. Click **✓ Selected** on any you do not want (it changes to **Select**), or use **Select all** / **Select none**.
+6. Click **Import**. The status line says, for example, **Done — 8 repeater(s) added to "Ham Repeaters". Review them on the Program tab, then Save to card.**, and the **Import report** appears.
+
+![Import from RepeaterBook after a search, using test data: the token box, the search, the filters and placement options, and the list of repeaters with Selected / Select buttons. The required credit line Data courtesy of RepeaterBook.com. is above the Import button.](../internal/screenshots/import-repeaterbook-results.png)
+
+*Figure: Import from RepeaterBook after a search, using test data: the token box, the search, the filters and placement options, and the list of repeaters with Selected / Select buttons. The required credit line Data courtesy of RepeaterBook.com. is above the Import button.*
+
+| Control | What it does |
+| --- | --- |
+| **Remember on this computer: ON / OFF** | ON: the token is kept in a private file on this computer (`secrets.json`, never `settings.json`). OFF: it is used for this window only, and any saved copy is removed. |
+| **Search by** | **State and county** (**State** + **County**, for example `McHenry`), **City** (**State** + **City**, for example `Woodstock`), or **ZIP code and distance** (**ZIP code** + **within** … **miles**, standard `25`). The ZIP code is looked up in the scanner's ZIP table on the open card. |
+| **Search** / **Cancel** | Asks RepeaterBook. **Cancel** appears while it is searching. |
+| **10 m**, **6 m**, **2 m**, **1.25 m**, **70 cm** | Band filter: **✓** shows the band. No band picked means every band. |
+| **FM analog**, **DMR**, **P25**, **NXDN** | Mode filter, all **✓** to start. These are the modes the SDS100/SDS200 can decode. D-STAR and System Fusion repeaters are listed but cannot be imported. |
+| **On-air repeaters only: ON / OFF** | **ON** (standard): repeaters RepeaterBook lists as off the air are hidden. |
+| **System** | The conventional system the channels go into. Starts as **Ham Repeaters**. |
+| **Departments** | **One department per county** (standard), **One department per band**, or **All in one department** (then name it in **Department**, standard **Repeaters**). |
+| **Use the access tone if no output tone: ON / OFF** | **OFF** (standard). When RepeaterBook lists no tone the repeater sends, the channel gets no tone and opens on any signal. ON uses the tone you would transmit instead — but many repeaters do not send it back, which can leave the channel silent, so the report warns on each one. |
+| **Set department locations: ON / OFF** and **reach** … **miles** | **ON** (standard): each department gets a location and range from its repeaters' positions plus **reach** (standard `25` miles, your own estimate — RepeaterBook has no coverage figure), so location-based scanning works. |
+| **Details…** | Opens that repeater's page on RepeaterBook. |
+| **Import** / **Close** | Adds the selected repeaters to the open list / closes the window. |
+
+Each repeater becomes one channel named with its call sign and city, for example **N9CALL Synthville**, with the service type **Ham**. Analog repeaters use **NFM** or **FM** from their listed bandwidth (**AUTO** when unknown) and the repeater's output tone; a repeater with one digital mode gets its DMR color code, P25 NAC or NXDN RAN when RepeaterBook lists it. The list line shows what will happen, for example **CTCSS 91.5 Hz (output tone)** or **no tone (hears all)**.
+
+![After Import: the Import report starts with the credit line and lists the D-STAR-only repeater as skipped, with a note for each guess (here, an FM bandwidth RepeaterBook did not give).](../internal/screenshots/import-repeaterbook-report.png)
+
+*Figure: After Import: the Import report starts with the credit line and lists the D-STAR-only repeater as skipped, with a note for each guess (here, an FM bandwidth RepeaterBook did not give).*
+
+> **Credit to RepeaterBook.** — RepeaterBook requires the words **Data courtesy of RepeaterBook.com.** wherever its data is shown. They appear in the window, at the top of every RepeaterBook import report, and in the output of `sds import-repeaterbook`. Please keep them when you share an exported list.
+
+> **Not yet confirmed.** — No live search has been made yet, because no token exists. RepeaterBook does not publish the exact form of its replies or its usage limits, so SDS Studio follows what other well-known programs read. If RepeaterBook answers **too many requests**, SDS Studio waits before asking again — a minute at first, doubling each time up to 15 minutes — and says how long. The ZIP code search may change after RepeaterBook reviews SDS Studio.
+
+
 ## Export: ICS 205 Radio Plan
 
 ![The Export ICS 205 window, with the form details filled in.](../internal/screenshots/export-ics205.png)
@@ -878,13 +1088,18 @@ The numbers match the box numbers on the paper ICS 205 form, which is why **6** 
 - **Nothing is selected. Click Select beside each system or category you want.** — Pick at least one item under step 3.
 - **A system's Select button cannot be clicked.** — The scanner cannot follow that system type.
 - **The printable form shows no channels.** — Only conventional channels are exported. Check **Which channels**.
+- **Paste your RepeaterBook token first (Get a token… opens https://www.repeaterbook.com/user/api_apps.php).** — You need your own token. Until RepeaterBook approves SDS Studio, none can be made.
+- **That is a shared server token (it starts with "app_").** — Desktop programs may not use those. Make your own personal token (it starts with `rbuapp_`).
+- **RepeaterBook didn't accept the token.** — Paste all of it; it is shown only once on RepeaterBook's site, so make a new one if you lost it.
+- **RepeaterBook says too many requests. SDS Studio will not ask again for 60 seconds — please wait, then search again.** — Wait the time shown.
+- **A repeater's Select button is faded.** — It is D-STAR or System Fusion only; the scanner cannot decode it.
 
 
-# 7. The Map Tab
+# 8. The Map Tab
 
 *See every site and department of a favorites list on a street map with its coverage circle, and set its location and range by clicking and dragging.*
 
-> **In a nutshell** — Open a list on the **Program** tab, then click **Map**. Pick a site or department on the left. To move it, click **Set location here**, then click the map where it belongs. To change how far it reaches, type miles in **Range (miles)** and click **Apply**, or drag the edge of its circle. Then go back to **Program** and click **Save to card**.
+> **In a nutshell** — Open a list on the **Program** tab, then click **Map**. Pick a site or department on the left. To move it, click **Set location here**, then click the map where it belongs. To change how far it reaches, type miles in **Range (miles)** and click **Apply**, or drag the edge of its circle. Then go back to **Program** and click **Save to card**. To plan a drive instead, click **Trip** at the top of the side panel (Chapter 9).
 
 
 ## Why Locations Matter
@@ -900,6 +1115,7 @@ The SDS100 and SDS200 can use your position (from a GPS or the location you set)
 
 | Area | What it holds |
 | --- | --- |
+| **Sites and departments** / **Trip** (top of the side panel) | Two small tabs. **Sites and departments** is described in this chapter. **Trip** turns the side panel into the trip planner, which finds the systems along a drive (Chapter 9). |
 | **Sites and departments** (left) | Every site and department in the open list, one per line. |
 | **Selected item box** (bottom left) | The selected item's name, **Set location here**, **Range (miles)** with **Apply**, and **Zoom to selected**. |
 | **Map** (right) | A street map with each placed item drawn on it. |
@@ -1010,7 +1226,7 @@ Say you added a conventional department called “County Fairgrounds” by hand,
 6. Click **Zoom to selected** to check the circle covers the area you expect. Drag its orange edge to fine-tune.
 7. Go to **Program** and click **Save to card**.
 
-> **Use the scanner's own location setting too.** — Location control only works if the scanner knows where you are — from a GPS receiver, or from the location you set on the scanner or on the **Scanner Settings** tab under **Location & clock** (Chapter 8).
+> **Use the scanner's own location setting too.** — Location control only works if the scanner knows where you are — from a GPS receiver, or from the location you set on the scanner or on the **Scanner Settings** tab under **Location & clock** (Chapter 10).
 
 
 ## Map Pictures and Working Offline
@@ -1018,7 +1234,7 @@ Say you added a conventional department called “County Fairgrounds” by hand,
 The street map is made of small pictures called **tiles**, downloaded from OpenStreetMap, a free map made by volunteers. SDS Studio keeps a copy of every tile it downloads, follows OpenStreetMap's usage rules, and always shows the **© OpenStreetMap contributors** credit.
 
 - **No internet?** Tiles you have seen before still show. Where there are none, the map shows a plain grid with latitude and longitude lines — everything still works.
-- **Turned map downloads off?** The credit corner says **Offline — cached tiles and grid only**. Turn **Download map tiles** back on in **Preferences** (Chapter 14).
+- **Turned map downloads off?** The credit corner says **Offline — cached tiles and grid only**. Turn **Download map tiles** back on in **Preferences** (Chapter 18).
 - **No tiles at all?** The corner says **No map tiles — grid only**.
 
 
@@ -1034,7 +1250,121 @@ The street map is made of small pictures called **tiles**, downloaded from OpenS
 - **The scanner did not change after I moved a site.** — Save on the **Program** tab, eject the card, and restart the scanner.
 
 
-# 8. The Scanner Settings Tab
+# 9. The Trip Planner
+
+*Map tab → Trip: type the stops of a drive, see every radio system you will pass in the order you reach it, and turn them into a travel list for the scanner.*
+
+> **In a nutshell** — Open your card on **Program**. On the **Map** tab click **Trip** at the top of the side panel. Type your starting ZIP code in the box and press **Enter**, then each stop in driving order (for example `60098` then `53703`). Click **Find systems along the route**. The systems you will pass appear in the order you reach them, grouped by state. Click **Pick all** (or **Pick** on the ones you want), then **Create travel list…**, check the name, and click **Create**. A new favorites list is written to the card (after a backup) with location control on, so the scanner only scans what is near it as you drive.
+
+
+## What the Trip Planner Does
+
+Before a long drive you usually want to know what you will be able to hear along the way, and to have it ready on the scanner. The trip planner looks through the HomePatrol database on your card (Chapter 6) for every department and site whose coverage reaches within a set distance of your route — the **corridor** — and lists their systems in the order you will reach them, with the mile where each starts and ends. It uses exactly the same location rules as the Database tab's **Location** search.
+
+The route is drawn as straight lines between your stops, not along roads. For a winding route, add more stops, or import the route from a GPS (Global Positioning System) unit or mapping app as a **GPX** file (GPS Exchange Format).
+
+
+## Before You Start
+
+- Open the card on the **Program** tab. The planner reads that card's database (`BCDx36HP/HPDB`) and the scanner's own ZIP table (`BCDx36HP/firmware/ZipTable_….dat`).
+- A card with no ZIP table still works, but you must type positions instead of ZIP codes, and every state's database file is searched, which is slower.
+- Click the **Map** tab, then **Trip** at the top of the left-hand panel (beside **Sites and departments**). The map now shows the route instead of your list's sites.
+
+
+## Adding Stops
+
+Stops are listed under **Stops, in the order you'll drive them**, each with a purple number that matches the marker on the map. Until you add one, the box says **No stops yet**.
+
+| Way to add a stop | How |
+| --- | --- |
+| **Type a ZIP code** | Type it in the box marked **ZIP code or lat,lon (Enter adds)**, for example `60098`, and press **Enter** or click **Add**. It shows as **60098 (IL)** with its position in gray. A Canadian postal code such as `K1A 0B1` works too. |
+| **Type a position** | Latitude and longitude in decimal degrees, comma between, for example `42.3148,-88.4481`. |
+| **Several at once** | Separate them with commas: `60098, 53703`. Two plain numbers in a row are read as one position. |
+| **Click the map** | Click **Click map to add stops**. It turns blue and reads **Click the map… (Done)**. Each click on the map adds the next stop, labeled **Clicked on the map**. Click the button again when you are done. |
+| **Import GPX…** | Opens a file window titled **Choose a GPX track or route**. Pick a `.gpx` file; its track (or route, or waypoints) is added as one entry such as **GPX: Lake trip**, with its point count and miles. |
+
+| Control | What it does |
+| --- | --- |
+| **↑** | Moves that stop one place earlier in the route. |
+| **✕** | Removes that stop. |
+| **Clear** | Removes every stop and the results. |
+| The gray line under the buttons | The route so far, for example **4 entries · 72.8 miles (straight lines between the points)**. A GPX track counts as one entry. |
+
+![Adding stops by clicking the map: Click the map… (Done) is on, three stops have been clicked, and the shaded band around the purple route is the 10-mile corridor.](../internal/screenshots/trip-4-click-map-stops.png)
+
+*Figure: Adding stops by clicking the map: Click the map… (Done) is on, three stops have been clicked, and the shaded band around the purple route is the 10-mile corridor.*
+
+
+## The Corridor and Find Systems Along the Route
+
+1. In **Corridor (miles each side)** type how far either side of the route to look. The standard is `10`. A department or site counts when its coverage comes this close to the route. The shaded band on the map shows it.
+2. Click the blue **Find systems along the route**. A moving bar shows while it searches; the first search in each state reads that state's database file, which can take a few seconds.
+3. A bold line sums up the result, for example **9 systems within 10 mi of the route · 72.8 miles · PS → LK** — the last part lists the states the route passes through, in order.
+
+SDS Studio works out which states the route passes through from the scanner's ZIP table, and searches only those states' files, plus the file that holds systems covering several states (such as STARCOM21 in Illinois and Missouri). Without a ZIP table every state is searched.
+
+
+## Reading the Results
+
+![Results for a four-stop trip on a test card with made-up states and ZIP codes, after Pick all. Systems are grouped under the state where you first reach them; clicking one (Prairie Regional P25) draws its departments and sites in reach on the map.](../internal/screenshots/trip-1-results.png)
+
+*Figure: Results for a four-stop trip on a test card with made-up states and ZIP codes, after Pick all. Systems are grouped under the state where you first reach them; clicking one (Prairie Regional P25) draws its departments and sites in reach on the map.*
+
+| You see | What it means |
+| --- | --- |
+| A shaded heading, such as **Prairie State** · **mile 0–23 · 7 systems** | One state along the route: the miles it covers and how many systems you first reach there. |
+| A system name, such as **Lakeland Statewide P25** | A database system with at least one department or site in reach. |
+| **mile 0–73 · P25Standard · 3 in reach** | The stretch of the route where you are in range, the system type (or **Conventional**), and how many of its departments and sites reach the corridor. Hover over it for their names and how close the nearest one comes. |
+| **Pick** / **Picked** | Whether the system goes into the travel list. Every system starts as **Pick** (left out); click it to make it **Picked**. |
+
+Click a system to draw its departments and sites in reach on the map, in the Map tab's usual colors (blue sites, red conventional departments, green trunked departments). The status line says, for example, **Prairie Regional P25: mile 0–44. Its departments and sites in reach are drawn on the map.**
+
+
+## Picking Systems and Creating the Travel List
+
+1. Click **Pick** or **Picked** on each system to include or leave it out. **Pick all** and **Pick none** do every system at once. The line beside them counts, for example **Picked: 9 systems**.
+2. Click **Create travel list…**. A small window titled **Create travel list** says **SDS Studio will add a NEW favorites list to the card with the picked systems. Your other lists are not changed, and a backup is made first.**
+3. Check the name in **Name for the new favorites list**. It starts as **Trip -** your first and last stop, for example **Trip - 60098 to 53703**. Up to 64 plain characters.
+4. Click **Create** (or press **Enter**); **Cancel** (or **Esc**) makes nothing.
+5. The status line says, for example, **Created "Trip - 60098 to 53703" (f_000002.hpd) with 9 systems, location control on.** with the backup folder's name. The new list appears on the Program tab.
+
+![The Create travel list window, with the suggested name selected so you can type over it.](../internal/screenshots/trip-2-create-travel-list.png)
+
+*Figure: The Create travel list window, with the suggested name selected so you can type over it.*
+
+The travel list is written straight away — you do not need **Save to card** for it. Each system is copied the way the Database tab copies it: the departments and sites that reach the corridor, plus the system's departments that have no location of their own (so a trunked system's talkgroups come along with its sites). Each keeps the database's position and range.
+
+![After Create: the status line under the results names the new list, its file and the backup, and reminds you that location-based scanning needs GPS or a location set on the scanner.](../internal/screenshots/trip-3-list-created.png)
+
+*Figure: After Create: the status line under the results names the new list, its file and the backup, and reminds you that location-based scanning needs GPS or a location set on the scanner.*
+
+
+## Using the Travel List on the Road
+
+The new list has **location control** turned on, so the scanner only scans the departments and sites near where it is. That only works if the scanner knows where it is: connect a GPS receiver to it, or set your location or ZIP code on the scanner by hand as you travel. Like any new list, the travel list is switched on; switch your home lists off with their list quick keys if you only want the trip.
+
+> **Not yet confirmed on a real radio.** — The search has been checked on a real card (Woodstock, Illinois to Madison, Wisconsin finds STARCOM21 and WISCOM), but no travel list has yet been loaded into an SDS100 or SDS200 and scanned on the road. Also unconfirmed: how the radio's location control treats a department with no location; the way states are worked out from the nearest ZIP code center (with a 15-mile margin); and GPX files from real Garmin or phone exports.
+
+
+## From the Command Line: sds trip
+
+`sds trip` runs the same search and prints the systems by state with their miles — for example `sds trip E:\ --stops 60098,53703 --width 10` (use your own card's location). It does not make the travel list; do that here. See Chapter 19.
+
+
+## Troubleshooting
+
+- **Open your scanner's SD card in the Program tab first — the trip planner reads its database and ZIP table.** — Open the card on **Program**, then come back.
+- **This card has no database folder (BCDx36HP/HPDB), so there is nothing to search.** — Run Sentinel's database update on the card once (Chapter 6).
+- **'60098' looks like a ZIP code, but this card has no ZIP table …** — Type a position such as `42.3148,-88.4481` instead.
+- **'…' isn't in the scanner's ZIP table. Check the code, or type a latitude,longitude.** — Check the code, or type a position.
+- **Add at least two stops (or import a GPX track) to make a route.** — One stop is not a route.
+- **Nothing found along the route. Try a wider corridor.** — Increase **Corridor (miles each side)** and search again.
+- **Nothing is picked. Use Pick on the systems you want, or Pick all.** — Pick at least one system before **Create travel list…**.
+- **The scanner scans nothing from the travel list.** — It does not know where it is. Connect GPS or set your location or ZIP code on the scanner.
+- **The search is slow.** — The first search in each state reads its whole file; the next ones are quicker.
+
+
+# 10. The Scanner Settings Tab
 
 *Change the scanner's own settings stored on the card — scanning, volume and squelch, searches, Close Call, fire tone-out, weather, location, display, battery, service types and Discovery — safely, with a backup first.*
 
@@ -1251,7 +1581,7 @@ Discovery listens to a range or a trunked system and logs what it hears. Stored 
 - **A setting looks different on the scanner.** — Restore the backup from `SdsStudio_backups` (copy the dated copy, for example `profile_20261018_143005.cfg`, into `BCDx36HP` and rename it `profile.cfg`) and report it.
 
 
-# 9. The Live Tab: Connecting and Controlling
+# 11. The Live Tab: Connecting and Controlling
 
 *Connect to the scanner over USB or (SDS200) the network, read its display, hold, avoid and skip, press its keys, and follow the list of recent hits.*
 
@@ -1272,7 +1602,7 @@ Discovery listens to a range or a trunked system and logs what it hears. Stored 
 | --- | --- | --- |
 | Works with | SDS100 and SDS200 | SDS200 only |
 | Distance | As long as the USB cable | Anywhere on your home network |
-| Audio through the computer | No | Yes (Chapter 10) |
+| Audio through the computer | No | Yes (Chapter 12) |
 | Opening the card | Not while the cable is in Serial mode — switch to Mass Storage | Not over the network — use Mass Storage or a card reader |
 | Good for | A handheld on your desk | A base scanner in another room |
 
@@ -1296,7 +1626,7 @@ SDS Studio remembers your choice and the port for next time.
 
 Network control uses the SDS200's UDP port 50536. UDP (User Datagram Protocol) is a simple way of sending short messages over a network.
 
-> **Keep it on your home network.** — The SDS200's control port has no password. Never forward it to the internet from your router. To control a scanner from away from home, use a VPN (virtual private network) or the station server's web remote on your home network (Chapter 16).
+> **Keep it on your home network.** — The SDS200's control port has no password. Never forward it to the internet from your router. To control a scanner from away from home, use a VPN (virtual private network) or the station server's web remote on your home network (Chapter 20).
 
 
 ## The Connection Badge
@@ -1364,15 +1694,15 @@ Every transmission the scanner hears while connected is a **hit**. The newest is
 | Column | What it shows |
 | --- | --- |
 | **Time** | When it started, for example **10:15:02**. |
-| **Channel / department** | Channel name in bold, department under it, and the transcript in italics if speech-to-text is on (Chapter 10). |
+| **Channel / department** | Channel name in bold, department under it, and the transcript in italics if speech-to-text is on (Chapter 12). |
 | **Frequency / TGID** | Frequency or **TGID** number, with **Unit** and the radio ID under it when known. |
 | **Length** | How long it lasted, for example **2s**. |
-| **▶ Play** | Appears when a recording of that hit was saved (Chapter 10). Opens it in your computer's audio player. |
-| **Tune rig** | Appears while the rig link is on (Chapter 11). |
+| **▶ Play** | Appears when a recording of that hit was saved (Chapter 12). Opens it in your computer's audio player. |
+| **Tune rig** | Appears while the rig link is on (Chapter 13). |
 
 **Clear list** empties this list only; every hit is still kept on the **Activity** tab.
 
-A hit appears here when the transmission ends, so its length is known, and it is saved to the activity database at the same moment. Alerts, Home Assistant messages and recordings are extras: if one of them fails, the hit is still saved and scanning carries on. Hits are only logged while connected — when SDS Studio is closed, nothing is recorded. For round-the-clock logging, use the station server (Chapter 16) or `sds monitor` (Chapter 15).
+A hit appears here when the transmission ends, so its length is known, and it is saved to the activity database at the same moment. Alerts, Home Assistant messages and recordings are extras: if one of them fails, the hit is still saved and scanning carries on. Hits are only logged while connected — when SDS Studio is closed, nothing is recorded. For round-the-clock logging, use the station server (Chapter 20) or `sds monitor` (Chapter 19).
 
 To open SDS Studio straight onto this tab connected to an SDS200, start it with `--live` and the scanner's address (Chapter 2).
 
@@ -1381,10 +1711,10 @@ To open SDS Studio straight onto this tab connected to an SDS200, start it with 
 
 | Panel | What it is for | Chapter |
 | --- | --- | --- |
-| **Audio** | Hear an SDS200 over the network, and record each transmission. | 10 |
-| **Rig link** | Tune a ham radio to what the scanner hears. | 11 |
-| **Waterfall** | A moving picture of signals across a band. | 11 |
-| **Site analysis** | Look inside a trunked radio site. | 11 |
+| **Audio** | Hear an SDS200 over the network, and record each transmission. | 12 |
+| **Rig link** | Tune a ham radio to what the scanner hears. | 13 |
+| **Waterfall** | A moving picture of signals across a band. | 13 |
+| **Site analysis** | Look inside a trunked radio site. | 13 |
 
 
 ## Disconnecting
@@ -1407,7 +1737,7 @@ Saving some settings on the **Alerts** or **Preferences** tabs restarts the live
 - **Lost contact with the scanner — trying again…** — It reconnects by itself when the scanner answers again.
 
 
-# 10. Live Audio, Recordings and Transcription (SDS200)
+# 12. Live Audio, Recordings and Transcription (SDS200)
 
 *Hear an SDS200 through your computer's speakers over the network, save each transmission as a sound file, and turn recordings into text on your own computer.*
 
@@ -1450,7 +1780,7 @@ SDS Studio remembers the address, volume, mute and recording choice for next tim
 
 ## Listening
 
-1. On the **Live** tab, connect to the SDS200 over **Network (SDS200)** (Chapter 9). Listening also works without connecting first, as long as **SDS200 address** is filled in.
+1. On the **Live** tab, connect to the SDS200 over **Network (SDS200)** (Chapter 11). Listening also works without connecting first, as long as **SDS200 address** is filled in.
 2. Click the **Audio** panel tab under **Recent hits**.
 3. Click **Listen: OFF**. It changes to **Listen: ON** and the status goes from **Connecting to the scanner's audio…** to **Listening**.
 4. You hear the scanner. While nothing is being received, the scanner sends silence — that is normal.
@@ -1506,13 +1836,13 @@ Recordings
 | Mac | `~/Library/Application Support/SdsStudio/Recordings` |
 | Linux and Raspberry Pi | `~/.local/share/SdsStudio/Recordings` |
 
-On the **Preferences** tab (Chapter 14) you can choose another folder, a **Maximum size** (2048 MB to start; the oldest recordings are deleted past it; 0 = no limit) and **Keep for** (30 days to start; 0 = keep forever). These apply the next time listening starts.
+On the **Preferences** tab (Chapter 18) you can choose another folder, a **Maximum size** (2048 MB to start; the oldest recordings are deleted past it; 0 = no limit) and **Keep for** (30 days to start; 0 = keep forever). These apply the next time listening starts.
 
 
 ## Playing Recordings Back
 
 - **On the Live tab:** click **▶ Play** on a hit in **Recent hits**. The file opens in your computer's usual audio player.
-- **On the Activity tab:** click a hit, then **▶ Play** in the details on the right; **■ Stop** stops it. This plays inside SDS Studio (Chapter 12).
+- **On the Activity tab:** click a hit, then **▶ Play** in the details on the right; **■ Stop** stops it. This plays inside SDS Studio (Chapter 14).
 - **Any time:** open the recordings folder (Preferences → **Open folder**) and double-click a file.
 
 
@@ -1547,7 +1877,7 @@ Transcripts appear in italics under the channel name in **Recent hits**, in the 
 - **No transcripts appear.** — Save Preferences, then stop and start listening. Transcripts arrive a few seconds after each recording.
 
 
-# 11. Waterfall, Site Analysis and Rig Link
+# 13. Waterfall, Site Analysis and Rig Link
 
 *See signals across a band, look inside a trunked radio site, and tune a ham radio to whatever the scanner hears.*
 
@@ -1703,16 +2033,16 @@ Your scanner is scanning local ham repeaters, and you want your ham radio ready 
 - **Couldn't tune: …** — Check that `rigctld` is running and the computer and port are right.
 
 
-# 12. The Activity Tab: History, Reports and Unit IDs
+# 14. The Activity Tab: History, Reports and Unit IDs
 
 *Look back at everything the scanner heard, find a transmission, play it, see the busiest channels and times, and give names to the radios you hear.*
 
-> **In a nutshell** — Every transmission heard while connected on the **Live** tab (or by the station server or the `sds monitor` command) is saved in the **activity database**. On **Activity**, choose a date range under **Show**, a **System**, or type in the search box. **Hits** lists each transmission; click one for details, its recording and transcript. **Reports** draws the busiest channels, hours and days. **Unit names** lets you name the radios you hear and copy those names into a favorites list.
+> **In a nutshell** — Every transmission heard while connected on the **Live** tab (or by the station server or the `sds monitor` command) is saved in the **activity database**. On **Activity**, choose a date range under **Show**, a **System**, or type in the search box. **Hits** lists each transmission; click one for details, its recording and transcript. **Reports** draws the busiest channels, hours and days. **Unit names** lets you name the radios you hear and copy those names into a favorites list. **Import from card…** adds the radio's own logs and recordings (Chapter 15), and **Export ICS 214…** turns the hits shown into an ICS 214 Activity Log (Chapter 16).
 
 
 ## Where the History Comes From
 
-Each time the scanner receives a transmission while SDS Studio is connected, SDS Studio records a **hit**: when it started, how long it lasted, the system, department, channel, frequency or talkgroup, unit ID (when known), service type and favorites list. Hits go into a small database file called `activity.db` on your computer. This file is SDS Studio's permanent record — alerts, Home Assistant and the web remote are extras that can fail without losing a hit.
+Each time the scanner receives a transmission while SDS Studio is connected, SDS Studio records a **hit**: when it started, how long it lasted, the system, department, channel, frequency or talkgroup, unit ID (when known), service type and favorites list. Hits go into a small database file called `activity.db` on your computer. This file is SDS Studio's permanent record — alerts, Home Assistant and the web remote are extras that can fail without losing a hit. Hits can also come from the scanner's own logs and recordings on its card, with **Import from card…** (Chapter 15).
 
 The bottom line of the tab shows where the file is and how big it is, for example **Activity database: C:\Users\Jim\AppData\Roaming\SdsStudio\activity.db (88.0 KB)**. You can move it on the **Preferences** tab.
 
@@ -1728,6 +2058,8 @@ The controls along the top apply to all three inner tabs.
 | **System** | **All systems**, or one system you have heard. |
 | Search box | Shows **Search channel, talkgroup, frequency, transcript…** when empty. Finds hits whose system, department, channel, frequency, talkgroup ID, service type, favorites list, transcript, unit ID or unit name contains what you type. |
 | **Refresh** | Reads the database again. It also refreshes by itself a couple of seconds after each new hit. |
+| **Export ICS 214…** | Makes an ICS 214 Activity Log from exactly the hits this filter shows (Chapter 16). |
+| **Import from card…** | Adds the scanner's own activity logs and recordings from its SD card to this history; importing the same card again adds nothing twice (Chapter 15). Faded while an import is running. |
 
 
 ## Hits
@@ -1768,7 +2100,7 @@ Click a hit to see it on the right. Until you do, the panel says **Pick a hit on
 | Every call on talkgroup 1201 this week | **Show**: **Last 7 days**. Type `1201` in the search box. |
 | The fire call you heard around 2 PM yesterday | **Show**: **Custom range**, **From** and **To** both yesterday. Type `Fire`. Page with **Older ▶** to the afternoon. |
 | Everything on one system today | **Show**: **Today**. Pick the system in **System**. |
-| A call where someone said “Oak Street” | Turn on transcription first (Chapter 10). Then type `Oak Street` in the search box — transcripts are searched too. |
+| A call where someone said “Oak Street” | Turn on transcription first (Chapter 12). Then type `Oak Street` in the search box — transcripts are searched too. |
 | How often a particular radio talks | Open **Unit names** and find its unit ID: **Hits**, **Airtime** and **Last heard** are on its row. To list its calls, type its unit ID or its name in the search box. |
 
 
@@ -1844,7 +2176,260 @@ The history keeps growing as long as hits are logged; SDS Studio does not delete
 - **Unit IDs never appear.** — Not every system sends them, and the scanner usually knows the unit only when the talker stops.
 
 
-# 13. The Alerts Tab: Rules, Phone Alerts and Home Assistant
+# 15. Discovery Results and the Radio's Own Logs
+
+*Program → Discovery…: look through what the scanner's Discovery mode found and add it to a list. Activity → Import from card…: bring the radio's own activity logs and recordings into your history.*
+
+> **In a nutshell** — **Discovery:** after running Discovery on the scanner, open its card on the **Program** tab and click **Discovery…**. Pick a run in **Discovery run**, click the rows you want (Ctrl-click for several), choose where they go in **Add the selected items to**, and click **Add to favorites list**. Then click **Save to card** on Program. **The radio's own history:** on the **Activity** tab click **Import from card…**. The calls and recordings the scanner saved by itself are added to your activity history, and a report says what was read and what was skipped. Importing the same card again never adds anything twice. Neither tool changes anything on the card.
+
+
+## What the Scanner Saves on Its Card
+
+Besides your programming, the SDS100 and SDS200 write some things to their own card while they run. SDS Studio can read three of them. It only reads these folders — it never changes or deletes anything in them.
+
+| Folder on the card | What the scanner puts there | Where SDS Studio shows it |
+| --- | --- | --- |
+| `BCDx36HP/discovery` | The results of the scanner's **Discovery** mode: the frequencies or talkgroups it found, how often, when, and short recordings. | **Program → Discovery…** |
+| `BCDx36HP/activity_log` | Activity logs: one file per session, named with its start time and system name. | **Activity → Import from card…** |
+| `BCDx36HP/audio` and `BCDx36HP/alert` | Recordings: ones you made with the record key, replay recordings, and alert recordings. | **Activity → Import from card…** |
+
+> **Not yet confirmed on a real radio.** — Everything in this chapter was built from Uniden's file specification alone; no real card with these folders filled in has been checked yet. In particular, Uniden does not publish what a line in an activity log looks like, so SDS Studio reads only lines with a time and a talkgroup and reports the rest as skipped. Keep a copy of the card, and report anything that looks wrong.
+
+
+## Discovery…
+
+Run Discovery on the scanner first (see your scanner's manual). Then connect the card and open it on the **Program** tab, click the favorites list you want to add to, and click **Discovery…** in the toolbar (after **Check against database…**). A window titled **Discovery results** opens, headed **Discovery results from the scanner's card**.
+
+![The Discovery results window: a conventional run with five channels found. Two rows are selected and have been added to the Fire department; the right-hand side shows the details and recordings of the 225.0000 MHz channel.](../internal/screenshots/discovery-window.png)
+
+*Figure: The Discovery results window: a conventional run with five channels found. Two rows are selected and have been added to the Fire department; the right-hand side shows the details and recordings of the 225.0000 MHz channel.*
+
+
+### Choosing a Run
+
+| Control | What it does |
+| --- | --- |
+| **Discovery run** | Every run found on the card, for example **Conventional · Session0001 — run 1** or **Trunk · Session0002 — run 1**. Conventional runs find frequencies; trunk runs find talkgroups. |
+| **Read the card again** | Looks for runs again, for example after putting the card back in. |
+| The bold line under it | The run's settings and count, for example **25.0000–512.0000 MHz · AUTO · 5 channels found**. |
+
+
+### Reading What Was Found
+
+| Column | What it means |
+| --- | --- |
+| **Frequency (MHz)** or **TGID** | What was found. The heading says **TGID** (talkgroup ID) for a trunk run. |
+| **Mode / tone** | Modulation and tone or digital code, for example **FM · CTCSS 100.0**, **NFM · DCS 023 L/O** (a tone set to lock out) or **NFM · NAC FF**. |
+| **Hits** | How many times it was heard (**—** when the logs did not say). |
+| **Last heard** | Month/day and time of the last hit. |
+| **Database name** | The name the scanner found in its database, when it knew one. |
+| **Known?** | **Known** = already in the scanner's database; **New** = newly found. **, avoided** is added when the scanner had it avoided. |
+| **♪** | How many recordings are on the card, for example **♪2**. |
+
+
+### Details and Recordings
+
+Click a row to see everything the scanner logged about it on the right: frequency, modulation, tone, type, hits and duration, first and last heard, status, and which files it was read from. Under **Recordings on the card**, click a recording and click **▶ Play** to hear it through your computer's speakers (it is read straight from the card); **■ Stop** stops it. **No recordings were saved for this item.** means there are none.
+
+At the bottom, the bar **What was read from the card: …** sums up what was read, for example **Read summary.log (6 lines used), detail.log (5 lines used), 5 channel folders. 3 lines or folders skipped.** Click it to open the list of skipped lines and folders, each with its reason.
+
+![The What was read from the card bar opened: each skipped line or folder is listed with its line number and the reason.](../internal/screenshots/discovery-window-read-report.png)
+
+*Figure: The What was read from the card bar opened: each skipped line or folder is listed with its line number and the reason.*
+
+
+### Adding Found Items to a Favorites List
+
+1. Check the line **Adds to favorites list:** — it names the list open on the Program tab.
+2. Click the rows you want. **Ctrl-click** or **Shift-click** picks several; **Ctrl+A** picks all. The count shows beside the buttons, for example **2 items selected.**
+3. In **Add the selected items to**, choose a department, shown as **system → department**, or **→ ＋ new department** to make a new one in that system. For a conventional run you can also choose **＋ new conventional system "Discovery" → new department**. A trunk run can only go into a trunked system already in the list.
+4. For a new department, type its name in **Department name** (it starts as **Discovery** plus the session name).
+5. Click **Add to favorites list**. The status line says, for example, **Added 2 items. Review them on the Program tab (Undo there takes them back out), then click Save to card.** and an **Import report** lists anything skipped or changed.
+
+New channels are named with the database name when the scanner logged one, otherwise **Disc** and the frequency (for example **Disc 154.4150**) or **Disc TG** and the talkgroup. Items already in the department are skipped, never doubled. A tone the scanner had set to lock out is added as a normal tone, with a note.
+
+
+## Import from Card…: the Radio's Own Logs and Recordings
+
+The scanner keeps its own history even when SDS Studio is not connected. **Import from card…** on the **Activity** tab brings it into the same activity history as live hits, so the **Hits** list, **Reports** and **Export ICS 214…** (Chapter 16) include it.
+
+1. Connect the card. If it is open on the **Program** tab, that card is used. Otherwise a folder window opens with the title **Choose the SD card (the folder holding BCDx36HP) to import from.** Pick the card in it.
+2. On the **Activity** tab, click **Import from card…**. The status line shows each file as it is read, for example **Reading activity_log/…** or **Copying audio/…**.
+3. When it finishes, a window titled **Import from card — report** opens (below), and the status line repeats the summary.
+
+![The Import from card report: counts at the top, then every skipped line or file and every note, with its place on the card. The recordings folder path has been blanked out.](../internal/screenshots/activity-import-from-card-report.png)
+
+*Figure: The Import from card report: counts at the top, then every skipped line or file and every note, with its place on the card. The recordings folder path has been blanked out.*
+
+
+### Reading the Import Report
+
+| Line | What it counts |
+| --- | --- |
+| **Activity logs read** | Files read from `activity_log`. |
+| **Calls imported from the logs** | Talkgroup calls added as new hits. |
+| **Calls already imported earlier** / **Recordings already imported earlier** | Found again and left alone, because an earlier import already added them. |
+| **Recordings found** / **Recordings imported (copied)** | Recordings on the card, and how many were copied into your recordings folder (Preferences, Chapter 18) under `card-import` and the radio's serial number (ESN). |
+| **Skipped** | Lines and files that could not be used. Each is listed below with its reason, for example **not a talkgroup call (no Tid: or Gad: on the line)**. |
+
+The title names the radio and its electronic serial number (ESN), for example **Imported from the SDS200's card (ESN 00000-000000000-001)**. **Note** rows explain guesses, such as a recording whose start time was taken from its folder's time stamp. **Copy report** copies the whole report as text for an email; **Close** closes it.
+
+
+### Finding the Imported Hits
+
+Card history is often older than the **Show** range, so the status line says, for example, **The imported hits are from 11/24/2018 to 10/03/2026 — choose Show → Custom range (or Last 30 days) to see them all.** Calls from the logs appear under the system named in the log file's name, with the channel shown as **TGID** and the talkgroup number and a length of zero. Recordings appear under the system **Card recordings**, in the departments **User recordings**, **Replay recordings** or **Alert recordings**, and play like any other recording.
+
+
+## From the Command Line
+
+`sds import-card-activity` does the same import from a terminal and prints the same report (Chapter 19). The Discovery window has no command-line form.
+
+
+## Troubleshooting
+
+- **Open your SD card on the Program tab first — discovery results are read from the card.** — Open the card on **Program**, then click **Discovery…** again.
+- **This card has no discovery results (BCDx36HP/discovery/Conventional or /Trunk is empty or missing).** — Run Discovery on the scanner, then open the card again.
+- **No favorites list is open. Pick a list on the Program tab to add found items to it.** — Click a list on Program first.
+- **The open favorites list has no trunked system to add talkgroups to.** — Add the trunked system first (for example from the Database tab), then come back.
+- **Nothing was added — see the report below for why.** — Everything selected was already in that department, or could not be used.
+- **No scanner data (a BCDx36HP folder) was found at …** — In the folder window, pick the top of the card or its `BCDx36HP` folder.
+- **Nothing to import: the card's activity_log, audio and alert folders are empty or missing.** — The scanner has not saved any history on this card.
+- **Many log lines are skipped.** — Only lines with a time and a talkgroup (`Tid:` or `Gad:`) are calls; the rest are control messages. Use **Copy report** to send examples to the author.
+- **A recording is copied but will not play.** — The note says it is not 16-bit PCM (pulse-code modulation) sound; SDS Studio keeps the file but cannot play that format.
+- **I imported, but the Hits list looks the same.** — Change **Show** to **Custom range** to cover the dates in the status line.
+
+
+# 16. Reports: ICS 214 and Database Changes
+
+*Activity → Export ICS 214…: turn what the scanner heard into an ICS 214 Activity Log. Program → Check against database…: see what has changed in Uniden's database since your list was made, and apply the safe changes.*
+
+> **In a nutshell** — **ICS 214:** on the **Activity** tab, set **Show** and **System** to the hits you want, click **Export ICS 214…**, fill in the incident name and the other blocks, and click **Save printable form…** (or **Save CSV…** for a comma-separated values (CSV) spreadsheet, or **Save PDF…** for a Portable Document Format (PDF) file). Open the printable form in your web browser and print it. **Database changes:** open your card and a list on the **Program** tab, click **Check against database…**, read the rows, and click **Apply** on the ones you want (or **Apply all safe changes**). Nothing is removed from your list, every Apply can be undone with **Undo**, and nothing reaches the card until **Save to card**.
+
+
+## Export ICS 214…
+
+The **ICS 214 Activity Log** is the standard form a radio operator fills in during an incident under the Incident Command System (ICS), the system used by emergency services and by ham radio groups such as ARES (Amateur Radio Emergency Service). Block 7 of the form is a list of times and notable activities. SDS Studio fills that block for you from the activity history: every logged transmission becomes a line such as **14:02  McHenry Fire: Dispatch — 154.2500 — 0:42** (time, channel, frequency or talkgroup, and how long it lasted). The layout follows the ICS 214 form, version 3.1, published by the Federal Emergency Management Agency (FEMA).
+
+
+### Choosing Which Hits Go In
+
+The export uses exactly the hits the Activity tab is showing. Set them up first: choose **Show** (**Today**, **Last 7 days**, **Last 30 days** or **Custom range**), pick a **System** if you want only one, and type in the search box to narrow it further (Chapter 14). Then click **Export ICS 214…**, beside **Refresh**.
+
+![The Activity tab's toolbar: Show, System and the search box choose the hits; Export ICS 214… is beside Refresh.](../internal/screenshots/activity-export-ics214-button.png)
+
+*Figure: The Activity tab's toolbar: Show, System and the search box choose the hits; Export ICS 214… is beside Refresh.*
+
+A window titled **Export ICS 214 Activity Log** opens. The line **Hits used:** repeats the filter in words, for example **Last 7 days (Oct 12 – Oct 18), all systems**.
+
+![The Export ICS 214 Activity Log window, filled in, with five-minute collapsing on: 26 hits become 22 activity rows on 2 pages. Block 7's preview is at the bottom.](../internal/screenshots/export-ics214.png)
+
+*Figure: The Export ICS 214 Activity Log window, filled in, with five-minute collapsing on: 26 hits become 22 activity rows on 2 pages. Block 7's preview is at the bottom.*
+
+
+### Filling In the Form
+
+| Box | What to type |
+| --- | --- |
+| **1. Incident name** | The incident's name, for example `Fox River Flood 2026`. It also becomes part of the suggested file name. |
+| **2. Operational period from** / **Time from** | Filled in from the Activity tab's date range. Dates are month/day/year, times 24-hour (for example `07:00`). Change them to match the incident's official period. |
+| **Operational period to** / **Time to** | The end of the period, filled in the same way (for example `19:00`). |
+| **3. Name (unit or resource)** | Your unit or resource, for example `Communications Unit`. |
+| **4. ICS position** | Starts as **Radio Operator**. **Position/title** in block 8 follows it while the two still match. |
+| **5. Home agency (and unit)** | For example `McHenry County ARES`. |
+| **6. Resources assigned** | One person per line: name, ICS position, home agency, separated by commas — for example `J. Smith, Radio Operator, McHenry County ARES`. The form has room for eight. |
+| **8. Prepared by (name)** / **Position/title** | Who prepared the log, for example `Jim Smith, KE4CON`. |
+| **Date/time prepared** | Filled in with now; change it if needed. |
+
+
+### Options and the Preview
+
+| Option | What it does |
+| --- | --- |
+| **Include transcripts: ON / OFF** | **ON** (standard): adds what was said, from speech-to-text (Chapter 12), after each line, in quotation marks. |
+| **Collapse repeated hits within** … **minutes (0 = off)** | Hits on the same channel that start this close together become one line, such as **3 transmissions 13:59–14:06, 1:13 total**. **0** (standard) gives one line per hit. |
+
+The heading **7. Activity Log preview —** counts the result, for example **26 hits → 22 activity rows, 2 pages.**, and the box below lists the rows under **Date/Time** and **Notable Activities** (the first 300 when there are more). The first printed page holds 24 rows and each continuation page 36, as on FEMA's form; very long lines take two rows.
+
+
+### Saving
+
+| Button | What you get |
+| --- | --- |
+| **Save CSV…** | A spreadsheet with the two block 7 columns, **Date/Time** and **Notable Activities**. |
+| **Save printable form…** (blue) | A web page laid out like the paper form, with every block. Open it in your browser and use **Print**; your browser can also **Save as PDF**. |
+| **Save PDF…** | A PDF made with LibreOffice. Faded when LibreOffice is not installed; hover over it for the reason. |
+| **Close** | Closes the window. |
+
+Each button opens a save window (for example **Save the printable ICS 214**) with a suggested name such as `ICS-214 Fox River Flood 2026.html`. The status line confirms, for example **Saved the printable ICS 214 (22 activity rows) to …**.
+
+> **Not yet confirmed everywhere.** — The PDF has been made only with LibreOffice 24.2 on Linux, not yet on Windows or macOS, and the printable page has been checked in one browser engine only. How many characters fit on a printed row is an estimate. Check the first page before you hand it in.
+
+
+## Check Against Database…
+
+Uniden updates the HomePatrol database often: talkgroups are renamed, channels retired, new sites built. Lists you copied from the database months ago do not change by themselves. **Check against database…** compares every system, department, channel, talkgroup and site in the open list with the database on the card (Chapter 6), including systems that cover several states, such as STARCOM21, and statewide systems.
+
+1. Update the card's database with Sentinel if it is old (the Database tab warns you, Chapter 6).
+2. On the **Program** tab, open the card and click the list to check.
+3. Click **Check against database…** in the toolbar. A window titled **Check against database** opens, headed **What changed in the database**, and names the list, for example **My Local**.
+
+![What changed in the database, for a list with two systems: each row is tagged Renamed, Gone, New, Note or Service type, with Apply (for safe changes) and Ignore buttons. The second system lives in the database's multi-state file.](../internal/screenshots/db-changes.png)
+
+*Figure: What changed in the database, for a list with two systems: each row is tagged Renamed, Gone, New, Note or Service type, with Apply (for safe changes) and Ignore buttons. The second system lives in the database's multi-state file.*
+
+
+### Reading the Changes
+
+The bold line counts everything, for example **5 renamed · 5 gone · 4 new · 1 service type changed · 2 notes**, with the database's date under it. Each system has a heading with its number of changes and a gray line saying where it was found, for example **database file s_000000.hpd (multiple states: TL, SS), statewide; matched by name**. Rows read **department › item**, then a plain explanation.
+
+| Tag | What it means | Apply? |
+| --- | --- | --- |
+| **Renamed** | A department, site, channel or talkgroup has a new name in the database, for example **"Fire Dispatch" → "Fire Dispatch (Main)"**. | Yes |
+| **New** | In the database but not in your list: a talkgroup or channel in a department you have, a site frequency, or a site whose tower is within the coverage of one of your sites. | Yes |
+| **Gone** | In your list but no longer in the database. Shown so you can decide; never removed for you. | No |
+| **Service type** | The database now gives a different service type. | No |
+| **Note** | Information only, for example a talkgroup now under another department, or a system not found in the database (your own channels). | No |
+
+| Control | What it does |
+| --- | --- |
+| **Show** | Filters the rows: **Everything**, **Renamed**, **Gone**, **New**, **Service type changed**, **Notes** or **Only what can be applied**. |
+| **New sites: only near mine** / **New sites: all in the system** | Toggle. Standard: only database sites whose tower is inside the coverage circle of a site you already have — a statewide system can have hundreds of sites. |
+| **Check again** | Runs the comparison again. |
+| **Show ignored** | Appears after you ignore rows; brings them back. |
+
+
+### Apply, Ignore and Apply All Safe Changes
+
+- **Apply** on a row makes that one change in the list: it renames the item, or copies the new item from the database the way the Database tab does.
+- **Ignore** hides a row until the window is closed.
+- **Apply all safe changes** (blue) applies every rename and addition the **Show** box is showing, as one step.
+- After applying, the window's status line says, for example, **Apply 9 database changes: done (9 changes). Undo on the Program tab takes it back; Save to card writes it.** Review the list, then click **Save to card**.
+
+![The Program tab after Apply all safe changes: the renamed channel, the renamed department and site, and the new site and frequencies are in the list, waiting for Save to card. The card path has been blanked out.](../internal/screenshots/db-changes-applied.png)
+
+*Figure: The Program tab after Apply all safe changes: the renamed channel, the renamed department and site, and the new site and frequencies are in the list, waiting for Save to card. The card path has been blanked out.*
+
+> **Not yet confirmed on a real radio.** — Favorites lists carry no database ID numbers, so the matching rules are SDS Studio's own: names, frequencies and talkgroup IDs decide, and a renamed department or site must keep at least half of its frequencies. Added items have not yet been loaded on a radio after an Apply.
+
+
+## From the Command Line
+
+`sds export-ics214` makes the same form from the activity database, and `sds db-changes` prints the same comparison without changing anything (Chapter 19).
+
+
+## Troubleshooting
+
+- **No hits match the Activity tab's filter — the form will have an empty activity log.** — Close the window, widen **Show** or clear the search box, then export again.
+- **Save PDF… is faded.** — LibreOffice is not installed. Use **Save printable form…** and your browser's **Print → Save as PDF**.
+- **The printed form runs past the page edge.** — Use your browser's print scaling (**Fit to page**), or collapse repeated hits.
+- **Open a favorites list on the Program tab first.** — Click a list on Program, then **Check against database…** again.
+- **This card has no HomePatrol database …** — Run Sentinel's database update on the card (Chapter 6).
+- **A system says not found in the database.** — It was renamed, or it is your own system and was never in the database. Nothing is wrong.
+- **Nothing was changed (the list may have changed since the check — it has been checked again).** — Something edited the list after the check; read the refreshed rows and apply again.
+- **Your list matches the database — nothing to do.** — Good news.
+
+
+# 17. The Alerts Tab: Rules, Phone Alerts and Home Assistant
 
 *Get a notification on your phone, or a message in Home Assistant, when the scanner hears something you care about.*
 
@@ -1988,7 +2573,7 @@ Saving phone or Home Assistant settings restarts the alert connections. If the s
 - **The scanner was disconnected — go to the Live tab and click Connect.** — Expected after saving connection settings.
 
 
-# 14. The Preferences Tab and Updates
+# 18. The Preferences Tab and Updates
 
 *Where SDS Studio keeps its history and recordings, speech-to-text, map downloads, update checks, your RadioReference user name, and where its own settings live.*
 
@@ -2028,7 +2613,7 @@ Changing the file restarts the live connection. If the scanner is connected, a y
 
 ## Recordings and Transcription
 
-Settings for SDS200 network audio recordings (Chapter 10). Recording itself is switched on from the Live tab. These settings apply the next time live audio starts.
+Settings for SDS200 network audio recordings (Chapter 12). Recording itself is switched on from the Live tab. These settings apply the next time live audio starts.
 
 | Control | What it does | Standard value |
 | --- | --- | --- |
@@ -2069,7 +2654,7 @@ When SDS Studio starts it can ask GitHub whether a newer version has been releas
 2. Download the installer for your computer and run it, exactly as when you first installed. Your settings, history, rules and recordings are kept.
 3. The Installation Guide, Chapter 8, gives the exact steps for Windows, Mac, Linux and the Raspberry Pi station, and how to go back to an earlier version.
 
-The command `sds check-update` does the same check from a terminal (Chapter 15).
+The command `sds check-update` does the same check from a terminal (Chapter 19).
 
 
 ## RadioReference
@@ -2078,6 +2663,18 @@ The command `sds check-update` does the same check from a terminal (Chapter 15).
 | --- | --- |
 | **Username** | Your RadioReference user name (not your email address), used by **Program → Import ▾ → From RadioReference**. The password and app key are entered in the import window. |
 | **Forget saved password and app key** | Removes the RadioReference password and app key remembered on this computer. Takes effect right away. Faded when none are saved. |
+
+
+## Database Age Check
+
+The **Database** tab shows how old the HomePatrol database on your card is (Chapter 6). This section sets when that line turns amber with a reminder to update the database with Uniden Sentinel.
+
+| Control | What it does | Standard value |
+| --- | --- | --- |
+| **Warn after** … **days (0 = never warn)** | How old the database may get before the warning shows. Type a number or use the arrows; `0` turns the warning off. | 30 days |
+| **Reset to defaults** | Puts **Warn after** back to 30 (then click **Save**). |  |
+
+The command `sds card-info` uses the same number unless you give it `--warn-days` (Chapter 19).
 
 
 ## Where SDS Studio Keeps Its Settings
@@ -2093,7 +2690,7 @@ Settings are kept in your user profile, never next to the program. This section 
 | File or folder | What it holds |
 | --- | --- |
 | `settings.json` | Your preferences and connection choices. |
-| `secrets.json` | Remembered passwords, tokens and keys. |
+| `secrets.json` | Remembered passwords, tokens and keys: MQTT and ntfy sign-ins, the RadioReference password and app key, and your RepeaterBook token — only those you chose to remember. |
 | `activity.db` | The activity history (unless you moved it). |
 | `alert-rules.json` | Your alert rules. |
 | `tiles` | Downloaded map pictures. Safe to delete. |
@@ -2150,9 +2747,10 @@ Whisper models come in sizes. Smaller ones transcribe faster on modest computers
 - **Map changes did not apply.** — Restart SDS Studio.
 - **Recording changes did not apply.** — Stop and start listening on the Live tab.
 - **Couldn't open …** — The folder does not exist yet. It is created the first time something is saved there.
+- **The Database tab's line is amber, but I updated the database recently.** — Check **Database age check → Warn after**; the age is counted from the date inside the database, not from when you copied it.
 
 
-# 15. The Command-Line Tool: sds
+# 19. The Command-Line Tool: sds
 
 *Every card, import, live-control and report command you can type in a terminal, with an example of each.*
 
@@ -2190,8 +2788,20 @@ In the rest of this chapter, Windows users type `& "C:\Program Files\SDS Studio\
 | `import` | Adds CSV rows to a list file, then saves it with a backup. | `sds import channels.csv f_000001.hpd` |
 | `new-list` | Creates an empty favorites list on a card. | `sds new-list E:\ "Fox River Trip"` |
 | `profile` | Shows and checks the scanner's own settings (`profile.cfg`): volume, squelch, priority, Close Call, location, and counts of custom searches and tone-outs. | `sds profile E:\` |
+| `card-info` | Model, serial number (ESN), firmware, database date and age, ZIP and city table versions, and how many lists, systems, channels and talkgroups the card holds. Warns **OLDER THAN 30 DAYS** (or your Preferences limit, or `--warn-days`). | `sds card-info E:\ --warn-days 45` |
 
 **How saving works from the command line.** When the list file is on a card (inside `favorites_lists`), `import` and the import commands below use the same discipline as the app: back up `favorites_lists` to `SdsStudio_backups` first and delete `app_data.cfg`. For a list file anywhere else, the old file is kept beside it as `f_000001.hpd.bak`. If the file does not exist yet, a new list is created.
+
+
+## Two Radios and Backups
+
+These do the same as **Copy to another card…** and **Backups…** on the Program tab (Chapter 5). The card being written to is always backed up first, and `app_data.cfg` is deleted afterwards.
+
+| Command | What it does | Example |
+| --- | --- | --- |
+| `sync` | Copies the first card's favorites lists to the second card and prints each list as **Add**, **Update**, **Remove**, **Unchanged** or **Keep**, with the changes. Options: `--dry-run` (show only, write nothing), `--delete-extra` (remove lists not on the source), `--with-searches`, `--with-tone-outs`, `--with-close-call` (also copy those scanner settings). Errors stop it: **Not copied — fix the errors above first.** | `sds sync E:\ F:\ --dry-run` |
+| `backups` | Lists every backup in the card's `SdsStudio_backups`, newest first, with its name, time, kind and contents, and how each differs from the card now. | `sds backups E:\` |
+| `restore` | Puts a backup back, by the name `backups` printed. `--list` restores one list file only. The card as it is now is backed up first. | `sds restore E:\ favorites_lists_20261018_143005 --list f_000001.hpd` |
 
 
 ## Database Search
@@ -2203,7 +2813,18 @@ In the rest of this chapter, Windows users type `& "C:\Program Files\SDS Studio\
 | A whole state | `sds db E:\ --state IL` | State or province by name or abbreviation. |
 | A county | `sds db E:\ --state IL --county McHenry` | Add `--statewide` to include statewide systems. |
 | Near a point | `sds db E:\ --near 42.31,-88.45 --radius 20 --state IL` | Latitude,longitude with no space; radius in miles (25 if left out). `--state` is required. |
+| Around a ZIP code | `sds db E:\ --zip 60098 --radius 20` | Looked up in the scanner's ZIP table on the card; the state is chosen for you and printed with the position. |
 | By name | `sds db E:\ --name "Starcom" --state IL` | `--state` is required. |
+
+Systems that cover several states (such as STARCOM21) and statewide systems are included automatically, as on the Database tab (Chapter 6).
+
+
+### Trips and Database Changes
+
+| Command | What it does | Example |
+| --- | --- | --- |
+| `trip` | The trip planner (Chapter 9): every system along a route, by state, in the order you reach it, with its miles. `--stops` takes ZIP codes or latitude,longitude positions separated by commas; `--width` is the corridor in miles each side (10 if left out); `--gpx` adds a GPX track. Read-only — make the travel list in the desktop app. | `sds trip E:\ --stops 60098,53703 --width 10` |
+| `db-changes` | What changed in the database since a list was made (Chapter 16): renamed, gone, new and service-type changes, with **can apply** on the safe ones. Give the list's file name or full path. `--state` limits the search; `--all-sites` lists every new site, not just ones near yours. Read-only — apply changes in the desktop app. | `sds db-changes E:\ f_000001.hpd` |
 
 
 ## Import and Export Commands
@@ -2213,8 +2834,12 @@ In the rest of this chapter, Windows users type `& "C:\Program Files\SDS Studio\
 | `import-chirp` | Imports a CHIRP CSV into a list file. `--system` names the system (**CHIRP Import** if left out); `--dept` the department (the file's name if left out). | `sds import-chirp radio.csv f_000001.hpd --system "Ham Radio" --dept "Repeaters"` |
 | `import-ics205` | Imports an ICS 205 CSV. `--system` names the system (**ICS 205** if left out). | `sds import-ics205 plan.csv f_000001.hpd --system "River Flood"` |
 | `export-ics205` | Writes an ICS 205 plan. A name ending in `.html` makes the printable form (with today's date and `--incident` as the incident name); anything else makes a CSV. | `sds export-ics205 f_000001.hpd plan.html --incident "Fox River Flood"` |
+| `import-repeaterbook` | Imports ham repeaters from RepeaterBook into a list file (Chapter 7) — **not usable until RepeaterBook approves SDS Studio**. Search with `--state` plus `--county` or `--city`, or with `--zip` plus `--card` (the card's ZIP table) and `--radius` (25 if left out). Filters: `--band` (10m, 6m, 2m, 1.25m, 70cm), `--mode` (fm, dmr, p25, nxdn), `--include-off-air`. Placement: `--system` (**Ham Repeaters** if left out), `--group county`, `band` or `one`, `--access-tone`. Prints **Data courtesy of RepeaterBook.com.** | `sds import-repeaterbook f_000001.hpd --state IL --county McHenry --band 2m,70cm --token-from-settings` |
+| `export-ics214` | An ICS 214 Activity Log from the activity database (Chapter 16). The output file's ending chooses `.html` (printable form), `.csv` or `.pdf` (needs LibreOffice). `--from` and `--to` take a date such as `2026-10-18` (a whole day) or `"2026-10-18 14:00"`; `--from` is today if left out. Also `--incident`, `--system`, `--search`, `--name`, `--position`, `--agency`, `--prepared-by`, `--collapse` (minutes), `--no-transcripts`, `--db`. | `sds export-ics214 --from 2026-10-18 --incident "Fox River Flood" ics214.html` |
 
 Each import prints every skipped row, warning and note, then a one-line summary. The default system names are the same as in the desktop import windows.
+
+> **The RepeaterBook token is never typed on the command line.** — It would end up in your shell history. `sds import-repeaterbook` takes it from the desktop app (`--token-from-settings`, after **Remember on this computer** was ON), from the environment variable `SDSSTUDIO_REPEATERBOOK_TOKEN`, or by asking you, with what you type hidden. `--token` is refused.
 
 
 ## Live Control Commands
@@ -2245,6 +2870,7 @@ Every live command needs a connection: `--serial` and a port for USB (either mod
 | Command | What it does | Example |
 | --- | --- | --- |
 | `report` | Busiest channels and talkgroups (by talk time) and a by-hour bar chart from the activity database. `--days` sets how far back (7 if left out). | `sds report --days 30` |
+| `import-card-activity` | Imports the scanner's own activity logs and recordings from its card into the activity database (Chapter 15) and prints the report. Running it again adds nothing twice. | `sds import-card-activity E:\` |
 | `check-update` | Says whether a newer SDS Studio release is available, with its link. Never downloads anything. | `sds check-update` |
 | `help` | Prints the full list of commands. Also `-h` or `--help`. | `sds help` |
 
@@ -2274,6 +2900,16 @@ The first shows every list and its size; the second checks them all (look for **
 Import *adds* rows; it does not change or remove existing channels. To change existing channels in bulk, use the desktop app's **Bulk Edit** (Chapter 4).
 
 
+### Keep Both Radios in Step
+
+```
+sds sync E:\ F:\ --dry-run
+sds sync E:\ F:\
+```
+
+With the SDS100's card as `E:\` and the SDS200's as `F:\` (use your own drives), the first line shows what would change; the second copies. If it was a mistake, `sds backups F:\` lists the backup it made and `sds restore` puts it back.
+
+
 ### See What Sentinel Changed
 
 Copy a list file before programming with Sentinel, then compare: `sds diff before.hpd f_000001.hpd`. Each change is printed on its own line, with a count at the end.
@@ -2281,7 +2917,7 @@ Copy a list file before programming with Sentinel, then compare: `sds diff befor
 
 ### Log Hits Without the Desktop App
 
-On a computer with no screen, `sds monitor --serial /dev/ttyACM0` (or `--udp` and your SDS200's address) logs every hit to the activity database and sends your saved alerts until you press **Ctrl+C**. It uses the alert rules and phone and Home Assistant settings you saved in the desktop app on the same user account. For a permanent, self-restarting setup with a phone remote, use the station server instead (Chapter 16).
+On a computer with no screen, `sds monitor --serial /dev/ttyACM0` (or `--udp` and your SDS200's address) logs every hit to the activity database and sends your saved alerts until you press **Ctrl+C**. It uses the alert rules and phone and Home Assistant settings you saved in the desktop app on the same user account. For a permanent, self-restarting setup with a phone remote, use the station server instead (Chapter 20).
 
 
 ### A Weekly Report
@@ -2294,7 +2930,7 @@ On a computer with no screen, `sds monitor --serial /dev/ttyACM0` (or `--udp` an
 | Code | Meaning |
 | --- | --- |
 | `0` | Success. |
-| `1` | `validate` or `profile` found errors, or `raw` got an error reply. |
+| `1` | `validate` or `profile` found errors, `sync` was stopped by errors, `raw` got an error reply, or `export-ics214` / `db-changes` found no activity database or no card database. |
 | `2` | The command could not run: unknown command, missing argument, file or port problem, or the scanner did not answer. The reason is printed. |
 
 
@@ -2309,9 +2945,15 @@ On a computer with no screen, `sds monitor --serial /dev/ttyACM0` (or `--udp` an
 - **Add --state with --near / Add --state with --name.** — Searching every state's file is slow, so a state is required.
 - **No activity database yet at …** — Run `sds monitor` or connect on the desktop Live tab first.
 - **Access denied or port busy.** — Another program (perhaps the desktop app) is using the port. Disconnect it first.
+- **sds sync needs a source card and a target card.** — Give two card locations, the source first.
+- **No backup called '…'. Run 'sds backups …' to see them.** — Copy the name exactly as `sds backups` prints it.
+- **Add --state with --near (searching every state's file is slow).** — Add `--state`, or use `--zip`, which picks the state.
+- **'…' isn't in the scanner's ZIP table.** — Check the code, or use `--near` with a position.
+- **For safety the token is never typed on the command line.** — Use `--token-from-settings` or the environment variable.
+- **No activity database at …** — Nothing has been logged yet on this user account; run `sds monitor` or the desktop Live tab first, or give `--db`.
 
 
-# 16. The Station Server and Web Remote
+# 20. The Station Server and Web Remote
 
 *Run one or more scanners from a Raspberry Pi (or any computer) with no screen, and control them from your phone or tablet's web browser.*
 
@@ -2453,11 +3095,11 @@ Each scanner in the settings file has an `id`, a `name`, and either `serial` (fo
 - **The station will not start: No access token. Refusing to start an open web remote.** — Make a token with `sdsstudio-server --generate-token` and add it (Installation Guide, Chapter 5).
 
 
-# 17. Troubleshooting and FAQ
+# 21. Troubleshooting and FAQ
 
 *The most common problems in one place, sorted by what you were doing, and answers to the questions people ask most.*
 
-> **In a nutshell** — First read the **status line** at the bottom of the tab — it usually names the problem. Then find what you were doing below. Each feature chapter also ends with its own Troubleshooting section. If your programming ever looks wrong, restore the dated backup from `SdsStudio_backups` on the card (Chapter 3) or your own copy.
+> **In a nutshell** — First read the **status line** at the bottom of the tab — it usually names the problem. Then find what you were doing below. Each feature chapter also ends with its own Troubleshooting section. If your programming ever looks wrong, open **Backups…** on the Program tab and restore an earlier backup (Chapter 5), or use your own copy.
 
 
 ## Three Quick Checks
@@ -2475,17 +3117,30 @@ Each scanner in the settings file has an `id`, a `name`, and either `serial` (fo
 | --- | --- |
 | **No BCDx36HP data in …** | You picked the wrong folder. Pick the top of the card or `BCDx36HP`. |
 | The card does not show in the folder window | The scanner is in Serial mode, the card is out, or the cable only charges. Choose **Mass Storage** on the scanner. |
-| **… is listed in f_list.cfg but missing.** | Do not save. Compare with your backup and restore. |
+| **… is listed in f_list.cfg but missing.** | Do not save. Open **Backups…** (Chapter 5), compare with a backup and restore it. |
 | **Save to card** is faded | Nothing has changed, or no card is open. |
 | **Not saved — fix the errors listed below first.** | Fix each **Error**; warnings may stay. A line starting with **[list name]** is in another list you changed — click that list to fix it. |
 | My edits vanished | **Don't save** was chosen in the **Unsaved changes** window when a card was opened or SDS Studio was closed; that cannot be undone. Switching lists never loses edits. If it just happened inside a list, try **Undo**. |
-| A window asks **Save your changes?** when I open a card or close SDS Studio | Normal: a favorites list (or `f_list.cfg`) has unsaved changes, and the window names them. **Save** saves them like **Save to card** and carries on; **Don't save** drops them; **Cancel** stays put with nothing lost (Chapter 3). |
-| It asks about changes I never made | Another tab changed the open list — the **Map** tab moved a site, the **Database** tab added systems, an import added channels, or **Activity** named a unit. **Save** keeps that change; **Don't save** drops it. |
+| A window asks **Save your changes?** when I open a card, restore a backup or close SDS Studio | Normal: a favorites list (or `f_list.cfg`) has unsaved changes, and the window names them. **Save** saves them like **Save to card** and carries on; **Don't save** drops them; **Cancel** stays put with nothing lost (Chapter 3). |
+| It asks about changes I never made | Another tab changed the open list — the **Map** tab moved a site, the **Database** tab added systems, an import or **Discovery…** added channels, **Check against database…** applied a change, or **Activity** named a unit. **Save** keeps that change; **Don't save** drops it. |
 | **Not saved** … **so SDS Studio did not close** (or **did not open the other card**) | An error in a changed list, or a card that could not be written, blocked the save. Click **OK**, fix the **Error** lines on the Program tab, click **Save to card**, and try again — or choose **Don't save** to drop the changes. |
 | Scanner Settings changes were lost when I closed | The unsaved-changes question covers favorites lists only. Click **Save to card** on the **Scanner Settings** tab before closing. |
 | A frequency I typed reverted | It could not be read. Type digits and one dot, such as `154.4150`, then press **Tab**. |
 | The scanner still shows old programming | Eject the card before unplugging, then restart the scanner. |
 | The scanner rebuilt something on start-up | Normal: SDS Studio deletes `app_data.cfg` after saving, as Uniden requires. |
+
+
+## Two Radios and Backups
+
+| Symptom | Fix |
+| --- | --- |
+| **Copy to another card…** or **Backups…** is faded | Open a card on **Program** first. |
+| **The source and target are the same card.** | Click **Browse…** beside **Copy to** and pick the other radio's card. |
+| **The target card is the one open in the Program tab, and it has unsaved changes.** | Save or undo them on Program, then copy. |
+| **Can't copy yet — fix the errors listed below first.** | A source list fails **Validate**; fix and save it on the source card, then **Check again**. |
+| A copied list did something odd on the other radio | Open that card, click **Backups…**, pick the backup made just before the copy, and **Restore this backup** (Chapter 5). |
+| A restore was a mistake | In **Backups…**, restore the newest backup — the safety backup made just before the restore. |
+| **Restore cancelled — nothing was changed.** | **Cancel** (or **Enter**, which picks Cancel) was chosen. Click **Restore** in the question window. |
 
 
 ## Editing Tools on the Program Tab
@@ -2505,7 +3160,7 @@ Each scanner in the settings file has an `id`, a `name`, and either `serial` (fo
 | **Numbering … would reach …; the highest number tag is 999.** | Use a smaller **First number** or **Step**. |
 
 
-## Database, Map and Imports
+## Database, Map, Trips and Imports
 
 | Symptom | Fix |
 | --- | --- |
@@ -2515,6 +3170,12 @@ Each scanner in the settings file has an `id`, a `name`, and either `serial` (fo
 | The map is only a grid | No internet, or **Download map tiles** is OFF in Preferences (takes effect after restarting). |
 | An import added nothing | Read each **Skipped** line in the **Import report**. Nothing in the list changed (no empty system is left behind), so its **Undo** history is kept and nothing needs saving. |
 | RadioReference rejects the sign-in | Use your user name (not email), check the app key, and confirm your Premium Subscription is active. |
+| The line under the Database heading is amber | The database is older than **Preferences → Database age check**. Update it with Sentinel, then use **Check against database…** (Chapter 16). |
+| **This card has no ZIP table …** | Type a latitude and longitude instead, or copy the whole card including its `firmware` folder. |
+| A system that covers two states (such as STARCOM21) is missing | It is found from either state; check **Search in** and, for a county search, **Statewide systems: included**. |
+| **Nothing found along the route.** | Widen **Corridor (miles each side)** on **Map → Trip** (Chapter 9). |
+| The travel list scans nothing on the road | The scanner needs GPS, or your location or ZIP code set on it, because location control is on. |
+| The RepeaterBook import cannot get a token | SDS Studio is waiting for RepeaterBook's approval; until then no token can be made (Chapter 7). |
 
 
 ## Scanner Settings
@@ -2551,7 +3212,7 @@ Each scanner in the settings file has an `id`, a `name`, and either `serial` (fo
 | No transcripts | Choose a Whisper model file, **Save** Preferences, then restart listening. |
 
 
-## Activity and Alerts
+## Activity, the Radio's Own Logs, Reports and Alerts
 
 | Symptom | Fix |
 | --- | --- |
@@ -2559,6 +3220,11 @@ Each scanner in the settings file has an `id`, a `name`, and either `serial` (fo
 | A rule never fires | Rule **On** and saved; output ON and saved in its own tab; scanner connected; check **Quiet time** and **Minimum length**. |
 | Phone gets nothing | Subscribe to the exact topic and server; try **Send test notification**. |
 | Home Assistant shows nothing | **Test connection**; check **Auto-create sensors: ON** and the discovery prefix. |
+| **Import from card…** added nothing new | It was imported before (nothing is added twice), or the card's `activity_log`, `audio` and `alert` folders are empty. |
+| Imported hits do not show | They are older than **Show**; choose **Custom range** covering the dates in the status line. |
+| Many activity-log lines skipped | Only lines with a time and a talkgroup are calls (Chapter 15). |
+| **Save PDF…** is faded in **Export ICS 214…** | LibreOffice is not installed; save the printable form and print it to PDF from your browser. |
+| **Discovery…** shows no runs | Run Discovery on the scanner, then open the card again (Chapter 15). |
 
 
 ## Station Server and Web Remote
@@ -2585,7 +3251,12 @@ It is built not to: it backs up before saving, only rewrites what you changed, a
 
 ### Do I still need Sentinel?
 
-For updating the scanner's firmware and its HomePatrol database, yes. SDS Studio reads the database Sentinel puts on the card but does not download it.
+For updating the scanner's firmware and its HomePatrol database, yes. SDS Studio reads the database Sentinel puts on the card and tells you when it is getting old (Chapter 6), but does not download it.
+
+
+### I have both an SDS100 and an SDS200. Do I have to program them twice?
+
+No. Program one card, then use **Copy to another card…** (Chapter 5) to write the same favorites lists to the other. Each radio keeps its own volume, squelch, display and location settings.
 
 
 ### Can I use SDS Studio and Sentinel on the same card?
@@ -2595,7 +3266,7 @@ Yes, but not at the same time. Close one before opening the card in the other.
 
 ### Does it need the internet?
 
-No. Only map pictures, update checks, RadioReference imports and phone alerts on the public ntfy server use it.
+No. Only map pictures, update checks, RadioReference and RepeaterBook imports, and phone alerts on the public ntfy server use it.
 
 
 ### Can I listen to my SDS100 through the computer?
@@ -2610,7 +3281,7 @@ Not on the same serial port. Over the network, avoid it too: commands from two p
 
 ### Where is my history kept, and how do I back it up?
 
-In `activity.db` in your settings folder (Chapter 14). Close SDS Studio and copy the whole settings folder.
+In `activity.db` in your settings folder (Chapter 18). Close SDS Studio and copy the whole settings folder.
 
 
 ### Why do some features say “Not yet confirmed on a real radio”?
@@ -2625,7 +3296,7 @@ Uniden's documents leave some details out or garble them. SDS Studio makes a car
 - Never post your access token, ntfy topic, MQTT password or RadioReference password.
 
 
-# 18. Glossary
+# 22. Glossary
 
 *Every term and abbreviation used in this manual, in plain words.*
 
@@ -2652,25 +3323,33 @@ Uniden's documents leave some details out or garble them. SDS Studio makes a car
 | **DMR** | Digital Mobile Radio, a digital radio standard. MOTOTRBO is Motorola's version. |
 | **DND** | Do Not Disturb: check priority or Close Call only when nothing else is playing. |
 | **EDACS** | Enhanced Digital Access Communications System, a trunking standard. |
+| **ESN** | Electronic Serial Number: the scanner's own serial number, read from `scanner.inf` on its card. Card imports are tagged with it. |
 | **FM / NFM / WFM / FMB** | Frequency Modulation; Narrow FM (most two-way radio); Wide FM; FM Broadcast. |
+| **FSA** | Forward Sortation Area: the first three characters of a Canadian postal code (for example `K1A`). The scanner's ZIP table holds one center point per FSA. |
 | **Hit** | One transmission the scanner received. |
 | **Hold** | Make the scanner stay on the current channel, department or system. |
+| **ICS / ICS 205 / ICS 214** | Incident Command System, the way emergency services organize an incident. The ICS 205 is its radio plan form; the ICS 214 is its activity log form. |
 | **IFX** | IF exchange: the scanner shifts its internal (intermediate) frequency to avoid interference it causes itself. |
 | **LCN** | Logical Channel Number: the number a trunked system gives each of its frequencies. |
+| **Location control** | A favorites-list setting: when on, the scanner only scans departments and sites whose area includes its current position. Travel lists have it on. |
 | **LTR** | Logic Trunked Radio, an older trunking standard. |
 | **MHz** | Megahertz: millions of cycles per second. Scanner frequencies are given in MHz, such as `154.4150`. |
+| **Multi-state system** | A radio system that covers more than one state, such as STARCOM21 (Illinois and Missouri). Uniden keeps these in a separate database file; SDS Studio searches it with every state. |
 | **NAC** | Network Access Code: a code on P25 transmissions, like a digital CTCSS. |
-| **NXDN** | A digital radio standard. |
 | **Number tag** | A number (0–99 for systems, 0–999 for channels and talkgroups) you type on the scanner to jump straight to that item. |
+| **NXDN** | A digital radio standard. |
+| **Output / access tone** | On a ham repeater: the output tone is the one the repeater sends (what a scanner listens for); the access tone is the one a radio must send to use it. |
 | **P25** | Project 25, the most common digital public-safety radio standard. Phase I and Phase II (TDMA) versions exist. |
 | **Priority channel** | A channel the scanner checks often, even while listening to another. |
 | **Quick key** | A number (0–99) on the scanner's keypad that turns a list, system or department on or off. |
 | **Range (location)** | How far, in miles, a department or site is heard; the scanner uses it with your location. |
+| **Repeater** | A station on a hill or tower that re-transmits what it hears on another frequency, so radios can reach farther. |
 | **Rig** | A ham radio transceiver. |
 | **SAME** | Specific Area Message Encoding: how NOAA weather radio targets alerts by county code. |
 | **Service type** | A channel's category, such as Law Dispatch or Fire-Tac. The scanner can mute whole types. |
 | **Site** | One tower or group of towers of a trunked system, with its own frequencies. |
 | **Squelch** | The level a signal must reach before audio plays. |
+| **Statewide system** | A database system marked as covering a whole state, such as a state police network. Included in county searches when **Statewide systems: included** is on. |
 | **System** | One radio system in a favorites list: conventional or trunked. |
 | **TDMA** | Time-Division Multiple Access: two voice paths sharing one frequency (P25 Phase II, DMR). |
 | **TGID** | Talkgroup ID: the number a trunked system uses for a talkgroup. |
@@ -2684,20 +3363,25 @@ Uniden's documents leave some details out or garble them. SDS Studio makes a car
 
 | Term | Meaning |
 | --- | --- |
+| **.hpd** | The file type for favorites lists and database files. |
+| **activity_log** | The card folder where the scanner writes its own activity logs, one file per session. Read by **Import from card…**. |
 | **app_data.cfg** | A file the scanner builds from your programming. SDS Studio deletes it after saving, as Uniden requires; the scanner rebuilds it. |
 | **BCDx36HP** | The folder on the card that holds all of the scanner's data. |
 | **CSV** | Comma-Separated Values: a plain spreadsheet file. |
+| **discovery (folder)** | `BCDx36HP/discovery`: where the scanner's Discovery mode saves its results and recordings. Read by **Discovery…**. |
 | **discvery.cfg** | The card file holding Discovery sessions (spelled this way by Uniden). |
 | **f_list.cfg** | The card's index of favorites lists. |
 | **Favorites list** | A named collection of systems you want to scan. Stored as a `.hpd` file in `favorites_lists`. |
 | **FIPS code** | A six-digit county code used by SAME weather alerts, such as `017111`. |
 | **HPDB** | HomePatrol Database: Uniden's database of radio systems on the card, in the `HPDB` folder. |
-| **.hpd** | The file type for favorites lists and database files. |
 | **Mass Storage** | The scanner's USB mode that makes its card appear on your computer like a USB drive. |
 | **microSD card** | The small memory card inside the scanner that holds all its programming. |
 | **profile.cfg** | The card file holding the scanner's own settings. |
+| **scanner.inf** | A small file the scanner writes on its card with its model, ESN, firmware and table versions. |
 | **SdsStudio_backups** | The folder SDS Studio creates beside `BCDx36HP` for its automatic backups. |
 | **Sentinel** | Uniden's own programming software for these scanners. |
+| **Travel list** | A favorites list made by the trip planner (**Map → Trip**) from the systems along a route, with location control on. |
+| **ZIP table** | The scanner's own table of ZIP code (and Canadian FSA) center points, `BCDx36HP/firmware/ZipTable_….dat`. SDS Studio reads it for ZIP code searches. |
 
 
 ## Computer and Network Terms
@@ -2705,12 +3389,15 @@ Uniden's documents leave some details out or garble them. SDS Studio makes a car
 | Term | Meaning |
 | --- | --- |
 | **Access token** | The long password the station server's web remote asks for. |
+| **API / token (RepeaterBook)** | Application Programming Interface: the way a program asks a web service for data. RepeaterBook gives each user their own token (a long password) for each approved program. |
 | **Broker** | The program that passes MQTT messages, usually Mosquitto in Home Assistant. |
 | **GitHub** | The website where SDS Studio's code and releases are published. |
+| **GPX** | GPS Exchange Format: a file of track, route or waypoint positions, saved by GPS units and mapping apps. The trip planner can import one. |
 | **Hamlib / rigctld** | Free software that controls ham radios; `rigctld` is the part that accepts tuning commands over the network. |
 | **Home Assistant** | A popular home-automation system. |
 | **HTTPS / TLS** | Encrypted web and network connections. TLS is Transport Layer Security. |
 | **IP address** | A device's address on a network, such as `192.168.1.50`. |
+| **LibreOffice** | A free office suite. SDS Studio uses it, when installed, to make PDF (Portable Document Format) files of the ICS 214. |
 | **MQTT** | A lightweight messaging system used by Home Assistant and many smart-home devices. |
 | **ntfy** | A free phone app and service for push notifications, organized by topic. |
 | **OSM / OpenStreetMap** | A free world map made by volunteers; SDS Studio's map pictures come from it. |
@@ -2732,23 +3419,28 @@ Uniden's documents leave some details out or garble them. SDS Studio makes a car
 | **Activity database** | The `activity.db` file where every hit is logged. |
 | **Bulk Edit** | The Program-tab box that changes one setting on many channels and talkgroups at once. |
 | **Clipboard** | Where **Cut** and **Copy** keep items until you **Paste** them. SDS Studio also puts a copy on your computer's clipboard. |
+| **Corridor** | In the trip planner: how many miles either side of the route count as "along the way". |
+| **Database age check** | The Preferences setting that decides when the Database tab warns that the card's database is old (30 days unless changed). |
+| **Freshness line** | The line under the Database tab's heading with the scanner model, firmware, table versions and the database's age. |
 | **Import report** | The summary shown after an import, listing skipped rows, warnings and notes. |
 | **Quick-key space** | A set of quick keys that must not clash: the favorites lists, the systems of one list, or the departments and sites of one system. |
 | **Rule** | An alert setting: what to match, when, and where to send it. |
+| **Safety backup** | The backup **Backups…** makes of the card just before a restore, so the restore can be undone. |
 | **sds** | SDS Studio's command-line tool. |
 | **Station server** | `sdsstudio-server`, the no-window program that runs scanners and the web remote. |
 | **Status line** | The sentence at the bottom of each tab describing the last thing that happened. |
+| **Sync (card to card)** | **Copy to another card…**: writing one card's favorites lists to the other radio's card. |
 | **Toggle button** | A button that switches ON and OFF and says which on its face. |
 | **Undo history** | The list of edits **Undo** can take back: up to 100 per favorites list, cleared when another tab changes that list. |
 | **Validate** | SDS Studio's check of a list against Uniden's rules before saving. |
 | **Web remote** | The phone and tablet page served by the station server. |
 
 
-# 19. Keyboard Shortcuts
+# 23. Keyboard Shortcuts
 
 *Every key that does something special in SDS Studio, plus the standard keys that work everywhere.*
 
-> **In a nutshell** — SDS Studio is mostly clicked, so it has only a few special keys. On the Program tab, **Ctrl+Z** undoes a list edit, **Ctrl+Y** redoes it, **Ctrl+X**, **Ctrl+C** and **Ctrl+V** cut, copy and paste channels and departments, and **Delete** deletes the selection. **Enter** runs a Database name search, the **+**, **−** and arrow keys zoom and move the Map (click the map first), and **Ctrl+C** stops `sds monitor`. The standard keys — **Tab** to move between boxes, **Space** to press the focused button — work everywhere. There are no menu-bar shortcuts such as Ctrl+S in this version.
+> **In a nutshell** — SDS Studio is mostly clicked, so it has only a few special keys. On the Program tab, **Ctrl+Z** undoes a list edit, **Ctrl+Y** redoes it, **Ctrl+X**, **Ctrl+C** and **Ctrl+V** cut, copy and paste channels and departments, and **Delete** deletes the selection. **Enter** runs a Database name search, the **+**, **−** and arrow keys zoom and move the Map (click the map first), and **Ctrl+C** stops `sds monitor`. The standard keys — **Tab** to move between boxes, **Space** to press the focused button — work everywhere. There are no menu-bar shortcuts such as Ctrl+S in this version. **Enter** in the Database tab's ZIP box or the Trip planner's stop box acts at once.
 
 
 ## Keys That Work Everywhere
@@ -2761,6 +3453,8 @@ Uniden's documents leave some details out or garble them. SDS Studio makes a car
 | **Up** / **Down** arrows | Move through a list, or change the choice in a focused drop-down list. |
 | **Ctrl+C**, **Ctrl+V**, **Ctrl+X**, **Ctrl+A** (Command on a Mac) | Copy, paste, cut and select all inside a text box. On the Program tab, outside a text box, they act on list items (see below). |
 | **Ctrl+Z** (Command+Z on a Mac) | Inside a text box: undo typing. On the Program tab, outside a text box: undo the last list edit (see below). |
+| **Enter** / **Esc** in a question window such as **Restore this backup?** | **Cancel** is the standard button there, so **Enter** and **Esc** both cancel. Click **Restore** to go ahead. |
+| **Enter** / **Esc** in **Create travel list** | **Enter** clicks **Create**; **Esc** clicks **Cancel**. |
 
 
 ## Program Tab
@@ -2786,6 +3480,7 @@ Use **Tab** to leave the **Freq / TGID**, **Tone / NAC** and **Number tag** boxe
 | Key | Where | What it does |
 | --- | --- | --- |
 | **Enter** | In the **Name contains** box | Runs the search, the same as clicking **Search**. |
+| **Enter** | In the **ZIP code (US) or postal code (Canada)** box | Runs **Use ZIP code**: fills in the latitude and longitude and picks the state. |
 
 
 ## Map Tab
@@ -2797,6 +3492,21 @@ Click once on the map so it has the keyboard focus, then:
 | **+** (either the main keyboard or the number pad) | Zoom in. |
 | **−** (either the main keyboard or the number pad) | Zoom out. |
 | **Left**, **Right**, **Up**, **Down** arrows | Move the map a little in that direction. |
+
+
+## Map Tab: Trip Planner
+
+| Key | Where | What it does |
+| --- | --- | --- |
+| **Enter** | In the **ZIP code or lat,lon (Enter adds)** box | Adds the stop (or several, separated by commas), the same as **Add**. |
+
+
+## Discovery Results Window
+
+| Key | Where | What it does |
+| --- | --- | --- |
+| **Ctrl+click** / **Shift+click** | The list of found items | Pick several rows, or a range of rows. |
+| **Ctrl+A** | The list of found items | Pick every row. |
 
 
 ## Command-Line Tool and Station Server
@@ -2822,7 +3532,7 @@ Click once on the map so it has the keyboard focus, then:
 | Click the arrow beside a system | Database results | Opens or closes its departments and sites. |
 
 
-# 20. Menu and Navigation Reference
+# 24. Menu and Navigation Reference
 
 *Every tab, inner tab, toolbar button, menu and window in SDS Studio, and where in this manual each is explained.*
 
@@ -2834,7 +3544,7 @@ Click once on the map so it has the keyboard focus, then:
 | Item | Where | Chapter |
 | --- | --- | --- |
 | Window title **SDS Studio — SDS100 / SDS200** | Title bar | 2 |
-| Update bar: **Download**, **Dismiss** | Top, only when an update exists | 2, 14 |
+| Update bar: **Download**, **Dismiss** | Top, only when an update exists | 2, 18 |
 | Tabs: **Program**, **Database**, **Map**, **Scanner Settings**, **Live**, **Activity**, **Alerts**, **Preferences** | Top row | 2 |
 
 
@@ -2842,9 +3552,9 @@ Click once on the map so it has the keyboard focus, then:
 
 | Area | Controls | Chapter |
 | --- | --- | --- |
-| Toolbar | **Open SD card…**, **Validate**, **Save to card**, **Import CSV…**, **Export CSV…**, **Import ▾**, **Export ▾**, card path | 3, 6 |
-| **Import ▾** menu | **From CHIRP (CSV file)…**, **From an ICS 205 radio plan (CSV file)…**, **From RadioReference…** | 6 |
-| **Export ▾** menu | **ICS 205 radio plan (CSV or printable form)…** | 6 |
+| Toolbar | **Open SD card…**, **Validate**, **Save to card**, **Import CSV…**, **Export CSV…**, **Import ▾**, **Export ▾**, **Copy to another card…**, **Backups…**, **Check against database…**, **Discovery…**, card path | 3, 5, 7, 15, 16 |
+| **Import ▾** menu | **From CHIRP (CSV file)…**, **From an ICS 205 radio plan (CSV file)…**, **From RadioReference…**, **From RepeaterBook (ham repeaters)…** | 7 |
+| **Export ▾** menu | **ICS 205 radio plan (CSV or printable form)…** | 7 |
 | Editing toolbar (second row) | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Sort ▾**, **Number tags ▾**, **Avoid**, **Unavoid**, **Selected: …**, **Clipboard: …** | 4 |
 | **Sort ▾** menu | **By name (A to Z)**, **By name (Z to A)**, **By frequency (low to high)**, **By frequency (high to low)**, **By TGID (low to high)**, **By TGID (high to low)** | 4 |
 | **Number tags ▾** box | **Renumber channels and talkgroups**: **First number**, **Step**, **Renumber**; **Duplicate number tags** | 4 |
@@ -2862,79 +3572,82 @@ Click once on the map so it has the keyboard focus, then:
 
 | Area | Controls | Chapter |
 | --- | --- | --- |
-| Header | **HomePatrol database**, database date and counts, progress bar | 5 |
-| **Find systems** → **State / county** | **State**, **County**, **Statewide systems: included / left out** | 5 |
-| **Find systems** → **Location** | **Latitude (decimal degrees, north +)**, **Longitude (decimal degrees, east +)**, **Radius (miles)**, **Search in**, **Use the scanner's saved location** | 5 |
-| **Find systems** → **Name** | **Name contains**, **Search in** | 5 |
-| **Find systems** | **Search** | 5 |
-| **Results** | Tree with **Whole system** / **Whole system ✓** and **Pick** / **Picked ✓**; **Pick search matches**, **Clear picks** | 5 |
-| **Channels / talkgroups** | **Freq / TGID**, **Name**, **Service** columns | 5 |
-| **Add to favorites list** | **Adds to:**, **Merge same-name systems: ON/OFF**, **Add to favorites list**, copy report | 5 |
+| Header | **HomePatrol database**, database date and counts, the freshness line (model, firmware, ZIP and City table versions, database age), the amber old-database warning, progress bar | 6, 18 |
+| **Find systems** → **State / county** | **State**, **County**, **Statewide systems: included / left out** | 6 |
+| **Find systems** → **Location** | **Latitude (decimal degrees, north +)**, **Longitude (decimal degrees, east +)**, **Radius (miles)**, **Search in**, **ZIP code (US) or postal code (Canada)**, **Use ZIP code**, **Use the scanner's saved location** | 6 |
+| **Find systems** → **Name** | **Name contains**, **Search in** | 6 |
+| **Find systems** | **Search** | 6 |
+| **Results** | Tree with **Whole system** / **Whole system ✓** and **Pick** / **Picked ✓**; **Pick search matches**, **Clear picks** | 6 |
+| **Channels / talkgroups** | **Freq / TGID**, **Name**, **Service** columns | 6 |
+| **Add to favorites list** | **Adds to:**, **Merge same-name systems: ON/OFF**, **Add to favorites list**, copy report | 6 |
 
 
 ## Map
 
 | Area | Controls | Chapter |
 | --- | --- | --- |
-| **Sites and departments** | List of items | 7 |
-| Selected item | **Set location here** / **Click the map… (Cancel)**, **Range (miles)**, **Apply**, **Zoom to selected** | 7 |
-| Map | **+**, **−**, **⤢**, scale bar, credit | 7 |
+| Side-panel tabs | **Sites and departments**, **Trip** | 8, 9 |
+| **Sites and departments** | List of items | 8 |
+| Selected item | **Set location here** / **Click the map… (Cancel)**, **Range (miles)**, **Apply**, **Zoom to selected** | 8 |
+| Map | **+**, **−**, **⤢**, scale bar, credit | 8 |
+| **Trip** | **Stops, in the order you'll drive them** with **↑** and **✕** per stop; **ZIP code or lat,lon (Enter adds)**, **Add**; **Click map to add stops** / **Click the map… (Done)**, **Import GPX…**, **Clear**; **Corridor (miles each side)**; **Find systems along the route**; results by state with **Pick** / **Picked**; **Pick all**, **Pick none**, **Create travel list…** | 9 |
 
 
 ## Scanner Settings
 
 | Area | Controls | Chapter |
 | --- | --- | --- |
-| Toolbar | **Save to card**, **Revert**, **Scanner model:**, card path | 8 |
-| **Settings** list | **General**, **Search & Close Call**, **Custom search ranges**, **Close Call**, **Fire tone-out**, **Weather & SAME**, **Location & clock**, **Display & backlight**, **Battery** (SDS100), **Service types**, **Avoid & IFX lists**, **Broadcast screen**, **Discovery sessions** | 8 |
-| Tables | **+ Add range**, **+ Add channel**, **+ Add group**, **+ Add session**, **Remove**, row count | 8 |
+| Toolbar | **Save to card**, **Revert**, **Scanner model:**, card path | 10 |
+| **Settings** list | **General**, **Search & Close Call**, **Custom search ranges**, **Close Call**, **Fire tone-out**, **Weather & SAME**, **Location & clock**, **Display & backlight**, **Battery** (SDS100), **Service types**, **Avoid & IFX lists**, **Broadcast screen**, **Discovery sessions** | 10 |
+| Tables | **+ Add range**, **+ Add channel**, **+ Add group**, **+ Add session**, **Remove**, row count | 10 |
 
 
 ## Live
 
 | Area | Controls | Chapter |
 | --- | --- | --- |
-| Connection bar | **USB serial**, port list, **↻**, **Network (SDS200)**, address, **Connect**, **Disconnect**, connection badge | 9 |
-| Status card | Model, **● RX**, mode, list, system, department, site, channel, frequency, service type, unit ID, signal, volume/squelch, hold flags | 9 |
-| **Control** | **Act on:** **Channel** / **Department** / **System**; **Hold …** / **Release …**, **Avoid (temporary)**, **Resume scan**, **◀ Previous**, **Next ▶**; **Yes, avoid it** / **Cancel** | 9 |
-| **Scanner keys** | **Menu**, **Func**, **Avoid key**, **Replay**, **◀ Knob**, **Knob push**, **Knob ▶** | 9 |
-| **Recent hits** | **Clear list**; per row **▶ Play**, **Tune rig** | 9, 10, 11 |
-| Panel **Audio** | **SDS200 address**, **Listen: OFF** / **Listen: ON**, **Mute: OFF** / **Mute: ON**, **Volume**, **Record each transmission: ON/OFF**, **Recordings folder:** | 10 |
-| Panel **Rig link** | **rigctld computer**, **Port**, **Rig link: ON/OFF**, **Follow scanner: ON/OFF**, **Tune rig to scanner now**, **Last result** | 11 |
-| Panel **Waterfall** | **Enter waterfall mode**, **Start waterfall** / **Stop waterfall**, **Read band edges**, **Clear**, line count | 11 |
-| Panel **Site analysis** | **Mode**, **Site index**, **Use current site**, **Start**, **Pause** / **Resume**, **Clear** | 11 |
+| Connection bar | **USB serial**, port list, **↻**, **Network (SDS200)**, address, **Connect**, **Disconnect**, connection badge | 11 |
+| Status card | Model, **● RX**, mode, list, system, department, site, channel, frequency, service type, unit ID, signal, volume/squelch, hold flags | 11 |
+| **Control** | **Act on:** **Channel** / **Department** / **System**; **Hold …** / **Release …**, **Avoid (temporary)**, **Resume scan**, **◀ Previous**, **Next ▶**; **Yes, avoid it** / **Cancel** | 11 |
+| **Scanner keys** | **Menu**, **Func**, **Avoid key**, **Replay**, **◀ Knob**, **Knob push**, **Knob ▶** | 11 |
+| **Recent hits** | **Clear list**; per row **▶ Play**, **Tune rig** | 11, 12, 13 |
+| Panel **Audio** | **SDS200 address**, **Listen: OFF** / **Listen: ON**, **Mute: OFF** / **Mute: ON**, **Volume**, **Record each transmission: ON/OFF**, **Recordings folder:** | 12 |
+| Panel **Rig link** | **rigctld computer**, **Port**, **Rig link: ON/OFF**, **Follow scanner: ON/OFF**, **Tune rig to scanner now**, **Last result** | 13 |
+| Panel **Waterfall** | **Enter waterfall mode**, **Start waterfall** / **Stop waterfall**, **Read band edges**, **Clear**, line count | 13 |
+| Panel **Site analysis** | **Mode**, **Site index**, **Use current site**, **Start**, **Pause** / **Resume**, **Clear** | 13 |
 
 
 ## Activity
 
 | Area | Controls | Chapter |
 | --- | --- | --- |
-| Filters | **Show** (**Today**, **Last 7 days**, **Last 30 days**, **Custom range**), **From**, **To**, **System**, search box, **Refresh** | 12 |
-| **Hits** | Hit list, **◀ Newer**, **Older ▶**, details panel with **▶ Play** and **■ Stop** | 12 |
-| **Reports** | **Measure by** (**Number of transmissions**, **Total airtime**), charts, **By system** | 12 |
-| **Unit names** | **Export names to favorites list…**; **Export unit names** box with **Names heard on system**, **Into trunked system**, **Export**, **Cancel**; per row **Name** and **Save** | 12 |
+| Filters | **Show** (**Today**, **Last 7 days**, **Last 30 days**, **Custom range**), **From**, **To**, **System**, search box, **Refresh**, **Export ICS 214…**, **Import from card…** | 14, 15, 16 |
+| **Hits** | Hit list, **◀ Newer**, **Older ▶**, details panel with **▶ Play** and **■ Stop** | 14 |
+| **Reports** | **Measure by** (**Number of transmissions**, **Total airtime**), charts, **By system** | 14 |
+| **Unit names** | **Export names to favorites list…**; **Export unit names** box with **Names heard on system**, **Into trunked system**, **Export**, **Cancel**; per row **Name** and **Save** | 14 |
 
 
 ## Alerts
 
 | Area | Controls | Chapter |
 | --- | --- | --- |
-| **Rules** | Rule list with **On** / **Off**; **Add rule**, **Delete rule**, **Save rules**, **Undo changes**; editor: **Rule name**, **System**, **Department**, **Channel**, **Talkgroup ID (TGID)**, **Frequency**, **Service type**, **Unit ID**, **Trigger**, **Minimum length (seconds)**, **Quiet time after an alert (seconds)**, **Phone priority**, **Tags**, **Phone (ntfy): ON/OFF**, **Home Assistant (MQTT): ON/OFF** | 13 |
-| **Phone alerts (ntfy)** | **Phone alerts: ON/OFF**, **Server address**, **Topic**, **Suggest a topic**, **Default priority**, **Access token**, **Username**, **Password**, **Send test notification**, **Save phone settings**, **Last error** | 13 |
-| **Home Assistant (MQTT)** | **Home Assistant: ON/OFF**, **Broker address**, **Port**, **Encrypted (TLS): ON/OFF**, **Username**, **Password**, **Scanner name**, **Scanner ID**, **Model**, **Test connection**, **Save Home Assistant settings**, **Last error**, **Base topic**, **Discovery prefix**, **Auto-create sensors: ON/OFF** | 13 |
+| **Rules** | Rule list with **On** / **Off**; **Add rule**, **Delete rule**, **Save rules**, **Undo changes**; editor: **Rule name**, **System**, **Department**, **Channel**, **Talkgroup ID (TGID)**, **Frequency**, **Service type**, **Unit ID**, **Trigger**, **Minimum length (seconds)**, **Quiet time after an alert (seconds)**, **Phone priority**, **Tags**, **Phone (ntfy): ON/OFF**, **Home Assistant (MQTT): ON/OFF** | 17 |
+| **Phone alerts (ntfy)** | **Phone alerts: ON/OFF**, **Server address**, **Topic**, **Suggest a topic**, **Default priority**, **Access token**, **Username**, **Password**, **Send test notification**, **Save phone settings**, **Last error** | 17 |
+| **Home Assistant (MQTT)** | **Home Assistant: ON/OFF**, **Broker address**, **Port**, **Encrypted (TLS): ON/OFF**, **Username**, **Password**, **Scanner name**, **Scanner ID**, **Model**, **Test connection**, **Save Home Assistant settings**, **Last error**, **Base topic**, **Discovery prefix**, **Auto-create sensors: ON/OFF** | 17 |
 
 
 ## Preferences
 
 | Section | Controls | Chapter |
 | --- | --- | --- |
-| **Activity database** | **Database file**, **Browse…**, **Open folder**, **Reset to defaults** | 14 |
-| **Recordings and transcription (SDS200 network audio)** | **Recordings folder**, **Browse…**, **Open folder**, **Maximum size**, **Keep for**, **Transcription: ON/OFF**, **Model file**, **Browse…**, **Language**, **Reset to defaults** | 10, 14 |
-| **Map tiles** | **Download map tiles: ON/OFF**, **Tile server**, **Reset to defaults** | 14 |
-| **Updates** | **Check automatically: ON/OFF**, **Check now**, **Reset to defaults** | 14 |
-| **RadioReference** | **Username**, **Forget saved password and app key**, **Reset to defaults** | 14 |
-| **Where SDS Studio keeps its settings** | **Settings file**, **Secrets file**, **Open settings folder** | 14 |
-| Bottom | **Save**, **Undo changes**, **Save and disconnect** / **Don't save** | 14 |
+| **Activity database** | **Database file**, **Browse…**, **Open folder**, **Reset to defaults** | 18 |
+| **Recordings and transcription (SDS200 network audio)** | **Recordings folder**, **Browse…**, **Open folder**, **Maximum size**, **Keep for**, **Transcription: ON/OFF**, **Model file**, **Browse…**, **Language**, **Reset to defaults** | 12, 18 |
+| **Map tiles** | **Download map tiles: ON/OFF**, **Tile server**, **Reset to defaults** | 18 |
+| **Updates** | **Check automatically: ON/OFF**, **Check now**, **Reset to defaults** | 18 |
+| **RadioReference** | **Username**, **Forget saved password and app key**, **Reset to defaults** | 18 |
+| **Database age check** | **Warn after** … **days (0 = never warn)**, **Reset to defaults** | 18 |
+| **Where SDS Studio keeps its settings** | **Settings file**, **Secrets file**, **Open settings folder** | 18 |
+| Bottom | **Save**, **Undo changes**, **Save and disconnect** / **Don't save** | 18 |
 
 
 ## Windows That Open From the Program Tab
@@ -2945,27 +3658,42 @@ Click once on the map so it has the keyboard focus, then:
 | **Unsaved changes** (also appears when you close SDS Studio) | Heading **Save your changes?**, the names of the unsaved favorites lists, **Save**, **Don't save**, **Cancel** | 3 |
 | **Not saved** (after **Save** in that window was blocked) | The reason, **OK** | 3 |
 | **Import channels from CSV** / **Export channels to CSV** | Your computer's file picker | 3 |
-| **Import from CHIRP** | **CHIRP file**, **Browse…**, **System name**, **Department name**, **Service type**, **Use transmit tone to receive: ON/OFF**, **Skipped channels → Avoid: ON/OFF**, **Import**, **Close**, **Import report** | 6 |
-| **Import ICS 205** | **ICS 205 file**, **Browse…**, **System name**, **Department if blank**, **Import**, **Close**, **Import report** | 6 |
-| **Import from RadioReference** | **Username**, **Password**, **App key**, **Remember on this computer: ON/OFF**, **Get an app key…**, **ZIP code**, **Look up**, **Cancel**, **Include encrypted: ON/OFF**, **Copy locations: ON/OFF**, **Select** / **✓ Selected**, **Put them in system**, **Import**, **Close**, **Import report** | 6 |
-| **Export ICS 205** | **Which channels**, form fields 1–6, **Save CSV…**, **Save printable form…**, **Close** | 6 |
+| **Import from CHIRP** | **CHIRP file**, **Browse…**, **System name**, **Department name**, **Service type**, **Use transmit tone to receive: ON/OFF**, **Skipped channels → Avoid: ON/OFF**, **Import**, **Close**, **Import report** | 7 |
+| **Import ICS 205** | **ICS 205 file**, **Browse…**, **System name**, **Department if blank**, **Import**, **Close**, **Import report** | 7 |
+| **Import from RadioReference** | **Username**, **Password**, **App key**, **Remember on this computer: ON/OFF**, **Get an app key…**, **ZIP code**, **Look up**, **Cancel**, **Include encrypted: ON/OFF**, **Copy locations: ON/OFF**, **Select** / **✓ Selected**, **Put them in system**, **Import**, **Close**, **Import report** | 7 |
+| **Export ICS 205** | **Which channels**, form fields 1–6, **Save CSV…**, **Save printable form…**, **Close** | 7 |
+| **Import from RepeaterBook** | **1. Your RepeaterBook token**, **Remember on this computer: ON/OFF**, **Get a token…**; **2. Find repeaters**: **Search by**, **State**, **County** / **City** / **ZIP code** + **within** … **miles**, **Search**, **Cancel**; **Show**: band and mode buttons, **On-air repeaters only: ON/OFF**; **Put them in**: **System**, **Departments**, **Department**, **Use the access tone if no output tone: ON/OFF**, **Set department locations: ON/OFF**, **reach** … **miles**; **3. Choose repeaters**: **Select** / **✓ Selected**, **Details…**, **Select all**, **Select none**; **Data courtesy of RepeaterBook.com.**, **www.repeaterbook.com**, **Import**, **Close**, **Import report** | 7 |
+| **Copy to another card** | **Copy from** + **Browse…**, **Copy to** + **Browse…**, **Remove lists that aren't on the source: ON/OFF**, **Also copy custom searches: ON/OFF**, **Also copy fire tone-outs: ON/OFF**, **Also copy Close Call settings: ON/OFF**, **What will change on the target card** (**Action**, **Favorites list**, **File on target**, **Changes**, **Show the changes**), **Apply**, **Check again**, **Close**, **Report** | 5 |
+| **Backups** | **Backups (newest first)**, **Compared with the card now** (**Show the changes**), **Restore this backup**, **Restore just this list**, **Refresh**, **Close**, **Report** | 5 |
+| **Restore this backup?** / **Restore just this list?** | The question, **Restore**, **Cancel** (the standard button) | 5 |
+| **Check against database** | **Check again**, **Apply all safe changes**, **Show**, **New sites: only near mine** / **New sites: all in the system**, **Show ignored**; per row **Apply**, **Ignore**; **Close** | 16 |
+| **Discovery results** | **Discovery run**, **Read the card again**; found-items list (**Frequency (MHz)** or **TGID**, **Mode / tone**, **Hits**, **Last heard**, **Database name**, **Known?**, **♪**); details, **Recordings on the card**, **▶ Play**, **■ Stop**; **What was read from the card: …**; **Add the selected items to**, **Department name**, **Add to favorites list**, **Close**, **Import report** | 15 |
+
+
+## Windows That Open From the Activity and Map Tabs
+
+| Window title | Controls | Chapter |
+| --- | --- | --- |
+| **Export ICS 214 Activity Log** | **Hits used:**, **1. Incident name**, **2. Operational period from** / **Time from**, **Operational period to** / **Time to**, **3. Name (unit or resource)**, **4. ICS position**, **5. Home agency (and unit)**, **6. Resources assigned**, **8. Prepared by (name)**, **Position/title**, **Date/time prepared**, **Include transcripts: ON/OFF**, **Collapse repeated hits within** … **minutes (0 = off)**, **7. Activity Log preview**, **Save CSV…**, **Save printable form…**, **Save PDF…**, **Close** | 16 |
+| **Import from card — report** | Title with the radio and ESN, summary, counts, skipped lines and notes, **Copy report**, **Close** | 15 |
+| **Create travel list** (Map → Trip) | **Name for the new favorites list**, **Create**, **Cancel** | 9 |
 
 
 ## The Web Remote
 
 | Area | Controls | Chapter |
 | --- | --- | --- |
-| Header | **SDS Studio Station**, connection badge | 16 |
-| **Access token needed** | **Access token**, **Connect** | 16 |
-| Scanner card | **Channel** / **Dept** / **System**, **Hold** / **Release**, **Avoid**, **Scan**, **Next** | 16 |
-| **Recent hits** | The last 50 hits | 16 |
+| Header | **SDS Studio Station**, connection badge | 20 |
+| **Access token needed** | **Access token**, **Connect** | 20 |
+| Scanner card | **Channel** / **Dept** / **System**, **Hold** / **Release**, **Avoid**, **Scan**, **Next** | 20 |
+| **Recent hits** | The last 50 hits | 20 |
 
 
-# 21. Licenses and Credits
+# 25. Licenses and Credits
 
 *SDS Studio's own license, the free software it is built on, the data and services it uses, and the people and documents behind it.*
 
-> **In a nutshell** — SDS Studio is free, open-source software under the **GNU General Public License version 3**. Copyright © 2026 James Rospopo, KE4CON. It is built on other free software, each under its own license (listed below). The street map is © OpenStreetMap contributors. Uniden's database on your card belongs to Uniden and is never copied into SDS Studio.
+> **In a nutshell** — SDS Studio is free, open-source software under the **GNU General Public License version 3**. Copyright © 2026 James Rospopo, KE4CON. It is built on other free software, each under its own license (listed below). The street map is © OpenStreetMap contributors. Uniden's database on your card belongs to Uniden and is never copied into SDS Studio. Repeater data imported from RepeaterBook is **Data courtesy of RepeaterBook.com.**
 
 
 ## SDS Studio's License
@@ -3004,6 +3732,7 @@ Map pictures come from **OpenStreetMap**, © OpenStreetMap contributors, and are
 
 - SDS Studio's card and remote-control features follow Uniden's published **SDS100/SDS150/SDS200 File Specification** (version 2.00) and **SDS100/SDS200 Remote Command Specification** (version 1.02), and Uniden's published RTSP audio trace for the SDS200.
 - The **HomePatrol database** on your card is Uniden's. SDS Studio reads it from your card only; it is never included in SDS Studio, its installers or its source code.
+- The scanner's **ZIP code table** (`BCDx36HP/firmware/ZipTable_….dat`) is also Uniden's. SDS Studio reads it from your card for ZIP code searches and the trip planner; it is never included in SDS Studio either.
 - **Sentinel** is Uniden's own programming software and is not part of SDS Studio.
 
 
@@ -3012,16 +3741,22 @@ Map pictures come from **OpenStreetMap**, © OpenStreetMap contributors, and are
 | Service | Used for | Note |
 | --- | --- | --- |
 | **RadioReference.com** | The **From RadioReference…** import. | Requires your own Premium Subscription and app key; follow RadioReference's terms. |
+| **RepeaterBook.com** | The **From RepeaterBook (ham repeaters)…** import and `sds import-repeaterbook`. | Each user needs their own token for SDS Studio, which RepeaterBook must first approve (not yet). Nothing is cached. Credit required (below). |
 | **ntfy.sh** | Phone alerts on the public server. | Free public service; you can run your own ntfy server instead. |
 | **GitHub** | Update checks and downloads. | SDS Studio only asks whether a newer release exists. |
 | **OpenStreetMap tile servers** | Map pictures. | See **Map Data** above. |
+
+
+## RepeaterBook Data
+
+> **Data courtesy of RepeaterBook.com.** — Ham repeater listings imported with **From RepeaterBook (ham repeaters)…** or `sds import-repeaterbook` come from RepeaterBook.com (https://www.repeaterbook.com/), which requires this credit wherever its data is shown. SDS Studio shows it in the import window, at the top of the import report, and in the command's output. RepeaterBook's data belongs to RepeaterBook and its contributors; follow RepeaterBook's terms when you share lists made from it.
 
 Some of SDS Studio's automated tests use small sample files adapted from the **dsd-neo** project, which is licensed under the GPL version 3 or later and is credited in those test files. They are not part of the installed program.
 
 
 ## Trademarks
 
-Product and company names in this manual — including Uniden, SDS100, SDS200, HomePatrol, Sentinel, RadioReference, Home Assistant, Motorola, MOTOTRBO and Hytera — may be trademarks of their respective owners. SDS Studio is an independent project and is not made, endorsed or supported by Uniden or any of these companies.
+Product and company names in this manual — including Uniden, SDS100, SDS200, HomePatrol, Sentinel, RadioReference, RepeaterBook, Home Assistant, Garmin, Motorola, MOTOTRBO and Hytera — may be trademarks of their respective owners. SDS Studio is an independent project and is not made, endorsed or supported by Uniden or any of these companies.
 
 
 ## Author
