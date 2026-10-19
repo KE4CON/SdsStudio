@@ -123,7 +123,7 @@ public partial class ProgramViewModel : ViewModelBase
         finally { _reloadingLists = false; }
         OpenSession(SelectedList);
         var info = card.ReadScannerInfo();
-        Status = $"{(info is { } i ? $"{i.Model} (firmware {i.Firmware}) — " : "")}{Lists.Count} favorites lists.{profileNote}";
+        Status = $"{(info is { } i ? $"{i.Model} (firmware {i.Firmware}) — " : "")}{DatabaseNodeViewModel.Plural(Lists.Count, "favorites list", "favorites lists")}.{profileNote}";
     }
 
     partial void OnSelectedListChanged(FavoritesListEntry? value)
@@ -472,7 +472,7 @@ public sealed class TreeNodeViewModel
     public string Label => Node switch
     {
         SystemNode s => $"{s.Name}  [{s.SystemType}]",
-        Site s => $"Site: {s.Name}  ({s.Frequencies.Count()} freqs)",
+        Site s => $"Site: {s.Name}  ({DatabaseNodeViewModel.Plural(s.Frequencies.Count(), "freq", "freqs")})",
         ChannelGroup g => $"{g.Name}  ({g.Channels.Count()})",
         TalkgroupGroup g => $"{g.Name}  ({g.Talkgroups.Count()})",
         _ => Node.Name,

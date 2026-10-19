@@ -26,12 +26,15 @@ public sealed class ImportReportViewModel
         Attribution = attribution ?? "";
         var skipped = report.Skipped.Count();
         var warnings = report.Warnings.Count();
-        var notes = report.Issues.Count(i => i.Kind == ImportIssueKind.Info);
+        // The credit line is shown once, under the summary — not again as a note row.
+        bool IsCredit(ImportIssue i) => Attribution.Length > 0 && i.Kind == ImportIssueKind.Info && i.Message == Attribution;
+        var notes = report.Issues.Count(i => i.Kind == ImportIssueKind.Info && !IsCredit(i));
         Summary = $"{Plural(report.Added, "channel/talkgroup", "channels/talkgroups")} added, " +
                   $"{Plural(skipped, "row", "rows")} skipped, {Plural(warnings, "warning", "warnings")}" +
                   (notes > 0 ? $", {Plural(notes, "note", "notes")}" : "") +
                   (source is { Length: > 0 } ? $" — from {source}" : "") + ".";
         Rows = report.Issues
+            .Where(i => !IsCredit(i))
             .OrderBy(i => i.Kind switch { ImportIssueKind.Skipped => 0, ImportIssueKind.Warning => 1, _ => 2 })
             .ThenBy(i => i.Line ?? int.MaxValue)
             .Select(ToRow)

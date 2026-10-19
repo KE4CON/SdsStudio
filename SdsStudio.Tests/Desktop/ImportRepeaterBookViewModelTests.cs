@@ -79,7 +79,7 @@ public class ImportRepeaterBookViewModelTests
         Assert.True(t.App.IsDirty);
         Assert.NotNull(vm.Report);
         Assert.Equal(RepeaterBookAttribution.Line, vm.Report!.Attribution);
-        Assert.Contains(vm.Report.Rows, r => r.Message == RepeaterBookAttribution.Line);
+        Assert.DoesNotContain(vm.Report.Rows, r => r.Message == RepeaterBookAttribution.Line); // shown once, as the header
         Assert.Contains(vm.Report.Rows, r => r.IsSkipped && r.Message.Contains("N3CALL"));
         Assert.Contains("from RepeaterBook", vm.Report.Summary);
     }

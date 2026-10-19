@@ -284,7 +284,7 @@ public partial class TripViewModel : ViewModelBase
             0 => "No route yet.",
             1 => "One stop — add another to make a route.",
             _ => string.Create(CultureInfo.InvariantCulture,
-                $"{DatabaseNodeViewModel.Plural(Stops.Count, "entry", "entries")} · {TripRoute.LengthMiles(pts):0.0} miles (straight lines between the points)"),
+                $"{DatabaseNodeViewModel.Plural(Stops.Count, "stop", "stops")} · {TripRoute.LengthMiles(pts):0.0} miles (straight lines between the points)"),
         };
     }
 

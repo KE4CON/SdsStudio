@@ -42,7 +42,7 @@ public sealed class HpdbCatalog
     public const string CountyInfoKeyword = "CountyInfo";
     /// <summary>
     /// The spec's CountyInfo section heading says "CountyInfo" but its Format line shows the command
-    /// word as "County". Both are accepted until a real hpdb.cfg settles it.
+    /// word as "County". A real SDS200 card (2026-10-18) uses "CountyInfo"; "County" is still accepted.
     /// </summary>
     public const string CountyInfoAltKeyword = "County";
     public const string LocateMeKeyword = "LM";
@@ -216,9 +216,9 @@ public sealed class HpdbCatalog
     // ---- Queries -------------------------------------------------------------------------------
 
     /// <summary>
-    /// Every system in the state's file. The file is the state ("Scan channel (each state)"), so no
-    /// filtering by ParentId/[AreaState] is applied; a system that lists more than one state in
-    /// [AreaState] is found under whichever state's file Uniden put it in.
+    /// Every system in the state's file (no filtering by ParentId/[AreaState]), plus every system in
+    /// the multiple-states file s_000000.hpd whose [AreaState] names this state (see
+    /// <see cref="MultipleStatesId"/>; STARCOM21 lives there).
     /// </summary>
     public IReadOnlyList<HpdbSystem> SystemsInState(int stateId, CancellationToken cancellationToken = default)
     {

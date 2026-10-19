@@ -61,7 +61,7 @@ public sealed class SdCard
     {
         if (!File.Exists(ScannerInfoPath)) return null;
         var rec = Hpd.HpdFile.Load(ScannerInfoPath).Find("Scanner");
-        return rec is null ? null : (rec.Get(0), rec.Get(2));
+        return rec is null ? null : (rec.Get(0).Trim(), rec.Get(2).Trim()); // F_Ver has a trailing space on a real SDS200
     }
 
     /// <summary>

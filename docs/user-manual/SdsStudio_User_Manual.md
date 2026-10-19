@@ -1288,7 +1288,7 @@ Stops are listed under **Stops, in the order you'll drive them**, each with a pu
 | **↑** | Moves that stop one place earlier in the route. |
 | **✕** | Removes that stop. |
 | **Clear** | Removes every stop and the results. |
-| The gray line under the buttons | The route so far, for example **4 entries · 72.8 miles (straight lines between the points)**. A GPX track counts as one entry. |
+| The gray line under the buttons | The route so far, for example **4 stops · 72.8 miles (straight lines between the points)**. A GPX track counts as one stop. |
 
 ![Adding stops by clicking the map: Click the map… (Done) is on, three stops have been clicked, and the shaded band around the purple route is the 10-mile corridor.](../internal/screenshots/trip-4-click-map-stops.png)
 

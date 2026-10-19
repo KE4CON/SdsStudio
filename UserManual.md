@@ -415,7 +415,7 @@ Shows every site and department of the open list on an OpenStreetMap street map 
 order you'll drive them** (numbered, with **↑** and **✕**; **No stops yet**); **ZIP code or lat,lon
 (Enter adds)** + **Add** (several comma-separated; Canadian postal codes work); **Click map to add
 stops** / **Click the map… (Done)**; **Import GPX…** (**Choose a GPX track or route**); **Clear**; route
-line such as **4 entries · 72.8 miles (straight lines between the points)**; **Corridor (miles each
+line such as **4 stops · 72.8 miles (straight lines between the points)**; **Corridor (miles each
 side)** (10); **Find systems along the route**. Results: *9 systems within 10 mi of the route · 72.8
 miles · PS → LK*, grouped by state leg (**mile 0–23 · 7 systems**), each system with **mile 0–73 ·
 P25Standard · 3 in reach** and **Pick** / **Picked** (start unpicked); clicking one draws its
