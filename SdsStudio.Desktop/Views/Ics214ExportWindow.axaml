@@ -1,0 +1,122 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        xmlns:conv="using:SdsStudio.Desktop.Converters"
+        x:Class="SdsStudio.Desktop.Views.Ics214ExportWindow"
+        x:DataType="vm:Ics214ExportViewModel"
+        Title="Export ICS 214 Activity Log" Width="920" Height="800" MinWidth="640" MinHeight="560"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <!-- House rule: every ToggleButton gets all three selectors. -->
+    <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D7E3F0" />
+    </Style>
+    <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="TextBlock.col">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="14">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Classes="h" Text="Export an ICS 214 Activity Log" FontSize="16" Margin="0,0,0,2" />
+      <TextBlock TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,4"
+                 Text="Every hit that matches the Activity tab's filter becomes a line in block 7 (Activity Log), for example &quot;14:02  McHenry Fire: Dispatch — 154.2500 — 0:42&quot;. Fill in the other blocks below, then save a CSV, a printable form (open it in your browser and print it) or a PDF." />
+      <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
+        <Run Text="Hits used: " FontWeight="SemiBold" /><Run Text="{Binding FilterDescription}" />
+      </TextBlock>
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom">
+      <WrapPanel Margin="0,8,0,0">
+        <Button Content="Save CSV…" Click="SaveCsv_Click" IsEnabled="{Binding !IsBusy}" />
+        <Button Content="Save printable form…" Classes="accent" Click="SaveHtml_Click" IsEnabled="{Binding !IsBusy}" />
+        <Button Content="Save PDF…" Click="SavePdf_Click" IsEnabled="{Binding CanSavePdf}" ToolTip.Tip="{Binding PdfTip}" />
+        <Button Content="Close" Click="Close_Click" />
+      </WrapPanel>
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,4,0,0" />
+    </StackPanel>
+
+    <Grid RowDefinitions="Auto,Auto,*">
+      <!-- Form blocks -->
+      <Grid ColumnDefinitions="190,*,110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+        <TextBlock Classes="label" Text="1. Incident name" />
+        <TextBox Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding IncidentName}" PlaceholderText="for example Fox River Flood 2026" />
+
+        <TextBlock Grid.Row="1" Classes="label" Text="2. Operational period from" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding OperationalPeriodDateFrom}" Margin="0,0,12,6" PlaceholderText="date (month/day/year)" />
+        <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="Time from" />
+        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding OperationalPeriodTimeFrom}" PlaceholderText="24-hour, for example 07:00" />
+
+        <TextBlock Grid.Row="2" Classes="label" Text="    Operational period to" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding OperationalPeriodDateTo}" Margin="0,0,12,6" PlaceholderText="date (month/day/year)" />
+        <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="Time to" />
+        <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding OperationalPeriodTimeTo}" PlaceholderText="24-hour, for example 19:00" />
+
+        <TextBlock Grid.Row="3" Classes="label" Text="3. Name (unit or resource)" />
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding UnitName}" Margin="0,0,12,6" PlaceholderText="for example Communications Unit" />
+        <TextBlock Grid.Row="3" Grid.Column="2" Classes="label" Text="4. ICS position" />
+        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding IcsPosition}" />
+
+        <TextBlock Grid.Row="4" Classes="label" Text="5. Home agency (and unit)" />
+        <TextBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding HomeAgency}" PlaceholderText="for example McHenry County ARES" />
+
+        <TextBlock Grid.Row="5" Classes="label" Text="6. Resources assigned" VerticalAlignment="Top" Margin="0,6,0,0" />
+        <TextBox Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding ResourcesText}" AcceptsReturn="True" TextWrapping="Wrap"
+                 Height="58" PlaceholderText="One per line: Name, ICS Position, Home Agency — for example J. Smith, Radio Operator, McHenry County ARES" />
+
+        <TextBlock Grid.Row="6" Classes="label" Text="8. Prepared by (name)" />
+        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding PreparedByName}" Margin="0,0,12,6" PlaceholderText="for example Jim Smith, KE4CON" />
+        <TextBlock Grid.Row="6" Grid.Column="2" Classes="label" Text="Position/title" />
+        <TextBox Grid.Row="6" Grid.Column="3" Text="{Binding PreparedByPosition}" />
+
+        <TextBlock Grid.Row="7" Classes="label" Text="    Date/time prepared" />
+        <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding PreparedDateTime}" Margin="0,0,12,6" />
+      </Grid>
+
+      <!-- Options -->
+      <WrapPanel Grid.Row="1" Margin="0,4,0,4">
+        <ToggleButton IsChecked="{Binding IncludeTranscripts}" Margin="0,0,16,6" VerticalAlignment="Center"
+                      Content="{Binding IncludeTranscripts, Converter={x:Static conv:Ics214TranscriptsButtonTextConverter.Instance}}"
+                      ToolTip.Tip="Adds what was said (the speech-to-text transcript) after each line, when one was saved." />
+        <TextBlock Classes="label" Text="Collapse repeated hits within" Margin="0,0,6,6" />
+        <NumericUpDown Value="{Binding CollapseMinutes}" Minimum="0" Maximum="1440" Increment="1" FormatString="0" Width="120" Margin="0,0,6,6"
+                       ToolTip.Tip="Hits on the same channel that start this close together become one line (&quot;5 transmissions 14:02–14:09&quot;). 0 = one line per hit." />
+        <TextBlock Classes="label" Text="minutes (0 = off)" Margin="0,0,6,6" />
+      </WrapPanel>
+
+      <!-- Preview of block 7 -->
+      <DockPanel Grid.Row="2">
+        <TextBlock DockPanel.Dock="Top" Classes="h" Text="{Binding CountText, StringFormat='7. Activity Log preview — {0}'}" TextWrapping="Wrap" />
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="130,*" Margin="7,0,0,2">
+          <TextBlock Classes="col" FontWeight="SemiBold" Text="Date/Time" />
+          <TextBlock Grid.Column="1" Classes="col" FontWeight="SemiBold" Text="Notable Activities" />
+        </Grid>
+        <Border BorderBrush="#40808080" BorderThickness="1" CornerRadius="4">
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Preview}" Margin="6,4">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:Ics214PreviewRow">
+                  <Grid ColumnDefinitions="130,*" Margin="0,1">
+                    <TextBlock Classes="col" Text="{Binding DateTime}" />
+                    <TextBlock Grid.Column="1" Classes="col" Text="{Binding Activity}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

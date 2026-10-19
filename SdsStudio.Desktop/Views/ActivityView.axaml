@@ -58,6 +58,8 @@
                ToolTip.Tip="Finds hits whose system, department, channel, frequency, talkgroup ID, service type, favorites list or transcript contains this text." />
       <Button Content="Refresh" Command="{Binding RefreshCommand}"
               ToolTip.Tip="Read the activity log again. It also refreshes by itself a couple of seconds after each new hit." />
+      <Button Content="Export ICS 214…" Click="ExportIcs214_Click"
+              ToolTip.Tip="Make an ICS 214 Activity Log (CSV, printable form or PDF) from the hits this filter shows." />
     </WrapPanel>
 
     <!-- Status + where the database lives -->

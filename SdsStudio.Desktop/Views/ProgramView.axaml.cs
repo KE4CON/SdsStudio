@@ -139,4 +139,5 @@ public partial class ProgramView : UserControl
     private async void ImportIcs205_Click(object? sender, RoutedEventArgs e) => await ImportMenu.OpenIcs205Async(this);
     private async void ImportRadioReference_Click(object? sender, RoutedEventArgs e) => await ImportMenu.OpenRadioReferenceAsync(this);
     private async void ExportIcs205_Click(object? sender, RoutedEventArgs e) => await ImportMenu.OpenIcs205ExportAsync(this);
+    private async void CheckDatabase_Click(object? sender, RoutedEventArgs e) => await DbChangesWindow.OpenAsync(this, Vm);
 }

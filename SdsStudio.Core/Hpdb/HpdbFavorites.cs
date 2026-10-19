@@ -126,9 +126,35 @@ public static class HpdbFavorites
         return FavoritesList.FromHpdFile(file).Systems.Single();
     }
 
+    /// <summary>
+    /// A detached, cleaned favorites-format copy of one database item — a site (with its T-Freqs and
+    /// band plan), a department, a channel or a talkgroup — with the same cleaning rules as
+    /// <see cref="BuildCopy"/> (ids blanked, AreaState/AreaCounty dropped). Used by the "what changed
+    /// in the database" report to add a new talkgroup or site to an existing favorites system.
+    /// </summary>
+    public static T CopyItem<T>(T item) where T : HpdNode
+    {
+        var copy = Editing.NodeCloner.Clone(item);
+        DropAreaRecords(copy);
+        foreach (var r in copy.Flatten()) CleanInPlace(r);
+        return copy;
+    }
+
+    private static void DropAreaRecords(HpdNode node)
+    {
+        node.Children.RemoveAll(c => c is HpdRecord r && DroppedKeywords.Contains(r.Keyword));
+        foreach (var child in node.Children.OfType<HpdNode>()) DropAreaRecords(child);
+    }
+
     private static HpdRecord Clean(HpdRecord source)
     {
         var r = source.Clone();
+        CleanInPlace(r);
+        return r;
+    }
+
+    private static void CleanInPlace(HpdRecord r)
+    {
         if (r.Keyword == SiteFrequency.Keyword)
         {
             // "Reserve(MyId) is always TFreqId=0" — kept; ParentId (the HPDB SiteId) is not needed.
@@ -143,7 +169,6 @@ public static class HpdbFavorites
         {
             r.Set(MyIdColumn, string.Empty);
         }
-        return r;
     }
 
     private static SystemNode? FindSameSystem(FavoritesList target, SystemNode copy) =>
