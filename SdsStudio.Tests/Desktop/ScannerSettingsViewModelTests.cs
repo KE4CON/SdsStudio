@@ -12,6 +12,15 @@ namespace SdsStudio.Tests.Desktop;
 public sealed class ScannerSettingsViewModelTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "SdsStudioSettingsTests_" + Guid.NewGuid().ToString("N"));
+    // Keep the activity database in the temp folder too — never the real ~/.config/SdsStudio (another
+    // process's newer activity.db there once broke these tests, 2026-10-18).
+    private SettingsStore IsolatedStore()
+    {
+        var store = new SettingsStore(Path.Combine(_root, "settings"));
+        store.Update(s => s with { Activity = s.Activity with { DatabasePath = Path.Combine(_root, "activity.db") } });
+        return store;
+    }
+
     private string DataRoot => Path.Combine(_root, "card", SdCard.DataFolderName);
     private string ProfilePath => Path.Combine(DataRoot, ProfileConfig.FileName);
     private string DiscoveryPath => Path.Combine(DataRoot, DiscoveryConfig.FileName);
@@ -36,7 +45,7 @@ public sealed class ScannerSettingsViewModelTests : IDisposable
     {
         if (productName is not null)
             File.WriteAllText(ProfilePath, File.ReadAllText(ProfilePath).Replace("ProductName\tSDS100", $"ProductName\t{productName}"));
-        var app = new AppServices(new SettingsStore(Path.Combine(_root, "settings")));
+        var app = new AppServices(IsolatedStore());
         var vm = new ScannerSettingsViewModel(app);
         app.Card = SdCard.Open(Path.Combine(_root, "card"));
         return (vm, app);
@@ -67,7 +76,7 @@ public sealed class ScannerSettingsViewModelTests : IDisposable
     [Fact]
     public void Without_a_card_it_asks_for_one()
     {
-        var vm = new ScannerSettingsViewModel(new AppServices(new SettingsStore(Path.Combine(_root, "settings"))));
+        var vm = new ScannerSettingsViewModel(new AppServices(IsolatedStore()));
         Assert.False(vm.HasProfile);
         Assert.Equal(ScannerSettingsViewModel.NoCardText, vm.Message);
         Assert.Empty(vm.Sections);

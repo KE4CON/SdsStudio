@@ -176,15 +176,49 @@ public sealed class SdCard
 
     public string? LastBackupPath { get; private set; }
 
+    /// <summary>Folder-name prefix of a favorites_lists backup: favorites_lists_yyyyMMdd_HHmmss[_n].</summary>
+    public const string FavoritesBackupPrefix = "favorites_lists_";
+    /// <summary>Timestamp format used in every backup name (local time, second resolution).</summary>
+    public const string BackupStampFormat = "yyyyMMdd_HHmmss";
+
     private void BackupOnce()
     {
-        if (LastBackupPath is not null || !Directory.Exists(FavoritesFolder)) return;
-        var dest = Path.Combine(BackupRoot, $"favorites_lists_{DateTime.Now:yyyyMMdd_HHmmss}");
+        if (LastBackupPath is not null) return;
+        TakeBackup();
+    }
+
+    /// <summary>
+    /// Always takes a NEW backup of favorites_lists (even if this session object already took one)
+    /// and makes it <see cref="LastBackupPath"/>. Used before a restore or a card-to-card sync, so
+    /// the operation can itself be undone. Returns null when the card has no favorites_lists yet.
+    /// The folder name is unique: a second backup in the same second gets a "_2" (then "_3"...)
+    /// suffix instead of overwriting the first.
+    /// </summary>
+    public string? TakeBackup()
+    {
+        if (!Directory.Exists(FavoritesFolder)) return null;
+        var dest = UniquePath(Path.Combine(BackupRoot, $"{FavoritesBackupPrefix}{DateTime.Now.ToString(BackupStampFormat, System.Globalization.CultureInfo.InvariantCulture)}"), "");
         Directory.CreateDirectory(dest);
         foreach (var f in Directory.GetFiles(FavoritesFolder))
-            File.Copy(f, Path.Combine(dest, Path.GetFileName(f)), overwrite: true);
+            File.Copy(f, Path.Combine(dest, Path.GetFileName(f)), overwrite: false);
         LastBackupPath = dest;
+        return dest;
     }
+
+    /// <summary><paramref name="basePath"/> + <paramref name="extension"/>, or basePath_2, _3... if that already exists.</summary>
+    private static string UniquePath(string basePath, string extension)
+    {
+        var candidate = basePath + extension;
+        for (int n = 2; Directory.Exists(candidate) || File.Exists(candidate); n++)
+            candidate = $"{basePath}_{n}{extension}";
+        return candidate;
+    }
+
+    /// <summary>True when both objects point at the same BCDx36HP folder on disk.</summary>
+    public bool IsSameCardAs(SdCard other) =>
+        string.Equals(Path.GetFullPath(DataRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                      Path.GetFullPath(other.DataRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                      OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     private readonly Dictionary<string, string> _settingsBackups = new(StringComparer.Ordinal);
 
@@ -192,18 +226,19 @@ public sealed class SdCard
     public IReadOnlyDictionary<string, string> SettingsBackupPaths => _settingsBackups;
 
     /// <summary>Copies a settings file (once per session object) to SdsStudio_backups/&lt;name&gt;_&lt;stamp&gt;.cfg.</summary>
-    private void BackupSettingsFileOnce(string path)
+    internal void BackupSettingsFileOnce(string path)
     {
         var name = Path.GetFileName(path);
         if (_settingsBackups.ContainsKey(name) || !File.Exists(path)) return;
         Directory.CreateDirectory(BackupRoot);
-        var dest = Path.Combine(BackupRoot, $"{Path.GetFileNameWithoutExtension(name)}_{DateTime.Now:yyyyMMdd_HHmmss}{Path.GetExtension(name)}");
-        File.Copy(path, dest, overwrite: true);
+        var stamp = DateTime.Now.ToString(BackupStampFormat, System.Globalization.CultureInfo.InvariantCulture);
+        var dest = UniquePath(Path.Combine(BackupRoot, $"{Path.GetFileNameWithoutExtension(name)}_{stamp}"), Path.GetExtension(name));
+        File.Copy(path, dest, overwrite: false);
         _settingsBackups[name] = dest;
     }
 
     /// <summary>"PC application must delete this file, when it writes program data to scanner." — File Spec.</summary>
-    private void InvalidateResumeState()
+    internal void InvalidateResumeState()
     {
         if (File.Exists(AppDataPath)) File.Delete(AppDataPath);
     }

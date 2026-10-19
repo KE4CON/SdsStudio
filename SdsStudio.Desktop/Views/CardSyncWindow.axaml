@@ -1,0 +1,153 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        xmlns:conv="using:SdsStudio.Desktop.Converters"
+        xmlns:val="using:SdsStudio.Core.Validation"
+        x:Class="SdsStudio.Desktop.Views.CardSyncWindow"
+        x:DataType="vm:CardSyncViewModel"
+        Title="Copy to another card" Width="940" Height="840" MinWidth="640" MinHeight="560"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <!-- House rule: every ToggleButton gets all three selectors. -->
+    <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D7E3F0" />
+    </Style>
+    <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.explain">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Opacity" Value="0.8" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="TextBlock.action">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#2E6DA4" />
+    </Style>
+    <Style Selector="TextBlock.action.add"><Setter Property="Foreground" Value="#2E7D32" /></Style>
+    <Style Selector="TextBlock.action.update"><Setter Property="Foreground" Value="#9A6700" /></Style>
+    <Style Selector="TextBlock.action.remove"><Setter Property="Foreground" Value="#C62828" /></Style>
+    <Style Selector="TextBlock.action.quiet"><Setter Property="Foreground" Value="Gray" /></Style>
+    <!-- A compact "Show the changes" expander (Fluent's default header is 48 px tall). -->
+    <Style Selector="Expander.changes">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Expander.changes /template/ ToggleButton#ExpanderHeader">
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="14">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Classes="h" Text="Copy favorites lists to another card" FontSize="16" Margin="0,0,0,2" />
+      <TextBlock Classes="explain"
+                 Text="Keep one set of favorites lists and write it to both radios. Pick the card to copy from and the other radio's card to copy to; the list below shows exactly what will change before anything is written. The other radio's own settings (volume, squelch, backlight, battery, location, display) are never copied." />
+
+      <Grid ColumnDefinitions="110,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+        <TextBlock Classes="label" Text="Copy from" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" Text="{Binding SourcePath}" Margin="0,0,6,2"
+                 PlaceholderText="The card with the lists you want on both radios" />
+        <Button Grid.Column="2" Content="Browse…" Click="BrowseSource_Click" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SourceText}" Classes="explain" FontSize="12" />
+
+        <TextBlock Grid.Row="2" Classes="label" Text="Copy to" VerticalAlignment="Center" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding TargetPath}" Margin="0,0,6,2"
+                 PlaceholderText="Click Browse… to choose the other radio's SD card" />
+        <Button Grid.Row="2" Grid.Column="2" Content="Browse…" Click="BrowseTarget_Click" />
+        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding TargetText}" Classes="explain" FontSize="12" />
+      </Grid>
+
+      <WrapPanel Margin="110,0,0,2">
+        <ToggleButton IsChecked="{Binding DeleteExtraLists}" Margin="0,0,6,4"
+                      Content="{Binding DeleteExtraLists, Converter={x:Static conv:CardSyncDeleteExtraButtonTextConverter.Instance}}"
+                      ToolTip.Tip="When ON, favorites lists that are only on the target card are deleted (they are in the target's backup first). When OFF they are left alone." />
+      </WrapPanel>
+      <TextBlock Classes="explain" Margin="110,0,0,4"
+                 Text="Scanner settings are per radio and stay as each radio has them. These three can be copied too, if you want them the same on both:" />
+      <WrapPanel Margin="110,0,0,6">
+        <ToggleButton IsChecked="{Binding CopyCustomSearches}" Margin="0,0,6,4"
+                      Content="{Binding CopyCustomSearches, Converter={x:Static conv:CardSyncSearchesButtonTextConverter.Instance}}"
+                      ToolTip.Tip="Copy the custom search ranges (profile.cfg LimitSearch lines)." />
+        <ToggleButton IsChecked="{Binding CopyToneOuts}" Margin="0,0,6,4"
+                      Content="{Binding CopyToneOuts, Converter={x:Static conv:CardSyncToneOutsButtonTextConverter.Instance}}"
+                      ToolTip.Tip="Copy the fire tone-out channels (profile.cfg ToneOut lines)." />
+        <ToggleButton IsChecked="{Binding CopyCloseCall}" Margin="0,0,6,4"
+                      Content="{Binding CopyCloseCall, Converter={x:Static conv:CardSyncCloseCallButtonTextConverter.Instance}}"
+                      ToolTip.Tip="Copy the Close Call settings line (bands, pause, alert). The Close Call mode itself stays as each radio has it." />
+      </WrapPanel>
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom">
+      <ItemsControl ItemsSource="{Binding Issues}" IsVisible="{Binding Issues.Count}" Margin="0,6,0,0" MaxHeight="120">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="val:ValidationIssue">
+            <TextBlock Text="{Binding}" FontFamily="monospace" FontSize="12" TextWrapping="Wrap" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Spacing="0">
+        <Button Content="Apply" Classes="accent" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}"
+                ToolTip.Tip="Write the changes above to the target card. The target is backed up first and app_data.cfg is removed afterwards, as Uniden requires." />
+        <Button Content="Check again" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="Read both cards again and rebuild the list" />
+        <Button Content="Close" Click="Close_Click" />
+      </StackPanel>
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" />
+      <Border BorderBrush="#2E7D32" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,6,0,0" IsVisible="{Binding HasReport}">
+        <StackPanel>
+          <TextBlock Classes="h" Text="Report" Margin="0,0,0,2" />
+          <SelectableTextBlock Text="{Binding Report}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <Border BorderBrush="Gray" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,4,0,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+          <TextBlock Classes="h" Text="What will change on the target card" Margin="0" />
+          <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        </StackPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="90,210,190,*" Margin="0,0,0,4" IsVisible="{Binding HasPreview}" Opacity="0.7">
+          <TextBlock Text="Action" FontSize="12" />
+          <TextBlock Grid.Column="1" Text="Favorites list" FontSize="12" />
+          <TextBlock Grid.Column="2" Text="File on target" FontSize="12" />
+          <TextBlock Grid.Column="3" Text="Changes" FontSize="12" />
+        </Grid>
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SyncPreviewRow">
+                <StackPanel Margin="0,2">
+                  <Grid ColumnDefinitions="90,210,190,*">
+                    <TextBlock Classes="action" Classes.add="{Binding IsAdd}" Classes.update="{Binding IsUpdate}"
+                               Classes.remove="{Binding IsRemove}" Classes.quiet="{Binding IsQuiet}" Text="{Binding Action}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="2" Text="{Binding Files}" FontFamily="monospace" FontSize="12" VerticalAlignment="Top" TextWrapping="Wrap" Margin="0,2,8,0" />
+                    <StackPanel Grid.Column="3">
+                      <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" />
+                      <Expander Classes="changes" Header="Show the changes" IsVisible="{Binding HasChanges}" Margin="0,3,0,2" Padding="8,4">
+                        <ItemsControl ItemsSource="{Binding Changes}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                              <TextBlock Text="{Binding}" FontFamily="monospace" FontSize="12" TextWrapping="Wrap" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </Expander>
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+  </DockPanel>
+</Window>
