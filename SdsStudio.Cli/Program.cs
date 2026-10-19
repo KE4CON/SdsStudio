@@ -19,7 +19,7 @@ using SdsStudio.Services.Updates;
 
 return await Cli.RunAsync(args);
 
-static class Cli
+static partial class Cli
 {
     const string Usage = $"""
         sds — SDS100 / SDS200 programming and control
@@ -49,11 +49,17 @@ static class Cli
           sds trip      <card> --stops 60098,53703 [--width 10] [--gpx file.gpx]
                                                        Systems along a route, in the order you'll reach them
                                                        (stops: ZIP codes or lat,lon; --width: miles either side)
+          sds db-changes <card> <f_xxxxxx.hpd> [--state IL] [--all-sites]
+                                                       What changed in the database since the list was made
 
         Import / export
           sds import-chirp  <in.csv> <file.hpd> [--system "{ChirpCsvImporter.DefaultSystemName}"] [--dept "Repeaters"]
           sds import-ics205 <in.csv> <file.hpd> [--system "{Ics205.DefaultSystemName}"]
           sds export-ics205 <file.hpd> <out.csv | out.html> [--incident "Name"]
+          sds export-ics214 --from 2026-10-18 [--to 2026-10-19] --incident "Name" <out.html | out.csv | out.pdf>
+                            [--system "Name"] [--search "text"] [--name "Unit"] [--position "Radio Operator"]
+                            [--agency "Agency"] [--prepared-by "Name"] [--collapse 5] [--no-transcripts] [--db activity.db]
+                                                       ICS 214 Activity Log from the activity database
 
         Live control (serial: --serial /dev/ttyACM0 | COM3; network SDS200: --udp 192.168.1.50 [--udp-port 50536])
           sds ports                                    List serial ports
@@ -94,6 +100,8 @@ static class Cli
                 "import-chirp" => ImportChirp(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? ChirpCsvImporter.DefaultSystemName, Option(args, "--dept")),
                 "import-ics205" => ImportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? Ics205.DefaultSystemName),
                 "export-ics205" => ExportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--incident") ?? ""),
+                "export-ics214" => await ExportIcs214(args),
+                "db-changes" => DbChanges(args),
                 "report" => await Report(int.TryParse(Option(args, "--days"), out var d) ? d : 7),
                 "check-update" => await CheckUpdate(),
                 "ports" => Ports(),

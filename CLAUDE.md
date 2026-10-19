@@ -236,6 +236,16 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   matched sites); the state-by-nearest-ZIP-center rule and its 15-mile margin (a heuristic; the
   ZIP table has centers, not boundaries); GPX files from real Garmin/phone exports (tested only
   with hand-written GPX 1.0/1.1). The route is straight great-circle lines between stops, not roads.
+- ICS 214 export (Activity tab, `sds export-ics214`): layout and block labels follow FEMA's ICS 214
+  v3.1 PDF (training.fema.gov); page 1 = 24 activity rows, continuation = 36 (counted on that PDF);
+  long rows are paged at ~95 characters per printed row (an estimate). PDF goes through LibreOffice's
+  "HTML (StarWriter)" import + writer_pdf_Export — measured only with LibreOffice 24.2 on Linux, not
+  yet on Windows/macOS; the HTML page itself was checked in WebKit, not in Chrome/Edge/Safari.
+- Database changes (Program tab "Check against database…", `sds db-changes`): the matching rules are
+  SDS Studio's own (favorites carry no HPDB ids, so names, frequencies and TGIDs decide; a renamed
+  department/site must keep half its frequencies; "nearby" new sites = tower inside the range circle
+  of a site you have). Added talkgroups/channels/sites are copied like the Database tab copies them
+  (HPDB lines verbatim, ids blanked) — not yet loaded on a radio after an Apply.
 
 ## NuGet Packages (list here BEFORE adding — see "What NOT to do")
 - Avalonia 12.x (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter),

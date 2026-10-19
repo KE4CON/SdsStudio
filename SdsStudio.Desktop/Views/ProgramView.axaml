@@ -127,6 +127,8 @@
                   ToolTip.Tip="Write this card's favorites lists to your other radio's card (SDS100 ⇄ SDS200). Shows what will change first; the other card is backed up before writing." />
           <Button Content="Backups…" Click="Backups_Click" IsEnabled="{Binding HasCard}"
                   ToolTip.Tip="See the backups SDS Studio made of this card, compare one with the card now, and restore it (or one list)." />
+          <Button Content="Check against database…" Click="CheckDatabase_Click" IsEnabled="{Binding HasList}"
+                  ToolTip.Tip="Compare this list with the card's HomePatrol database: renamed or removed talkgroups and channels, new talkgroups, sites and service types" />
           <TextBlock Text="{Binding CardPath}" Classes="label" Margin="12,0,0,6" />
         </WrapPanel>
 

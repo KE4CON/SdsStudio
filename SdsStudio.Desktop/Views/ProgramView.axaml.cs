@@ -143,4 +143,5 @@ public partial class ProgramView : UserControl
     // Card tools — the windows live in Views/CardSyncWindow and Views/BackupsWindow.
     private async void CopyToCard_Click(object? sender, RoutedEventArgs e) => await CardToolsMenu.OpenSyncAsync(this);
     private async void Backups_Click(object? sender, RoutedEventArgs e) => await CardToolsMenu.OpenBackupsAsync(this);
+    private async void CheckDatabase_Click(object? sender, RoutedEventArgs e) => await DbChangesWindow.OpenAsync(this, Vm);
 }

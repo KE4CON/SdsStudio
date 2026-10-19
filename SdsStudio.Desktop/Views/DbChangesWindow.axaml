@@ -1,0 +1,119 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SdsStudio.Desktop.ViewModels"
+        xmlns:conv="using:SdsStudio.Desktop.Converters"
+        x:Class="SdsStudio.Desktop.Views.DbChangesWindow"
+        x:DataType="vm:DbChangesViewModel"
+        Title="Check against database" Width="1040" Height="760" MinWidth="700" MinHeight="460"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <!-- House rule: every ToggleButton gets all three selectors. -->
+    <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2E6DA4" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D7E3F0" />
+    </Style>
+    <Style Selector="ToggleButton:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3D80BD" /><Setter Property="TextBlock.Foreground" Value="White" />
+    </Style>
+    <!-- Kind badges -->
+    <Style Selector="Border.badge">
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="Margin" Value="0,2,8,0" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Background" Value="#808080" />
+    </Style>
+    <Style Selector="Border.badge TextBlock">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.badge.renamed"><Setter Property="Background" Value="#2E6DA4" /></Style>
+    <Style Selector="Border.badge.gone"><Setter Property="Background" Value="#B03A2E" /></Style>
+    <Style Selector="Border.badge.new"><Setter Property="Background" Value="#2E7D32" /></Style>
+    <Style Selector="Border.badge.changed"><Setter Property="Background" Value="#B7791F" /></Style>
+    <Style Selector="TextBlock.cell">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,10,0" />
+    </Style>
+    <Style Selector="Button.row">
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="Margin" Value="0,0,4,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="14">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Classes="h" Text="What changed in the database" FontSize="16" Margin="0,0,0,2" />
+      <TextBlock TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,6">
+        <Run Text="Compares every system, department, channel, talkgroup and site in the favorites list" />
+        <Run Text="{Binding ListName, StringFormat='&quot;{0}&quot;'}" FontWeight="SemiBold" />
+        <Run Text="with the HomePatrol database on the card. Apply takes the database's version (renames and additions only); Ignore hides a row. Nothing is removed from your list." />
+      </TextBlock>
+      <WrapPanel>
+        <Button Content="Check again" Command="{Binding CheckCommand}" IsEnabled="{Binding !IsBusy}" />
+        <Button Content="Apply all safe changes" Classes="accent" Command="{Binding ApplyAllCommand}" IsEnabled="{Binding CanApplyAll}"
+                ToolTip.Tip="Applies every rename and addition the Show box is showing, as one step you can undo on the Program tab." />
+        <TextBlock Classes="label" Text="Show" Margin="8,0,6,6" />
+        <ComboBox ItemsSource="{x:Static vm:DbChangesViewModel.ShowChoices}" SelectedIndex="{Binding ShowIndex}" Width="220" Margin="0,0,12,6" />
+        <ToggleButton IsChecked="{Binding NearbySitesOnly}" Margin="0,0,6,6" IsEnabled="{Binding !IsBusy}"
+                      Content="{Binding NearbySitesOnly, Converter={x:Static conv:DbChangesNearbySitesButtonTextConverter.Instance}}"
+                      ToolTip.Tip="On: list a database site you don't have only when its tower is inside the coverage circle of a site you already have. Off: list every site of the system you don't have." />
+        <Button Content="Show ignored" Command="{Binding ShowIgnoredCommand}" IsVisible="{Binding HasIgnored}" />
+      </WrapPanel>
+      <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" Margin="0,2,0,0" />
+      <TextBlock Text="{Binding DatabaseText}" Opacity="0.7" FontSize="12" Margin="0,0,0,6" />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom">
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" />
+      <WrapPanel Margin="0,6,0,0">
+        <Button Content="Close" Click="Close_Click" />
+      </WrapPanel>
+    </StackPanel>
+
+    <Border BorderBrush="#40808080" BorderThickness="1" CornerRadius="4">
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Groups}" Margin="8,4">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DbChangeGroup">
+              <StackPanel Margin="0,4,0,8">
+                <TextBlock TextWrapping="Wrap">
+                  <Run Text="{Binding Name}" FontWeight="Bold" FontSize="14" />
+                  <Run Text="{Binding CountText, StringFormat='  ({0})'}" FontSize="12" />
+                </TextBlock>
+                <TextBlock Text="{Binding MatchNote}" FontSize="11" Opacity="0.65" TextWrapping="Wrap" Margin="0,0,0,4" />
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DbChangeRow">
+                      <Grid ColumnDefinitions="96,2*,3*,140" Margin="0,1">
+                        <Border Classes="badge" Classes.renamed="{Binding IsRenamed}" Classes.gone="{Binding IsGone}"
+                                Classes.new="{Binding IsNew}" Classes.changed="{Binding IsChanged}">
+                          <TextBlock Text="{Binding KindText}" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Where}" />
+                        <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Description}" Opacity="0.85" />
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right">
+                          <Button Classes="row" Content="Apply" IsVisible="{Binding CanApply}"
+                                  Command="{Binding $parent[Window].((vm:DbChangesViewModel)DataContext).ApplyCommand}" CommandParameter="{Binding}" />
+                          <Button Classes="row" Content="Ignore"
+                                  Command="{Binding $parent[Window].((vm:DbChangesViewModel)DataContext).IgnoreCommand}" CommandParameter="{Binding}" />
+                        </StackPanel>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+  </DockPanel>
+</Window>
