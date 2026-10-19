@@ -107,12 +107,13 @@
                   ToolTip.Tip="Writes every favorites list you changed (and f_list.cfg if favorites-list quick keys changed). Validation errors block saving." />
           <Button Content="Import CSV…" Click="ImportCsv_Click" IsEnabled="{Binding HasCard}" />
           <Button Content="Export CSV…" Click="ExportCsv_Click" IsEnabled="{Binding HasCard}" />
-          <Button Content="Import ▾" IsEnabled="{Binding HasCard}" ToolTip.Tip="Bring channels in from CHIRP, an ICS 205 plan, or RadioReference">
+          <Button Content="Import ▾" IsEnabled="{Binding HasCard}" ToolTip.Tip="Bring channels in from CHIRP, an ICS 205 plan, RadioReference, or RepeaterBook">
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedLeft">
                 <MenuItem Header="From CHIRP (CSV file)…" Click="ImportChirp_Click" />
                 <MenuItem Header="From an ICS 205 radio plan (CSV file)…" Click="ImportIcs205_Click" />
                 <MenuItem Header="From RadioReference…" Click="ImportRadioReference_Click" />
+                <MenuItem Header="From RepeaterBook (ham repeaters)…" Click="ImportRepeaterBook_Click" />
               </MenuFlyout>
             </Button.Flyout>
           </Button>

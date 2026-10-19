@@ -19,9 +19,11 @@ public sealed record ImportReportRow(ImportIssueKind Kind, string KindText, stri
 /// </summary>
 public sealed class ImportReportViewModel
 {
-    public ImportReportViewModel(ImportReport report, string? source = null)
+    /// <param name="attribution">A credit line the data source requires (e.g. RepeaterBook's), shown under the summary.</param>
+    public ImportReportViewModel(ImportReport report, string? source = null, string? attribution = null)
     {
         Report = report;
+        Attribution = attribution ?? "";
         var skipped = report.Skipped.Count();
         var warnings = report.Warnings.Count();
         var notes = report.Issues.Count(i => i.Kind == ImportIssueKind.Info);
@@ -38,6 +40,8 @@ public sealed class ImportReportViewModel
 
     public ImportReport Report { get; }
     public string Summary { get; }
+    public string Attribution { get; }
+    public bool HasAttribution => Attribution.Length > 0;
     public IReadOnlyList<ImportReportRow> Rows { get; }
     public bool HasRows => Rows.Count > 0;
     public bool NothingAdded => Report.Added == 0;

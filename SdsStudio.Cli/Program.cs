@@ -61,6 +61,11 @@ static partial class Cli
                             [--system "Name"] [--search "text"] [--name "Unit"] [--position "Radio Operator"]
                             [--agency "Agency"] [--prepared-by "Name"] [--collapse 5] [--no-transcripts] [--db activity.db]
                                                        ICS 214 Activity Log from the activity database
+          sds import-repeaterbook <file.hpd> --state IL (--county McHenry | --city Woodstock | --zip 60098 --card <card> [--radius 25])
+                            [--band 2m,70cm] [--mode fm,dmr,p25,nxdn] [--include-off-air] [--system "Ham Repeaters"]
+                            [--group county|band|one] [--access-tone] [--token-from-settings]
+                                                       Ham repeaters from RepeaterBook.com (your own token: --token-from-settings
+                                                       or the SDSSTUDIO_REPEATERBOOK_TOKEN environment variable, else you are asked)
 
         Live control (serial: --serial /dev/ttyACM0 | COM3; network SDS200: --udp 192.168.1.50 [--udp-port 50536])
           sds ports                                    List serial ports
@@ -103,6 +108,7 @@ static partial class Cli
                 "trip" => Trip(args),
                 "import-chirp" => ImportChirp(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? ChirpCsvImporter.DefaultSystemName, Option(args, "--dept")),
                 "import-ics205" => ImportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--system") ?? Ics205.DefaultSystemName),
+                "import-repeaterbook" => await ImportRepeaterBook(args),
                 "export-ics205" => ExportIcs205(Arg(args, 1), Arg(args, 2), Option(args, "--incident") ?? ""),
                 "export-ics214" => await ExportIcs214(args),
                 "db-changes" => DbChanges(args),

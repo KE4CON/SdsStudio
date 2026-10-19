@@ -35,6 +35,8 @@ public static class ImportMenu
     /// <summary>Program tab → "Discovery…": the scanner's own discovery results on the card.</summary>
     public static Task OpenDiscoveryAsync(Control from) =>
         ShowAsync(from, app => new DiscoveryWindow { DataContext = new DiscoveryViewModel(app) });
+    public static Task OpenRepeaterBookAsync(Control from) =>
+        ShowAsync(from, app => new ImportRepeaterBookWindow { DataContext = new ImportRepeaterBookViewModel(app) });
 
     public static Task OpenIcs205ExportAsync(Control from) =>
         ShowAsync(from, app => new ImportIcs205ExportWindow { DataContext = new Ics205ExportViewModel(app) });

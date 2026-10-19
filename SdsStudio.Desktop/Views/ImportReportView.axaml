@@ -22,6 +22,7 @@
       <StackPanel DockPanel.Dock="Top">
         <TextBlock Classes="h" Text="Import report" Margin="0,0,0,2" />
         <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,6" />
+        <TextBlock Text="{Binding Attribution}" IsVisible="{Binding HasAttribution}" TextWrapping="Wrap" Margin="0,0,0,6" />
         <TextBlock Text="Everything came across cleanly — nothing was skipped and there are no warnings."
                    IsVisible="{Binding !HasRows}" Classes="label" TextWrapping="Wrap" />
       </StackPanel>

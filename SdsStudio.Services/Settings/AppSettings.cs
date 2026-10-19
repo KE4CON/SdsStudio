@@ -37,6 +37,14 @@ public sealed record RadioReferenceSettings
     public bool IncludeEncrypted { get; init; }
 }
 
+/// <summary>Non-secret RepeaterBook preferences: the last search. The user's app token lives in <see cref="AppSecrets"/>.</summary>
+public sealed record RepeaterBookSettings
+{
+    /// <summary>Two-letter state code of the last search, e.g. "IL".</summary>
+    public string State { get; init; } = "";
+    public string County { get; init; } = "";
+}
+
 /// <summary>
 /// Everything the desktop app remembers between runs. Lives in settings.json in the OS app-data
 /// folder (never in the repository). Secrets are NOT here — see <see cref="AppSecrets"/>.
@@ -60,6 +68,7 @@ public sealed record AppSettings
     public RigLinkSettings RigLink { get; init; } = new();
     public RadioReferenceSettings RadioReference { get; init; } = new();
     public CardCheckSettings CardCheck { get; init; } = new();
+    public RepeaterBookSettings RepeaterBook { get; init; } = new();
 }
 
 /// <summary>
@@ -76,6 +85,8 @@ public sealed record AppSecrets
     public string? NtfyPassword { get; init; }
     public string? RadioReferencePassword { get; init; }
     public string? RadioReferenceAppKey { get; init; }
+    /// <summary>The user's own RepeaterBook app token ("rbuapp_…"), only when they chose to remember it.</summary>
+    public string? RepeaterBookToken { get; init; }
 
     public override string ToString() => "AppSecrets(hidden)";
 }

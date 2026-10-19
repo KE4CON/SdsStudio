@@ -120,6 +120,8 @@ Phase 6: Editing power tools — multi-select bulk edit, copy/paste between list
   quick-key planner (0–99 grid with conflicts).
 Phase 7: Importers — CHIRP CSV, ICS-205 (import + export), RadioReference web service
   (premium account + app key).
+  RepeaterBook export API (ham repeaters; each user's own `rbuapp_` token) — added 2026-10-18;
+  SDS Studio still needs RepeaterBook's approval as a distributed app before users can make tokens.
 Phase 8: Scanner settings editors — custom search ranges, Close Call, fire tone-out, global
   settings (profile.cfg, discvery.cfg, per the File Specification).
 Phase 9: Map view — sites and departments with range circles; set location visually.
@@ -205,6 +207,18 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   warning); writing "Sprinter"/"Narrow" band types; reverse DCS polarity (no file column). RR test
   fixtures for subcat freqs and modes are hand-built. RR fixtures trimmed from dsd-neo are
   GPL-3.0-or-later (compatible) and credited in the test files.
+- RepeaterBook (Phase 7): the API page (repeaterbook.com/wiki/doku.php?id=api, read 2026-10-18) shows
+  NO JSON key names or sample reply — keys come from QDMR, CHIRP and the "repeaterbook" Python package
+  (see `RbFields`). Only that package shows State ID, Country, Precise, FM Bandwidth (" kHz" form),
+  NXDN, APCO P-25, P-25 NAC, M17, Tetra, Last Update; no source shows an NXDN RAN key in the JSON (the
+  CSV export has one), so NXDN channels usually import with no RAN. Unverified: `county` parameter
+  value form (sent without " County"), city search, tone text forms ("100.0", "D023", "CSQ",
+  "Restricted" — CHIRP's parse_tone), "On-air" status spelling, the error-body shape, whether 429
+  carries Retry-After, and the 60 s → 15 min back-off (our own choice; limits are unpublished). No
+  live call has been made: SDS Studio is not yet an approved app, so no token exists. ZIP search is
+  a state query filtered by distance (the API has no lat/lon parameter); RepeaterBook's terms list
+  "nearby repeater discovery tools" as generally not authorized — confirm with RepeaterBook when
+  applying. The department reach (default 25 mi) is the user's estimate, not data.
 - Station server (Phase 14): hold/next on talkgroups in ID Search mode (GSI doesn't say which mode;
   sends TGID with the index); the `CCHIT` target keyword; whether a serial ErrorReceived should force
   a reconnect (it currently does). Volume/squelch are read-only — the v1.02 spec has no set command.
