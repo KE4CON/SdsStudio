@@ -11,3 +11,4 @@ settings.json
 __pycache__/
 ~$*.docx
 *.whl
+docs/test-checklist/out/

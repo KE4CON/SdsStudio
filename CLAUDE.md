@@ -412,3 +412,10 @@ These apply to **every** user-facing document (installation guide, user manual, 
   `docs/docs_generators/make_pdf.py` (LibreOffice over UNO, so the Contents page is filled in with
   real page numbers — a plain `soffice --convert-to pdf` leaves it empty). Rebuild all PDFs with
   `python docs/docs_generators/make_pdf.py`. Commit the .pdf with its .docx, always together.
+- **Hardware test checklist** (`docs/test-checklist/`): printable SDS100/SDS200 test sheets, one PDF
+  per OS (Windows, macOS, Linux, Raspberry Pi station) plus a combined one, in `docs/published/
+  SdsStudio_Test_Checklist_*.pdf`. The items live in `checklist_data.py`; `python
+  docs/test-checklist/build.py` prints them to PDF with headless Chromium (Playwright). **Update the
+  checklist in the same commit whenever a feature, UI label, message, command or install step
+  changes**, and keep its ★ items in step with "Unverified on hardware" above — the build fails if a
+  ★ item's quoted CLAUDE.md line no longer exists (move settled lines to "Verified", then drop the ★).
