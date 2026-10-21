@@ -125,7 +125,8 @@ static partial class Cli
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException
-                                       or ScannerCommandException or ArgumentException or FormatException or InvalidOperationException)
+                                       or ScannerCommandException or ArgumentException or FormatException or InvalidOperationException
+                                       or InvalidDataException)
         {
             return Fail(ex.Message);
         }

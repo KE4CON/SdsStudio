@@ -66,4 +66,22 @@ public class ReportsCliTests
             try { Directory.Delete(root, recursive: true); } catch (IOException) { }
         }
     }
+
+    [Fact]
+    public async Task A_damaged_zip_table_is_a_plain_error_not_a_crash()
+    {
+        var root = Directory.CreateTempSubdirectory("sds_badzip_").FullName;
+        try
+        {
+            var card = SdsStudio.Core.SdCard.CreateEmpty(root);
+            Directory.CreateDirectory(card.HpdbFolder);
+            foreach (var f in Directory.GetFiles(HpdbFixture.Folder)) File.Copy(f, Path.Combine(card.HpdbFolder, Path.GetFileName(f)));
+            Directory.CreateDirectory(card.FirmwareFolder);
+            await File.WriteAllTextAsync(Path.Combine(card.FirmwareFolder, "ZipTable_V1_00_00.dat"), "not a zip table");
+            // Before 2026-10-20 the InvalidDataException escaped as an unhandled crash.
+            Assert.Equal(2, await Cli.RunAsync(new[] { "trip", root, "--stops", "60098,53703" }));
+            Assert.Equal(2, await Cli.RunAsync(new[] { "db", root, "--zip", "60098" }));
+        }
+        finally { Directory.Delete(root, true); }
+    }
 }
