@@ -1,0 +1,1010 @@
+<title>SDS Studio Tour</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;600&display=swap');
+/* Layout concept: a scanner front panel. The scene list is the channel bank, the stage is the
+   display, and the caption sits in an LCD strip under it. Navy body, gold for anything lit. */
+:root{
+  --bg:#e8ecf2; --panel:#f6f8fb; --ink:#101c31; --muted:#56637a; --line:#c6cfdc;
+  --navy:#16294a; --navy-ink:#f3f6fb; --gold:#a8730a; --gold-hi:#f0b429; --gold-soft:#f6dc9c;
+  --stage:#16294a; --stage-edge:#0c1830;
+  --lcd-bg:#c3ccb2; --lcd-ink:#1d2914; --lcd-dim:#4c5a3e; --lcd-edge:#9aa58a;
+  --dia-bg:#f3f6fa; --dia-box:#ffffff; --dia-edge:#9fb0c8; --dia-ink:#13213a; --dia-mute:#5a6880;
+  --dia-hub:#16294a; --dia-hub-ink:#f3f6fb; --dia-row:#22385f; --dia-lcd:#c3ccb2; --dia-lcd-ink:#1d2914;
+  --dia-ok:#2e7d4f; --dia-bad:#b3402e;
+  --term-bg:#0b1220; --term-ink:#d8e1ee; --term-dim:#7d8aa3; --term-cmd:#f0b429;
+  --cursor-fill:#111111; --cursor-edge:#ffffff;
+  --tag-bg:#fbeacb; --tag-ink:#6b4500; --tag-edge:#e7c27a;
+  --f-ui:'Barlow',ui-sans-serif,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --f-disp:'Barlow Condensed','Arial Narrow',ui-sans-serif,sans-serif;
+  --f-lcd:'Share Tech Mono',ui-monospace,'Consolas','Courier New',monospace;
+  --f-mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#08101c; --panel:#0f1a2b; --ink:#e4eaf3; --muted:#97a4ba; --line:#22314a;
+  --navy:#1b335c; --navy-ink:#f3f6fb; --gold:#f0b429; --gold-hi:#f5bf3c; --gold-soft:#4a3a12;
+  --stage:#050b15; --stage-edge:#1d2c45;
+  --lcd-bg:#1b1405; --lcd-ink:#ffb53a; --lcd-dim:#b07a22; --lcd-edge:#3a2b0c;
+  --dia-bg:#0c1525; --dia-box:#132037; --dia-edge:#344a6d; --dia-ink:#e4eaf3; --dia-mute:#9aa8bf;
+  --dia-hub:#1b335c; --dia-hub-ink:#f3f6fb; --dia-row:#26426f; --dia-lcd:#1b1405; --dia-lcd-ink:#ffb53a;
+  --dia-ok:#5cc28a; --dia-bad:#f07a63;
+  --tag-bg:#3a2b0c; --tag-ink:#ffd27a; --tag-edge:#6b5114;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#08101c; --panel:#0f1a2b; --ink:#e4eaf3; --muted:#97a4ba; --line:#22314a;
+  --navy:#1b335c; --navy-ink:#f3f6fb; --gold:#f0b429; --gold-hi:#f5bf3c; --gold-soft:#4a3a12;
+  --stage:#050b15; --stage-edge:#1d2c45;
+  --lcd-bg:#1b1405; --lcd-ink:#ffb53a; --lcd-dim:#b07a22; --lcd-edge:#3a2b0c;
+  --dia-bg:#0c1525; --dia-box:#132037; --dia-edge:#344a6d; --dia-ink:#e4eaf3; --dia-mute:#9aa8bf;
+  --dia-hub:#1b335c; --dia-hub-ink:#f3f6fb; --dia-row:#26426f; --dia-lcd:#1b1405; --dia-lcd-ink:#ffb53a;
+  --dia-ok:#5cc28a; --dia-bad:#f07a63;
+  --tag-bg:#3a2b0c; --tag-ink:#ffd27a; --tag-edge:#6b5114;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.45}
+.wrap{max-width:1360px;margin:0 auto;padding-block:18px 28px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold-hi);outline-offset:2px}
+
+/* header */
+.top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.mark{flex:none;width:46px;height:46px;border-radius:10px;background:var(--navy);display:grid;place-items:center;
+  box-shadow:inset 0 0 0 2px var(--stage-edge)}
+.mark svg{width:30px;height:30px}
+.top h1{font-family:var(--f-disp);font-weight:700;font-size:1.9rem;line-height:1;margin:0;letter-spacing:.01em;text-wrap:balance}
+.top p{margin:3px 0 0;color:var(--muted);font-size:.95rem;max-width:65ch}
+
+/* main grid */
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
+.bank{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;position:sticky;top:max(12px,env(safe-area-inset-top,0px))}
+.bank h2{font-family:var(--f-lcd);font-weight:400;font-size:.8rem;letter-spacing:.12em;color:var(--muted);margin:4px 8px 6px;text-transform:uppercase}
+.bank ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:calc(100dvh - 150px);overflow:auto}
+.bank button{width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;
+  background:none;border:0;border-radius:7px;padding:6px 8px;cursor:pointer;color:var(--ink)}
+.bank button:hover{background:color-mix(in srgb,var(--navy) 9%,transparent)}
+.bank .ch{font-family:var(--f-lcd);font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.bank .nm{font-size:.92rem;font-weight:500;min-width:0}
+.bank .du{font-family:var(--f-lcd);font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.bank button[aria-current="true"]{background:var(--navy);color:var(--navy-ink)}
+.bank button[aria-current="true"] .ch,.bank button[aria-current="true"] .du{color:var(--gold-hi)}
+.main{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+
+/* stage */
+.stage{position:relative;width:100%;max-width:100%;aspect-ratio:16/10;background:var(--stage);border-radius:12px;overflow:hidden;
+  box-shadow:0 0 0 1px var(--stage-edge),0 10px 30px -18px rgba(8,16,30,.6);container-type:inline-size;margin-inline:auto}
+@media (min-width:901px){.stage{width:min(100%,calc((100dvh - 340px) * 1.6));min-width:min(100%,560px)}}
+.layer{position:absolute;inset:0;transition:opacity .45s ease}
+.layer.off{opacity:0;pointer-events:none}
+.vp{position:absolute;inset:0;overflow:hidden}
+.cam{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.cam img{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .35s ease;max-width:none}
+.cam img.on{opacity:1}
+.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ring{fill:none;stroke:var(--gold-hi);stroke-width:3.5;rx:7}
+.ring-glow{fill:none;stroke:var(--gold-hi);stroke-opacity:.35;stroke-width:10;rx:10}
+.ripple{fill:var(--gold-hi);fill-opacity:.35;stroke:var(--gold-hi);stroke-width:2}
+.cur path{fill:var(--cursor-fill);stroke:var(--cursor-edge);stroke-width:1.6;stroke-linejoin:round}
+.tapdot{fill:var(--gold-hi);fill-opacity:.55;stroke:var(--cursor-edge);stroke-width:2}
+.route{fill:none;stroke:var(--gold-hi);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.route-halo{fill:none;stroke:var(--stage-edge);stroke-opacity:.55;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+.stopdot{fill:var(--gold-hi);stroke:var(--stage-edge);stroke-width:2}
+.sweep{fill:var(--gold-hi);fill-opacity:.22}
+
+/* the unsaved-changes window, drawn after SDS Studio's own UnsavedChangesWindow.axaml */
+.dlg{position:absolute;left:31%;top:27%;width:40%;background:#ffffff;color:#1b1b1b;border:1px solid #8a8a8a;
+  box-shadow:0 1em 3em rgba(0,0,0,.35);font-family:'Segoe UI',var(--f-ui);font-size:1em;transition:opacity .25s ease}
+.dlg .tb{background:#f0f0f0;border-bottom:1px solid #d6d6d6;padding:.45em .9em;font-size:.95em;display:flex;justify-content:space-between}
+.dlg .tb i{font-style:normal;letter-spacing:.6em;color:#555}
+.dlg .bd{padding:1.25em 1.4em 1em}
+.dlg h4{margin:0 0 .6em;font-size:1.18em;font-weight:600}
+.dlg p{margin:0 0 .6em;line-height:1.35}
+.dlg p.dt{opacity:.8}
+.dlg .bt{display:flex;justify-content:flex-end;gap:.5em;margin-top:.7em}
+.dlg .bt span{padding:.35em .95em;border-radius:.3em;background:#e0e0e0;white-space:nowrap}
+.dlg .bt span.ac{background:#0a74da;color:#ffffff}
+.dlgstat{position:absolute;left:.4%;top:95.6%;width:46%;height:3.8%;background:#ffffff;color:#1b1b1b;font-family:'Segoe UI',var(--f-ui);
+  font-size:.98em;display:flex;align-items:center;padding-left:.5%;transition:opacity .25s ease}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.18);transition:opacity .25s ease}
+.hide{opacity:0}
+
+/* diagrams */
+.dsvg{width:100%;height:100%;display:block}
+.d-bg{fill:var(--dia-bg)}
+.d-box{fill:var(--dia-box);stroke:var(--dia-edge);stroke-width:2}
+.d-hub{fill:var(--dia-hub)}
+.d-row{fill:var(--dia-row)}
+.d-lcd{fill:var(--dia-lcd)}
+.d-lcdt{fill:var(--dia-lcd-ink);font-family:var(--f-lcd);font-size:24px}
+.d-dev{fill:var(--dia-hub);stroke:var(--dia-edge);stroke-width:2}
+.d-key{fill:var(--dia-edge)}
+.d-t{fill:var(--dia-ink);font-family:var(--f-ui);font-weight:700;font-size:34px}
+.d-s{fill:var(--dia-mute);font-family:var(--f-ui);font-size:24px}
+.d-hubt{fill:var(--dia-hub-ink);font-family:var(--f-ui);font-weight:700;font-size:32px}
+.d-hubs{fill:var(--dia-hub-ink);fill-opacity:.75;font-family:var(--f-ui);font-size:23px}
+.d-gold{fill:var(--gold)}
+.d-goldt{fill:var(--gold);font-family:var(--f-ui);font-weight:600;font-size:25px}
+.d-m{fill:var(--dia-ink);font-family:var(--f-mono);font-size:26px}
+.d-ms{fill:var(--dia-mute);font-family:var(--f-mono);font-size:21px}
+.d-link{fill:none;stroke:var(--dia-edge);stroke-width:4}
+.d-flow{fill:none;stroke:var(--gold-hi);stroke-width:11;stroke-linecap:round;stroke-dasharray:.1 34;animation:flow 1.1s linear infinite}
+.d-pk{fill:none;stroke:var(--gold-hi);stroke-width:14;stroke-dasharray:12 22;animation:flow2 .9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-34.1}}
+@keyframes flow2{to{stroke-dashoffset:-34}}
+.g{transition:opacity .5s ease}
+.dia[data-st="1"] .g:not(.e1),.dia[data-st="2"] .g:not(.e2),.dia[data-st="3"] .g:not(.e3){opacity:.25}
+.lit{opacity:.22;transition:opacity .5s ease}
+.d1 .on1,.d2 .on1,.d3 .on1,.d2 .on2,.d3 .on2,.d3 .on3{opacity:1}
+.pill rect{fill:var(--dia-box);stroke:var(--dia-edge);stroke-width:2;transition:fill .4s ease}
+.pill text{fill:var(--dia-mute);font-family:var(--f-ui);font-weight:700;font-size:27px;transition:fill .4s ease}
+.d1 .p1 rect,.d2 .p1 rect,.d3 .p1 rect,.d2 .p2 rect,.d3 .p2 rect,.d3 .p3 rect{fill:var(--gold-hi);stroke:var(--gold-hi)}
+.d1 .p1 text,.d2 .p1 text,.d3 .p1 text,.d2 .p2 text,.d3 .p2 text,.d3 .p3 text{fill:#1a1305}
+.fly{opacity:0}
+.d1 .fly{animation:fly 1.5s .25s ease-in-out both}
+@keyframes fly{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.chg{fill:var(--gold-hi);fill-opacity:0;transition:fill-opacity .4s ease}
+.d2 .chg,.d3 .chg{fill-opacity:.35;animation:blink 1.2s ease-in-out 3}
+@keyframes blink{50%{fill-opacity:.1}}
+.strike{stroke:var(--dia-bad);stroke-width:4;stroke-dasharray:240;stroke-dashoffset:240;transition:stroke-dashoffset .8s .2s ease}
+.d3 .strike{stroke-dashoffset:0}
+.d3 .gone-wrap{opacity:.4}
+[data-id="copy"] .d2 .strike{stroke-dashoffset:0}
+[data-id="copy"] .d2 .gone-wrap{opacity:.4}
+.badge-ok{fill:var(--dia-ok)}
+.wave rect{fill:var(--dia-edge)}
+.d2 .wave rect.hot,.d3 .wave rect.hot{fill:var(--gold-hi)}
+.sndw{fill:none;stroke:var(--gold-hi);stroke-width:6;stroke-linecap:round;opacity:.25}
+.d1 .sndw,.d2 .sndw,.d3 .sndw{animation:snd 1.2s ease-out infinite}
+.sndw.w2{animation-delay:.3s!important}.sndw.w3{animation-delay:.6s!important}
+@keyframes snd{0%{opacity:.15}40%{opacity:1}100%{opacity:.15}}
+.note{transform-box:fill-box;transform-origin:center top}
+.d2 .note,.d3 .note{animation:drop .6s .9s ease-out both}
+@keyframes drop{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:none}}
+
+/* terminal */
+.term{position:absolute;inset:0;background:var(--term-bg);color:var(--term-ink);font-family:var(--f-mono);
+  font-size:clamp(9px,1.32cqw,14.5px);line-height:1.5;padding:2.2cqw 2.4cqw;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.term pre{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit}
+.term .cmd{color:var(--term-cmd)}
+.term .cm{color:var(--term-dim)}
+.term .pr{color:var(--term-dim)}
+.term .caret{display:inline-block;width:.6em;height:1.1em;vertical-align:-.2em;background:var(--term-cmd)}
+.termbar{position:absolute;left:0;right:0;top:0;height:2.6cqw;min-height:16px;background:#141f33;display:flex;align-items:center;gap:.6cqw;padding-left:1.2cqw}
+.termbar i{width:1cqw;height:1cqw;min-width:7px;min-height:7px;border-radius:50%;background:#3a4a66}
+.termbar b{font-family:var(--f-mono);font-weight:400;font-size:clamp(8px,1cqw,12px);color:var(--term-dim);margin-left:1cqw}
+
+/* phone scene */
+.phonewrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:3cqw;padding:2.5cqw;background:var(--dia-bg)}
+.phone{position:relative;height:100%;aspect-ratio:390/844;flex:none;border-radius:3.4cqw;background:#05080e;padding:1.1cqw;box-shadow:0 0 0 2px var(--dia-edge)}
+.phone .scr{position:relative;width:100%;height:100%;border-radius:2.4cqw;overflow:hidden;background:#0b111c}
+.side{flex:1 1 auto;min-width:0;max-width:62%;height:100%}
+@container (max-width:520px){.side{display:none}.phonewrap{gap:0}}
+
+/* LCD caption strip */
+.lcd{background:var(--lcd-bg);color:var(--lcd-ink);border-radius:10px;padding:10px 14px 12px;border:1px solid var(--lcd-edge);
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.12)}
+.lcd-top{display:flex;gap:12px;align-items:baseline;font-family:var(--f-lcd);text-transform:uppercase;letter-spacing:.08em;font-size:.95rem}
+.lcd-top .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lcd-top .st{color:var(--lcd-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0,"dlig" 0;margin:6px 0 8px;font-size:1.06rem;line-height:1.45;min-height:3em;max-width:80ch;text-wrap:pretty}
+.pips{display:flex;gap:5px}
+.pips button{flex:1;height:14px;border:0;padding:5px 0;background:none;cursor:pointer;position:relative}
+.pips button::before{content:"";position:absolute;left:0;right:0;top:5px;height:4px;border-radius:2px;background:var(--lcd-ink);opacity:.22}
+.pips button i{position:absolute;left:0;top:5px;height:4px;border-radius:2px;background:var(--lcd-ink);width:0}
+.tag{margin:8px 0 0;display:inline-flex;align-items:center;gap:7px;font-size:.82rem;font-weight:600;background:var(--tag-bg);color:var(--tag-ink);
+  border:1px solid var(--tag-edge);border-radius:999px;padding:3px 10px 3px 8px;max-width:100%}
+.tag::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.controls button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:600}
+.controls button:hover{border-color:var(--navy)}
+.controls .play{background:var(--navy);color:var(--navy-ink);border-color:var(--navy);min-width:96px}
+.controls .snd[aria-pressed="true"]{background:var(--gold-hi);border-color:var(--gold-hi);color:#1a1305}
+.lcd-top .vo{color:var(--lcd-dim);white-space:nowrap}
+.lcd-top .vo.on{color:var(--lcd-ink);animation:vo 1s ease-in-out infinite}
+@keyframes vo{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.lcd-top .vo.on{animation:none}}
+.controls .time{font-family:var(--f-lcd);font-variant-numeric:tabular-nums;color:var(--muted);margin-left:4px}
+.controls .hint{margin-left:auto;color:var(--muted);font-size:.84rem}
+.sel{display:none;flex:1 1 100%}
+.sel select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.overall{display:flex;gap:2px;height:16px;align-items:center}
+.overall button{height:16px;border:0;padding:6px 0;background:none;cursor:pointer;position:relative;min-width:0}
+.overall button::before{content:"";position:absolute;inset:6px 0;border-radius:2px;background:var(--line)}
+.overall button i{position:absolute;left:0;top:6px;bottom:6px;border-radius:2px;background:var(--gold-hi);width:0}
+.overall-l{display:flex;justify-content:space-between;font-family:var(--f-lcd);font-size:.78rem;color:var(--muted);margin-top:-6px}
+footer{margin-top:18px;color:var(--muted);font-size:.84rem;max-width:90ch}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .bank{display:none}
+  .sel{display:block}
+  .controls .hint{display:none}
+  .top h1{font-size:1.6rem}
+}
+@media (max-width:600px){
+  .stage{aspect-ratio:4/3}
+  .cap{font-size:1rem}
+  .controls button{padding:7px 10px}
+}
+@media (prefers-reduced-motion: reduce){
+  .layer,.cam img,.g,.lit,.pill rect,.pill text,.chg,.strike,.dlg,.dlgstat,.dim{transition:none!important}
+  .d-flow,.d-pk,.sndw,.d1 .fly,.d2 .chg,.d3 .chg,.note,.d2 .note,.d3 .note{animation:none!important}
+  .sndw{opacity:.8}
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="mark" aria-hidden="true"><svg viewBox="0 0 30 30"><rect x="5" y="8" width="20" height="17" rx="3" fill="none" stroke="#f0b429" stroke-width="2.2"/><rect x="9" y="12" width="12" height="5" rx="1" fill="#f0b429"/><path d="M10 8 L8 2" stroke="#f0b429" stroke-width="2.2" stroke-linecap="round"/><circle cx="11" cy="21" r="1.4" fill="#f0b429"/><circle cx="15" cy="21" r="1.4" fill="#f0b429"/><circle cx="19" cy="21" r="1.4" fill="#f0b429"/></svg></div>
+    <div><h1>SDS Studio Tour</h1>
+    <p>How SDS Studio programs and controls the Uniden SDS100 and SDS200, one feature per scene.</p></div>
+  </header>
+  <div class="layout">
+    <nav class="bank" aria-label="Scenes"><h2>Channel bank</h2><ol id="list"></ol></nav>
+    <div class="main">
+      <div class="stage" id="stage"></div>
+      <section class="lcd" aria-label="Caption">
+        <div class="lcd-top"><span id="ch">CH 01</span><span class="t" id="lt">Overview</span><span class="vo" id="vo" hidden>VOICE</span><span class="st" id="ls">Step 1/4</span></div>
+        <p class="cap" id="cap" aria-live="polite"></p>
+        <div class="pips" id="pips"></div>
+        <p class="tag" id="tag" hidden></p>
+      </section>
+      <div class="controls">
+        <button id="prev" type="button" aria-label="Previous scene">◀ Prev</button>
+        <button id="play" class="play" type="button">Pause</button>
+        <button id="next" type="button" aria-label="Next scene">Next ▶</button>
+        <button id="nstep" type="button" hidden>Next step</button>
+        <button id="snd" class="snd" type="button" aria-pressed="false" hidden>Sound: Off</button>
+        <span class="time" id="time">0:00 / 0:18</span>
+        <label class="sel"><span class="vh">Scene</span><select id="sel"></select></label>
+        <span class="hint">Space plays or pauses · ← → change scene · M sound</span>
+      </div>
+      <div>
+        <div class="overall" id="overall" aria-label="Whole tour"></div>
+        <div class="overall-l"><span id="ot">0:00</span><span id="otot">0:00</span></div>
+      </div>
+    </div>
+  </div>
+  <footer>The screens are real SDS Studio screenshots taken with synthetic test cards and simulated scanners, not anyone's real programming. Folder paths from the test machine are blanked out. SDS Studio is GPL v3 software by Jim, KE4CON. Map data © OpenStreetMap contributors.</footer>
+</div>
+
+<template id="dia-overview">
+<svg viewBox="0 0 1440 900" class="dsvg" role="img" aria-label="SD card, SDS Studio, SDS100 and SDS200 and the links between them">
+  <rect class="d-bg" width="1440" height="900"/>
+  <g class="g e1">
+    <path class="d-link" d="M250 372 H450"/><path class="d-link" d="M450 412 H250"/>
+    <path class="d-flow" d="M250 372 H450"/><path class="d-flow" style="animation-delay:-.5s" d="M450 412 H250"/>
+    <text class="d-s" x="350" y="322" text-anchor="middle" style="font-size:22px">card reader or</text>
+    <text class="d-s" x="350" y="348" text-anchor="middle" style="font-size:22px">Mass Storage</text>
+    <path class="d-dev" d="M90 250 H250 V560 H60 V280 Z"/>
+    <g class="d-gold"><rect x="96" y="268" width="13" height="58" rx="3"/><rect x="117" y="268" width="13" height="58" rx="3"/><rect x="138" y="268" width="13" height="58" rx="3"/><rect x="159" y="268" width="13" height="58" rx="3"/><rect x="180" y="268" width="13" height="58" rx="3"/><rect x="201" y="268" width="13" height="58" rx="3"/><rect x="222" y="268" width="13" height="58" rx="3"/></g>
+    <text class="d-hubs" x="155" y="470" text-anchor="middle" style="font-size:30px;font-weight:700;fill-opacity:1">micro</text>
+    <text class="d-hubs" x="155" y="506" text-anchor="middle" style="font-size:30px;font-weight:700;fill-opacity:1">SD</text>
+    <text class="d-t" x="155" y="612" text-anchor="middle">microSD card</text>
+    <text class="d-s" x="155" y="646" text-anchor="middle">BCDx36HP folder</text>
+  </g>
+  <rect class="d-hub" x="450" y="110" width="450" height="680" rx="22"/>
+  <text class="d-hubt" x="675" y="176" text-anchor="middle" style="font-size:46px">SDS Studio</text>
+  <text class="d-hubs" x="675" y="214" text-anchor="middle">Windows · macOS · Linux · Pi</text>
+  <g class="g e3">
+    <rect class="d-row" x="485" y="246" width="380" height="106" rx="14"/>
+    <text class="d-hubt" x="675" y="292" text-anchor="middle">Desktop app</text>
+    <text class="d-hubs" x="675" y="328" text-anchor="middle">Program, Database, Map, Live…</text>
+    <rect class="d-row" x="485" y="376" width="380" height="106" rx="14"/>
+    <text class="d-hubt" x="675" y="422" text-anchor="middle">sds command line</text>
+    <text class="d-hubs" x="675" y="458" text-anchor="middle">Scripts and quick checks</text>
+    <rect class="d-row" x="485" y="506" width="380" height="106" rx="14"/>
+    <text class="d-hubt" x="675" y="552" text-anchor="middle">Station server</text>
+    <text class="d-hubs" x="675" y="588" text-anchor="middle">Headless, with a web remote</text>
+    <path class="d-link" d="M450 559 H400 Q380 559 380 579 V770 Q380 790 360 790 H252"/>
+    <path class="d-flow" d="M450 559 H400 Q380 559 380 579 V770 Q380 790 360 790 H252"/>
+    <rect class="d-dev" x="150" y="700" width="100" height="180" rx="16"/>
+    <rect class="d-lcd" x="160" y="716" width="80" height="136" rx="6"/>
+    <rect class="d-gold" x="170" y="732" width="60" height="10" rx="3"/><rect class="d-key" x="170" y="752" width="44" height="8" rx="3"/><rect class="d-key" x="170" y="770" width="52" height="8" rx="3"/><rect class="d-gold" x="170" y="800" width="26" height="18" rx="4"/><rect class="d-key" x="202" y="800" width="26" height="18" rx="4"/>
+    <text class="d-t" x="270" y="852" style="font-size:28px">Web remote</text>
+  </g>
+  <text class="d-goldt" x="675" y="700" text-anchor="middle" style="fill:var(--gold-hi)">Backup first · lossless writes</text>
+  <text class="d-hubs" x="675" y="736" text-anchor="middle" style="font-size:21px">the card is never damaged</text>
+  <g class="g e2">
+    <path class="d-link" d="M900 236 H1150"/><path class="d-link" d="M1150 268 H900"/>
+    <path class="d-flow" d="M900 236 H1150"/><path class="d-flow" style="animation-delay:-.5s" d="M1150 268 H900"/>
+    <text class="d-s" x="1025" y="216" text-anchor="middle">USB serial</text>
+    <rect class="d-dev" x="1168" y="58" width="16" height="72" rx="6"/>
+    <rect class="d-dev" x="1150" y="120" width="120" height="260" rx="26"/>
+    <rect class="d-lcd" x="1166" y="146" width="88" height="66" rx="6"/>
+    <text class="d-lcdt" x="1210" y="188" text-anchor="middle">SCAN</text>
+    <g class="d-key"><circle cx="1180" cy="250" r="9"/><circle cx="1210" cy="250" r="9"/><circle cx="1240" cy="250" r="9"/><circle cx="1180" cy="280" r="9"/><circle cx="1210" cy="280" r="9"/><circle cx="1240" cy="280" r="9"/><circle cx="1180" cy="310" r="9"/><circle cx="1210" cy="310" r="9"/><circle cx="1240" cy="310" r="9"/></g>
+    <text class="d-t" x="1292" y="222">SDS100</text>
+    <text class="d-s" x="1292" y="256">handheld</text>
+    <path class="d-link" d="M900 572 H1110"/><path class="d-link" d="M1110 600 H900"/>
+    <path class="d-flow" d="M900 572 H1110"/><path class="d-flow" style="animation-delay:-.5s" d="M1110 600 H900"/>
+    <text class="d-s" x="1005" y="552" text-anchor="middle">USB serial</text>
+    <path class="d-link" d="M900 644 H1110"/><path class="d-link" d="M1110 672 H900"/>
+    <path class="d-flow" d="M900 644 H1110"/><path class="d-flow" style="animation-delay:-.4s" d="M1110 672 H900"/>
+    <text class="d-t" x="1005" y="712" text-anchor="middle" style="font-size:26px">Network</text>
+    <text class="d-s" x="1005" y="740" text-anchor="middle" style="font-size:20px">UDP 50536 · RTSP 554</text>
+    <rect class="d-dev" x="1110" y="540" width="300" height="150" rx="16"/>
+    <rect class="d-lcd" x="1130" y="560" width="160" height="80" rx="6"/>
+    <text class="d-lcdt" x="1210" y="608" text-anchor="middle">Fire Disp</text>
+    <circle class="d-key" cx="1352" cy="612" r="36"/>
+    <g class="d-key"><rect x="1130" y="656" width="26" height="14" rx="4"/><rect x="1164" y="656" width="26" height="14" rx="4"/><rect x="1198" y="656" width="26" height="14" rx="4"/><rect x="1232" y="656" width="26" height="14" rx="4"/><rect x="1266" y="656" width="26" height="14" rx="4"/></g>
+    <text class="d-t" x="1260" y="738" text-anchor="middle">SDS200</text>
+    <text class="d-s" x="1260" y="772" text-anchor="middle">base / mobile</text>
+  </g>
+</svg>
+</template>
+
+<template id="dia-save">
+<svg viewBox="0 0 1440 900" class="dsvg" role="img" aria-label="Save to card: back up, write changed lines, delete app_data.cfg">
+  <rect class="d-bg" width="1440" height="900"/>
+  <g class="pill p1"><rect x="60" y="36" width="400" height="64" rx="32"/><text x="260" y="78" text-anchor="middle">1  Back up</text></g>
+  <g class="pill p2"><rect x="520" y="36" width="400" height="64" rx="32"/><text x="720" y="78" text-anchor="middle">2  Write changes</text></g>
+  <g class="pill p3"><rect x="980" y="36" width="400" height="64" rx="32"/><text x="1180" y="78" text-anchor="middle">3  Delete app_data.cfg</text></g>
+  <path class="d-link" d="M466 68 h46 M926 68 h46"/>
+  <rect class="d-box" x="60" y="140" width="760" height="730" rx="18"/>
+  <g id="tree"></g>
+  <g class="fly" style="--dx:0px;--dy:434px"><rect x="268" y="368" width="230" height="40" rx="8" class="d-gold"/><text x="383" y="396" text-anchor="middle" class="d-m" style="fill:#1a1305;font-size:22px">f_000001.hpd</text></g>
+  <g class="fly" style="--dx:250px;--dy:372px;animation-delay:.5s"><rect x="268" y="430" width="200" height="40" rx="8" class="d-gold"/><text x="368" y="458" text-anchor="middle" class="d-m" style="fill:#1a1305;font-size:22px">f_list.cfg</text></g>
+  <g class="lit on2"><rect class="d-box" x="860" y="140" width="520" height="730" rx="18"/>
+    <text class="d-m" x="890" y="198" style="font-weight:600">f_000001.hpd</text>
+    <text class="d-ms" x="890" y="232">(columns shortened)</text>
+    <rect class="chg" x="874" y="368" width="492" height="40" rx="6"/>
+    <text class="d-ms" x="890" y="300" style="fill:var(--dia-ink)">TargetModel  BCDx36HP</text>
+    <text class="d-ms" x="890" y="344" style="fill:var(--dia-ink)">Conventional  Sample County</text>
+    <text class="d-ms" x="890" y="396" style="fill:var(--dia-ink)">C-Freq  Fire Dispatch  154415000</text>
+    <text class="d-ms" x="890" y="440" style="fill:var(--dia-ink)">C-Freq  Fire Tac 2  154280000</text>
+    <text class="d-ms" x="890" y="484" style="fill:var(--dia-ink)">C-Group  Ham</text>
+    <text class="d-ms" x="890" y="528" style="fill:var(--dia-ink)">C-Freq  KE4CON Simplex  146520000</text>
+    <text class="d-ms" x="890" y="572" style="fill:var(--dia-ink)">Trunk  Sample P25  P25Standard</text>
+    <text class="d-s" x="890" y="690">Only the edited line is rewritten,</text>
+    <text class="d-s" x="890" y="724">column by column. Records SDS Studio</text>
+    <text class="d-s" x="890" y="758">doesn't know stay exactly as they were.</text>
+  </g>
+</svg>
+</template>
+
+<template id="dia-sync">
+<svg viewBox="0 0 1440 900" class="dsvg" role="img" aria-label="Copying favorites lists from the SDS100 card to the SDS200 card">
+  <rect class="d-bg" width="1440" height="900"/>
+  <rect class="d-box" x="50" y="90" width="600" height="760" rx="18"/>
+  <rect class="d-box" x="790" y="90" width="600" height="760" rx="18"/>
+  <text class="d-t" x="80" y="150">SDS100 card</text><text class="d-s" x="80" y="184">Copy from</text>
+  <text class="d-t" x="820" y="150">SDS200 card</text><text class="d-s" x="820" y="184">Copy to</text>
+  <path class="d-link" d="M660 470 H780"/><path class="d-flow" d="M660 470 H780"/>
+  <text class="d-goldt" x="720" y="446" text-anchor="middle" style="font-size:22px">Apply</text>
+  <g id="syncrows"></g>
+</svg>
+</template>
+
+<template id="dia-audio">
+<svg viewBox="0 0 1440 900" class="dsvg" role="img" aria-label="SDS200 audio: RTSP stream to speakers, per-hit recordings, local transcripts">
+  <rect class="d-bg" width="1440" height="900"/>
+  <rect class="d-dev" x="60" y="110" width="270" height="170" rx="16"/>
+  <rect class="d-lcd" x="80" y="132" width="150" height="80" rx="6"/><text class="d-lcdt" x="155" y="180" text-anchor="middle">Fire Disp</text>
+  <circle class="d-key" cx="282" cy="180" r="32"/>
+  <text class="d-t" x="195" y="320" text-anchor="middle">SDS200</text>
+  <path class="d-link" d="M330 160 H600" style="stroke-dasharray:8 8"/>
+  <text class="d-s" x="465" y="140" text-anchor="middle" style="font-size:22px">RTSP · TCP 554</text>
+  <path class="d-link" d="M330 230 H600"/><path class="d-pk" d="M330 230 H600"/>
+  <text class="d-s" x="465" y="280" text-anchor="middle" style="font-size:22px">RTP · G.711 µ-law</text>
+  <rect class="d-hub" x="600" y="110" width="290" height="170" rx="16"/>
+  <text class="d-hubt" x="745" y="182" text-anchor="middle">SDS Studio</text>
+  <text class="d-hubs" x="745" y="218" text-anchor="middle">Live → Audio</text>
+  <path class="d-link" d="M890 195 H1110"/><path class="d-flow" d="M890 195 H1110"/>
+  <path class="d-dev" d="M1120 160 h40 l50 -40 v150 l-50 -40 h-40 z"/>
+  <path class="sndw" d="M1240 160 q22 35 0 70"/><path class="sndw w2" d="M1275 140 q38 55 0 110"/><path class="sndw w3" d="M1310 120 q55 75 0 150"/>
+  <text class="d-t" x="1200" y="320" text-anchor="middle">Speakers</text>
+  <g class="lit on2">
+    <text class="d-t" x="60" y="410" style="font-size:30px">Recordings</text>
+    <text class="d-s" x="250" y="410" style="font-size:22px">start and end of each hit come from the scanner's status</text>
+    <g class="wave" id="wave"></g>
+    <text class="d-ms" x="60" y="620" style="fill:var(--dia-ink)">Recordings/2026-10-20/</text>
+    <rect class="d-box" x="60" y="640" width="560" height="50" rx="10"/><text class="d-ms" x="80" y="673" style="fill:var(--dia-ink)">20261020-101453_Fire Dispatch.wav</text>
+    <rect class="d-box" x="660" y="640" width="500" height="50" rx="10"/><text class="d-ms" x="680" y="673" style="fill:var(--dia-ink)">20261020-101459_EMS Tac 2.wav</text>
+  </g>
+  <g class="lit on3">
+    <path class="d-link" d="M340 690 V760 H470"/><path class="d-flow" d="M340 690 V760 H470"/>
+    <rect class="d-hub" x="470" y="725" width="330" height="80" rx="14"/>
+    <text class="d-hubt" x="635" y="760" text-anchor="middle" style="font-size:26px">Whisper</text>
+    <text class="d-hubs" x="635" y="790" text-anchor="middle" style="font-size:20px">model file on this computer</text>
+    <path class="d-link" d="M800 765 H870"/><path class="d-flow" d="M800 765 H870"/>
+    <rect class="d-box" x="870" y="715" width="520" height="110" rx="12"/>
+    <text class="d-ms" x="890" y="752" style="fill:var(--dia-ink)">20261020-101453_Fire Dispatch.txt</text>
+    <text class="d-s" x="890" y="796" style="font-size:22px;font-style:italic">"Engine 3, Medic 3, respond to a report of smoke…"</text>
+    <text class="d-s" x="870" y="862" style="font-size:21px">Transcripts show and search on the Activity tab.</text>
+  </g>
+</svg>
+</template>
+
+<template id="dia-alerts">
+<svg viewBox="0 0 1440 900" class="dsvg" role="img" aria-label="Alerts: hit saved locally, rule match, ntfy push to a phone, MQTT to Home Assistant">
+  <rect class="d-bg" width="1440" height="900"/>
+  <rect class="d-dev" x="40" y="370" width="250" height="150" rx="16"/>
+  <rect class="d-lcd" x="58" y="388" width="214" height="62" rx="6"/><text class="d-lcdt" x="165" y="428" text-anchor="middle">Fire Dispatch</text>
+  <text class="d-hubs" x="165" y="494" text-anchor="middle">Sample P25 · hit</text>
+  <path class="d-link" d="M290 445 H380"/><path class="d-flow" d="M290 445 H380"/>
+  <g>
+    <path class="d-hub" d="M380 380 a90 26 0 0 1 180 0 v130 a90 26 0 0 1 -180 0 z"/>
+    <ellipse cx="470" cy="380" rx="90" ry="26" style="fill:var(--dia-row)"/>
+    <text class="d-hubt" x="470" y="458" text-anchor="middle" style="font-size:25px">activity.db</text>
+    <text class="d-goldt" x="470" y="580" text-anchor="middle" style="font-size:24px;fill:var(--gold)">saved first, always</text>
+  </g>
+  <path class="d-link" d="M560 445 H640"/><path class="d-flow" d="M560 445 H640"/>
+  <rect class="d-box" x="640" y="370" width="250" height="150" rx="16"/>
+  <text class="d-t" x="765" y="430" text-anchor="middle" style="font-size:28px">Rule</text>
+  <text class="d-s" x="765" y="466" text-anchor="middle">Structure fire</text>
+  <text class="d-goldt" x="765" y="500" text-anchor="middle" style="font-size:22px">matches</text>
+  <g class="lit on2">
+    <path class="d-link" d="M890 410 H920 Q940 410 940 390 V230 Q940 210 960 210"/><path class="d-flow" d="M890 410 H920 Q940 410 940 390 V230 Q940 210 960 210"/>
+    <rect class="d-box" x="960" y="150" width="190" height="120" rx="14"/>
+    <text class="d-t" x="1055" y="202" text-anchor="middle" style="font-size:28px">ntfy</text>
+    <text class="d-s" x="1055" y="238" text-anchor="middle" style="font-size:20px">ntfy.sh or yours</text>
+    <path class="d-link" d="M1150 210 H1220"/><path class="d-flow" d="M1150 210 H1220"/>
+    <rect class="d-dev" x="1220" y="60" width="180" height="320" rx="24"/>
+    <rect x="1234" y="80" width="152" height="280" rx="12" style="fill:var(--dia-bg)"/>
+    <g class="note"><rect class="d-box" x="1242" y="110" width="136" height="120" rx="10"/>
+      <text class="d-ms" x="1252" y="140" style="fill:var(--dia-ink);font-weight:600;font-size:17px">Structure fire —</text>
+      <text class="d-ms" x="1252" y="164" style="fill:var(--dia-ink);font-weight:600;font-size:17px">Fire Dispatch</text>
+      <text class="d-ms" x="1252" y="192" style="font-size:15px">Sample P25 / Fire</text>
+      <text class="d-ms" x="1252" y="214" style="font-size:15px">priority 4 · fire</text></g>
+  </g>
+  <g class="lit on3">
+    <path class="d-link" d="M890 480 H920 Q940 480 940 500 V640 Q940 660 960 660"/><path class="d-flow" d="M890 480 H920 Q940 480 940 500 V640 Q940 660 960 660"/>
+    <rect class="d-box" x="960" y="600" width="190" height="120" rx="14"/>
+    <text class="d-t" x="1055" y="652" text-anchor="middle" style="font-size:28px">MQTT</text>
+    <text class="d-s" x="1055" y="688" text-anchor="middle" style="font-size:20px">broker · 1883</text>
+    <path class="d-link" d="M1150 660 H1190"/><path class="d-flow" d="M1150 660 H1190"/>
+    <rect class="d-hub" x="1190" y="470" width="230" height="390" rx="16"/>
+    <text class="d-hubt" x="1305" y="512" text-anchor="middle" style="font-size:22px">Home Assistant</text>
+    <text class="d-hubs" x="1305" y="542" text-anchor="middle" style="font-size:19px">SDS200 Scanner</text>
+    <g id="hasens"></g>
+  </g>
+  <text class="d-s" x="40" y="830">Alerts are best-effort: a failed push never stops a hit from being logged.</text>
+</svg>
+</template>
+
+<template id="dia-station">
+<svg viewBox="0 0 700 900" class="dsvg" role="img" aria-label="Station server connected to two SDS200 scanners and a phone">
+  <rect class="d-dev" x="120" y="360" width="460" height="190" rx="18"/>
+  <text class="d-hubt" x="350" y="430" text-anchor="middle" style="font-size:34px">sdsstudio-server</text>
+  <text class="d-hubs" x="350" y="470" text-anchor="middle">Raspberry Pi · port 8536</text>
+  <text class="d-hubs" x="350" y="510" text-anchor="middle">every hit → activity.db</text>
+  <rect class="d-dev" x="40" y="60" width="270" height="150" rx="14"/><rect class="d-lcd" x="58" y="80" width="150" height="70" rx="6"/>
+  <text class="d-lcdt" x="133" y="124" text-anchor="middle" style="font-size:21px">Dist 2</text><circle class="d-key" cx="258" cy="120" r="30"/>
+  <text class="d-t" x="175" y="250" text-anchor="middle" style="font-size:28px">Shack SDS200</text>
+  <rect class="d-dev" x="390" y="60" width="270" height="150" rx="14"/><rect class="d-lcd" x="408" y="80" width="150" height="70" rx="6"/>
+  <text class="d-lcdt" x="483" y="124" text-anchor="middle" style="font-size:21px">KE4CON</text><circle class="d-key" cx="608" cy="120" r="30"/>
+  <text class="d-t" x="525" y="250" text-anchor="middle" style="font-size:28px">Truck SDS200</text>
+  <path class="d-link" d="M175 270 V360"/><path class="d-flow" d="M175 270 V360"/>
+  <path class="d-link" d="M525 270 V360"/><path class="d-flow" d="M525 270 V360"/>
+  <text class="d-s" x="350" y="322" text-anchor="middle" style="font-size:22px">UDP control</text>
+  <path class="d-link" d="M350 550 V700 H40"/><path class="d-flow" d="M350 550 V700 H40"/>
+  <text class="d-s" x="370" y="640" style="font-size:22px">HTTP + WebSocket</text>
+  <text class="d-s" x="370" y="668" style="font-size:22px">with the access token</text>
+  <text class="d-s" x="40" y="790" style="font-size:22px">Home network or VPN only.</text>
+  <text class="d-s" x="40" y="822" style="font-size:22px">Never port-forward the web remote.</text>
+</svg>
+</template>
+
+<script>
+const SCENES = /*__SCENES__*/;
+const TERM = /*__TERM__*/;
+const SIZES = /*__SIZES__*/;
+const IMG = /*__IMAGES__*/;
+const AUD = /*__AUDIO__*/;
+const ADUR = /*__ADUR__*/;
+
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+let R = mq.matches;
+let cur = 0, t = 0, playing = !R, last = null, k = -1, ended = false;
+let X = {};   // DOM and state for the scene on stage
+const total = SCENES.reduce((a, s) => a + s.dur, 0);
+const startOf = SCENES.map((s, i) => SCENES.slice(0, i).reduce((a, x) => a + x.dur, 0));
+const SVGNS = 'http://www.w3.org/2000/svg';
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
+const sv = (tag, attrs, parent) => { const e = document.createElementNS(SVGNS, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); if (parent) parent.appendChild(e); return e; };
+
+/* ---------- scene list, select, overall bar ---------- */
+const list = $('list'), sel = $('sel'), overall = $('overall');
+SCENES.forEach((s, i) => {
+  const li = el('li', null, list); const b = el('button', null, li); b.type = 'button';
+  b.innerHTML = `<span class="ch">CH ${String(i + 1).padStart(2, '0')}</span><span class="nm"></span><span class="du">${fmt(s.dur)}</span>`;
+  b.querySelector('.nm').textContent = s.title;
+  b.addEventListener('click', () => go(i, true));
+  const o = el('option', null, sel); o.value = i; o.textContent = `${String(i + 1).padStart(2, '0')}  ${s.title}`;
+  const ob = el('button', null, overall); ob.type = 'button'; ob.style.flex = s.dur + ' 1 0'; ob.title = s.title; ob.setAttribute('aria-label', 'Scene ' + (i + 1) + ': ' + s.title);
+  el('i', null, ob); ob.addEventListener('click', () => go(i, true));
+});
+sel.addEventListener('change', () => go(+sel.value, true));
+$('otot').textContent = fmt(total);
+
+/* ---------- building a scene ---------- */
+function makeViewport(parent, tap) {
+  const vp = el('div', 'vp', parent);
+  const cam = el('div', 'cam', vp);
+  const imgs = {};
+  const ov = sv('svg', { class: 'ov' }, vp);
+  const route = { halo: sv('polyline', { class: 'route-halo' }, ov), line: sv('polyline', { class: 'route' }, ov), dots: [] };
+  const sweep = sv('rect', { class: 'sweep', opacity: 0 }, ov);
+  const glow = sv('rect', { class: 'ring-glow', opacity: 0 }, ov);
+  const ring = sv('rect', { class: 'ring', opacity: 0 }, ov);
+  const rip = sv('circle', { class: 'ripple', r: 0, opacity: 0 }, ov);
+  const cur = sv('g', { class: 'cur', opacity: 0 }, ov);
+  if (tap) sv('circle', { class: 'tapdot', r: 16, cx: 0, cy: 0 }, cur);
+  else sv('path', { d: 'M0 0 L0 22 L5.5 16.8 L9.4 25.6 L13.2 24 L9.4 15.4 L16.6 15.4 Z' }, cur);
+  return { vp, cam, imgs, ov, ring, glow, rip, cur, route, sweep, tap };
+}
+function addImg(V, name) {
+  if (V.imgs[name]) return V.imgs[name];
+  const im = el('img', null, V.cam); im.alt = ''; im.decoding = 'async'; im.src = IMG[name];
+  V.imgs[name] = im; return im;
+}
+function build(i) {
+  const sc = SCENES[i];
+  stage.textContent = '';
+  X = { sc, root: el('div', 'scene', stage), lastC: null, view: null, audStep: -1, audDone: true, audEnd: 0 };
+  X.root.dataset.id = sc.id;
+  if (sc.kind === 'term') {
+    const L = el('div', 'layer', X.root);
+    const term = el('div', 'term', L); el('div', 'termbar', term).innerHTML = '<i></i><i></i><i></i><b>sds — bash</b>';
+    X.pre = el('pre', null, term); X.termKey = '';
+  } else if (sc.kind === 'phone') {
+    const L = el('div', 'layer', X.root);
+    const wrap = el('div', 'phonewrap', L);
+    const ph = el('div', 'phone', wrap); const scr = el('div', 'scr', ph);
+    X.V = makeViewport(scr, true);
+    const side = el('div', 'side', wrap); side.appendChild($('dia-station').content.cloneNode(true));
+    X.shot = L;
+  } else {
+    X.shot = el('div', 'layer', X.root);
+    X.V = makeViewport(X.shot, false);
+  }
+  const diaIds = [...new Set(sc.steps.map(s => s.dia).filter(Boolean)), sc.kind === 'dia' ? sc.dia : null].filter(Boolean);
+  if (diaIds.length) {
+    X.dia = el('div', 'layer dia' + (sc.kind === 'dia' ? '' : ' off'), X.root);
+    X.dia.appendChild($('dia-' + diaIds[0]).content.cloneNode(true));
+    decorate(diaIds[0], X.dia);
+  }
+  if (X.V) sc.steps.forEach(s => s.img && addImg(X.V, s.img));
+  if (sc.id === 'unsaved') buildDialog();
+  k = -1;
+}
+
+/* diagram parts that are easier to make in code */
+function decorate(id, root) {
+  if (id === 'save') {
+    const g = root.querySelector('#tree');
+    const rows = [
+      [0, 'card', 'SD card'], [1, 'dir', 'BCDx36HP'], [2, 'dir', 'favorites_lists'], [3, 'file', 'f_000001.hpd', 'edit'],
+      [3, 'file', 'f_list.cfg'], [2, 'dir', 'HPDB'], [2, 'file', 'profile.cfg'], [2, 'file', 'app_data.cfg', 'app'],
+      [1, 'dir', 'SdsStudio_backups', 'bk'], [2, 'dir', 'favorites_lists_20261020_143005', 'bknew'], [3, 'file', 'f_000001.hpd  f_list.cfg', 'bknew']];
+    const ys = [210, 272, 334, 396, 458, 520, 582, 644, 716, 778, 840];
+    rows.forEach(([lv, kind, name, cls], i) => {
+      const x = 100 + lv * 44, y = ys[i];
+      const gg = sv('g', {}, g);
+      if (cls === 'bknew') gg.setAttribute('class', 'lit on1');
+      if (cls === 'app') gg.setAttribute('class', 'gone-wrap');
+      if (kind === 'dir' || kind === 'card') sv('path', { d: `M${x} ${y - 20} h11 l4 5 h15 v19 h-30 z`, class: kind === 'card' ? 'd-gold' : 'd-key' }, gg);
+      else sv('path', { d: `M${x + 4} ${y - 24} h15 l7 7 v22 h-22 z`, class: 'd-key' }, gg);
+      const tx = sv('text', { x: x + 40, y, class: 'd-m' + (cls === 'app' ? ' gonet' : '') }, gg); tx.textContent = name;
+      if (cls === 'edit') { const s = sv('text', { x: x + 270, y, class: 'd-ms lit on2' }, gg); s.textContent = '← My Local, edited'; }
+      if (cls === 'bk') { const s = sv('text', { x: x + 360, y, class: 'd-ms' }, gg); s.textContent = 'beside BCDx36HP'; }
+      if (cls === 'app') {
+        sv('line', { x1: x + 36, y1: y - 9, x2: x + 250, y2: y - 9, class: 'strike' }, gg);
+        const s = sv('text', { x: x + 270, y, class: 'd-goldt lit on3', style: 'font-size:23px' }, gg); s.textContent = 'deleted · rebuilt by the scanner';
+      }
+    });
+  }
+  if (id === 'sync') {
+    const g = root.querySelector('#syncrows');
+    const row = (x, y, text, cls, w = 540) => { const gg = sv('g', cls ? { class: cls } : {}, g); sv('rect', { x, y: y - 34, width: w, height: 50, rx: 10, class: 'd-box' }, gg); const t = sv('text', { x: x + 18, y, class: 'd-m', style: 'font-size:23px' }, gg); t.textContent = text; return gg; };
+    row(80, 260, 'My Local · f_000001.hpd'); row(80, 330, 'Hamfest Weekend · f_000003.hpd');
+    row(80, 430, 'f_list.cfg'); row(80, 530, 'profile.cfg');
+    let s = sv('text', { x: 80, y: 582, class: 'd-s', style: 'font-size:21px' }, g); s.textContent = 'stays with the SDS100';
+    row(820, 260, 'My Local · f_000001.hpd'); row(820, 330, 'Base Weather · f_000002.hpd');
+    s = sv('text', { x: 1360, y: 330, class: 'd-ms', 'text-anchor': 'end', style: 'font-size:19px' }, g); s.textContent = 'Keep';
+    row(820, 400, 'Hamfest Weekend · f_000003.hpd', 'lit on1');
+    row(820, 500, 'f_list.cfg'); s = sv('text', { x: 1360, y: 500, class: 'd-goldt lit on2', 'text-anchor': 'end', style: 'font-size:21px' }, g); s.textContent = 'updated';
+    row(820, 570, 'profile.cfg'); s = sv('text', { x: 1360, y: 570, class: 'd-goldt lit on2', 'text-anchor': 'end', style: 'font-size:21px;fill:var(--dia-ok)' }, g); s.textContent = 'kept';
+    s = sv('text', { x: 820, y: 622, class: 'd-s lit on2', style: 'font-size:21px' }, g); s.textContent = 'volume, squelch, backlight, location, display';
+    const ad = sv('g', {}, g); row(820, 680, 'app_data.cfg').setAttribute('class', 'gone-wrap');
+    sv('line', { x1: 838, y1: 671, x2: 1010, y2: 671, class: 'strike', style: 'stroke-dasharray:180;stroke-dashoffset:180' }, g);
+    s = sv('text', { x: 1360, y: 680, class: 'd-goldt lit on2', 'text-anchor': 'end', style: 'font-size:21px' }, g); s.textContent = 'deleted';
+    row(820, 780, 'SdsStudio_backups/favorites_lists_…', 'lit on1');
+    // flying copies
+    [[260, 260, 'f_000001.hpd'], [330, 400, 'f_000003.hpd']].forEach(([y0, y1, n], j) => {
+      const f = sv('g', { class: 'fly', style: `--dx:740px;--dy:${y1 - y0}px;animation-delay:${.6 + j * .45}s` }, g);
+      sv('rect', { x: 100, y: y0 - 30, width: 200, height: 40, rx: 8, class: 'd-gold' }, f);
+      const tt = sv('text', { x: 200, y: y0 - 3, 'text-anchor': 'middle', class: 'd-m', style: 'fill:#1a1305;font-size:21px' }, f); tt.textContent = n;
+    });
+  }
+  if (id === 'audio') {
+    const g = root.querySelector('#wave');
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const bursts = [[6, 30], [44, 62], [80, 100]];
+    for (let i = 0; i < 116; i++) {
+      const on = bursts.some(([a, b]) => i >= a && i <= b);
+      const h = on ? 20 + rnd() * 90 : 3 + rnd() * 5;
+      sv('rect', { x: 60 + i * 11.2, y: 500 - h / 2, width: 7, height: h, rx: 3, class: on ? 'hot' : '' }, g);
+    }
+    bursts.forEach(([a, b], j) => {
+      sv('rect', { x: 60 + a * 11.2 - 8, y: 432, width: (b - a) * 11.2 + 22, height: 136, rx: 12, style: 'fill:none;stroke:var(--gold-hi);stroke-width:3;stroke-dasharray:10 8' }, g);
+      const tt = sv('text', { x: 60 + (a + b) / 2 * 11.2, y: 592, 'text-anchor': 'middle', class: 'd-s', style: 'font-size:20px' }, g);
+      tt.textContent = ['Fire Dispatch', 'EMS Tac 2', 'Sheriff Dispatch'][j];
+    });
+  }
+  if (id === 'alerts') {
+    const g = root.querySelector('#hasens');
+    [['Receiving', 'on'], ['System', 'Sample P25'], ['Channel', 'Fire Dispatch'], ['Talkgroup ID', '1201'], ['Unit ID', '4508'], ['Last hit', '09:04:07']].forEach(([a, b], i) => {
+      const y = 590 + i * 44;
+      let s = sv('text', { x: 1206, y, class: 'd-hubs', style: 'font-size:18px' }, g); s.textContent = a;
+      s = sv('text', { x: 1406, y, class: 'd-hubt', 'text-anchor': 'end', style: 'font-size:18px;fill:var(--gold-hi)' }, g); s.textContent = b;
+    });
+  }
+}
+
+/* the Unsaved changes window (scene 4), text from UnsavedChangesWindow and ProgramViewModel */
+function buildDialog() {
+  const cam = X.V.cam;
+  X.dim = el('div', 'dim hide', cam);
+  const d = el('div', 'dlg hide', cam); d.id = 'dlg';
+  d.innerHTML = '<div class="tb"><span>Unsaved changes</span><i>–□×</i></div><div class="bd"><h4>Save your changes?</h4>' +
+    '<p>You have unsaved changes in 2 favorites lists: My Local, Weekend Trip. Save them to the card before continuing?</p>' +
+    '<p class="dt">Save writes them to the card the same way Save to card does (a backup is made first). Don\'t save throws them away. Cancel takes you back with nothing lost.</p>' +
+    '<div class="bt"><span class="ac" id="dlgSave">Save</span><span id="dlgDont">Don\'t save</span><span id="dlgCancel">Cancel</span></div></div>';
+  X.dlg = d;
+  X.stat = el('div', 'dlgstat hide', cam); X.stat.id = 'dlgStatus'; X.stat.textContent = 'Cancelled — your unsaved changes are still here.';
+}
+function relBox(node) {   // element box in % of the cam's untransformed size
+  let x = 0, y = 0, n = node;
+  while (n && n !== X.V.cam) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+  const w = X.V.cam.offsetWidth, h = X.V.cam.offsetHeight;
+  return [x / w * 100, y / h * 100, (x + node.offsetWidth) / w * 100, (y + node.offsetHeight) / h * 100];
+}
+
+/* ---------- camera ---------- */
+function fitBase(V, name) {
+  const W = V.vp.clientWidth, H = V.vp.clientHeight, [iw, ih] = SIZES[name], a = iw / ih;
+  return W / H > a ? { W, H, w: H * a, h: H } : { W, H, w: W, h: W / a };
+}
+function autoView(st) {
+  // narrow stages (phones) zoom in harder so the control can be read
+  const narrow = X.sc.kind !== 'phone' && stage.clientWidth < 640, boost = narrow ? 1.45 : 1;
+  const r = ringOf(st);
+  if (st.f) {
+    if (!narrow || !r) return { x: st.f[0], y: st.f[1], z: st.f[2] };
+  }
+  if (!r) return { x: 50, y: 50, z: 1 };
+  const rw = (r[2] - r[0]) / 100, rh = (r[3] - r[1]) / 100;
+  const fill = narrow ? .8 : .5, zmax = narrow ? 3 : 1.9;
+  const base = st.f ? st.f[2] * boost : fill / Math.max(rw, rh * .9);
+  return { x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, z: clamp(base, 1, zmax) };
+}
+function ringOf(st) {
+  if (!st.r) return null;
+  if (typeof st.r === 'string') { const n = X.root.querySelector(st.r); return n ? relBox(n) : null; }
+  return st.r;
+}
+function pointOf(st) {
+  if (!st.c) return null;
+  if (typeof st.c === 'string') { const b = ringOf({ r: st.c }); return b && [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; }
+  return st.c;
+}
+function applyCam(V, name, v) {
+  const b = fitBase(V, name), z = v.z;
+  let tx = b.W / 2 - z * v.x / 100 * b.w, ty = b.H / 2 - z * v.y / 100 * b.h;
+  tx = z * b.w <= b.W ? (b.W - z * b.w) / 2 : clamp(tx, b.W - z * b.w, 0);
+  ty = z * b.h <= b.H ? (b.H - z * b.h) / 2 : clamp(ty, b.H - z * b.h, 0);
+  V.cam.style.width = b.w + 'px'; V.cam.style.height = b.h + 'px';
+  V.cam.style.fontSize = (b.w / 1100 * 12.5) + 'px';
+  V.cam.style.transform = `translate(${tx}px,${ty}px) scale(${z})`;
+  V.m = { tx, ty, z, w: b.w, h: b.h };
+}
+const toPx = (V, p) => [V.m.tx + V.m.z * p[0] / 100 * V.m.w, V.m.ty + V.m.z * p[1] / 100 * V.m.h];
+
+/* ---------- steps ---------- */
+function stepAt(sc, time) { let n = 0; sc.steps.forEach((s, i) => { if (time >= s.at) n = i; }); return n; }
+const stepEnd = (sc, n) => n + 1 < sc.steps.length ? sc.steps[n + 1].at : sc.dur;
+function viewEnd(st, dur) { const v = autoView(st); return R ? v : { ...v, z: v.z * 1.035 }; }
+
+function enter(n) {
+  const sc = X.sc, st = sc.steps[n], prev = n > 0 ? sc.steps[n - 1] : null;
+  k = n;
+  X.root.dataset.st = n;
+  if (soundOn && (playing || R)) speak(n);
+  $('cap').textContent = st.cap;
+  $('ls').textContent = `Step ${n + 1}/${sc.steps.length}`;
+  if (X.dia) {
+    let d = 0; sc.steps.slice(0, n + 1).forEach(s => { if (s.dia) d++; });
+    if (sc.kind === 'dia') { X.dia.dataset.st = n; }
+    X.dia.classList.remove('d1', 'd2', 'd3');
+    if (st.dia) { X.dia.classList.add('d' + d); X.dia.classList.remove('off'); if (X.shot) X.shot.classList.add('off'); }
+    else if (sc.kind !== 'dia') { X.dia.classList.add('off'); X.shot.classList.remove('off'); }
+  }
+  if (X.V && st.img) {
+    for (const nm in X.V.imgs) X.V.imgs[nm].classList.toggle('on', nm === st.img);
+    const same = prev && prev.img === st.img && !prev.dia;
+    X.v0 = same ? viewEnd(prev) : { x: 50, y: 50, z: 1 };
+    X.c0 = same && X.lastC ? X.lastC : null;
+    X.routeWas = !!(prev && prev.route);
+  }
+  syncPips();
+}
+
+function frame() {
+  const sc = X.sc;
+  const n = stepAt(sc, t);
+  if (n !== k) enter(n);
+  const st = sc.steps[n], local = t - st.at, dur = stepEnd(sc, n) - st.at;
+  if (X.V && st.img && !st.dia) shotFrame(st, local, dur);
+  if (sc.kind === 'term') termFrame(n);
+  if (sc.id === 'unsaved') dialogFrame(n, local);
+  progress(local, dur, n);
+}
+
+function shotFrame(st, local, dur) {
+  const V = X.V;
+  const v1 = autoView(st), v0 = X.v0 || v1;
+  const p = R ? 1 : ease(clamp(local / 1.3));
+  const drift = R ? 1 : 1 + .035 * clamp((local - 1.3) / Math.max(.5, dur - 1.3));
+  const v = { x: v0.x + (v1.x - v0.x) * p, y: v0.y + (v1.y - v0.y) * p, z: (v0.z + (v1.z - v0.z) * p) * (p >= 1 ? drift : 1) };
+  applyCam(V, st.img, v);
+  // ring
+  const r = ringOf(st);
+  const showAt = st.click ? 1.15 : .35;
+  if (r) {
+    const a = toPx(V, [r[0], r[1]]), b = toPx(V, [r[2], r[3]]), pad = 4;
+    const op = R ? 1 : clamp((local - showAt) / .25);
+    const pulse = R ? 0 : (Math.sin((local - showAt) * 4) + 1) / 2;
+    for (const [node, extra] of [[V.ring, 0], [V.glow, 3 + pulse * 3]]) {
+      node.setAttribute('x', a[0] - pad - extra); node.setAttribute('y', a[1] - pad - extra);
+      node.setAttribute('width', Math.max(0, b[0] - a[0] + 2 * (pad + extra))); node.setAttribute('height', Math.max(0, b[1] - a[1] + 2 * (pad + extra)));
+    }
+    V.ring.setAttribute('opacity', op); V.glow.setAttribute('opacity', op * (.5 + pulse * .5));
+  } else { V.ring.setAttribute('opacity', 0); V.glow.setAttribute('opacity', 0); }
+  // cursor
+  const c1 = pointOf(st);
+  if (c1) {
+    const c0 = X.c0 || [c1[0] + (V.tap ? 0 : 9), c1[1] + (V.tap ? 6 : 14)];
+    const q = R ? 1 : ease(clamp((local - .15) / .95));
+    const c = [c0[0] + (c1[0] - c0[0]) * q, c0[1] + (c1[1] - c0[1]) * q];
+    X.lastC = c1;
+    const P = toPx(V, c);
+    const press = st.click && !R && local > 1.05 && local < 1.3 ? .85 : 1;
+    V.cur.setAttribute('transform', `translate(${P[0]},${P[1]}) scale(${press})`);
+    V.cur.setAttribute('opacity', X.c0 || R ? 1 : clamp(local / .3));
+    if (st.click && !R && local > 1.1 && local < 1.9) {
+      const g = (local - 1.1) / .8;
+      V.rip.setAttribute('cx', P[0]); V.rip.setAttribute('cy', P[1]); V.rip.setAttribute('r', 6 + 34 * g); V.rip.setAttribute('opacity', 1 - g);
+    } else V.rip.setAttribute('opacity', 0);
+  } else { V.cur.setAttribute('opacity', 0); V.rip.setAttribute('opacity', 0); }
+  // trip route, drawn stop to stop over the map
+  const R4 = [[79.55, 80.6], [71.1, 74.1], [55.95, 45.6], [47.3, 25.6]];
+  if (st.route) {
+    const prog = R || X.routeWas ? 1 : clamp((local - .2) / 2.4);
+    const segs = R4.length - 1, upto = prog * segs, pts = [toPx(V, R4[0])];
+    for (let i = 1; i <= segs; i++) {
+      if (upto >= i) pts.push(toPx(V, R4[i]));
+      else { const f = upto - (i - 1); if (f > 0) { const a = R4[i - 1], b = R4[i]; pts.push(toPx(V, [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f])); } break; }
+    }
+    const s = pts.map(p => p.join(',')).join(' ');
+    V.route.line.setAttribute('points', s); V.route.halo.setAttribute('points', s);
+    V.route.line.setAttribute('opacity', 1); V.route.halo.setAttribute('opacity', 1);
+    R4.forEach((q, i) => {
+      if (!V.route.dots[i]) V.route.dots[i] = sv('circle', { class: 'stopdot', r: 0 }, V.ov);
+      const P = toPx(V, q), on = upto >= i - .001;
+      V.route.dots[i].setAttribute('cx', P[0]); V.route.dots[i].setAttribute('cy', P[1]); V.route.dots[i].setAttribute('r', on ? 7 : 0);
+    });
+  } else {
+    V.route.line.setAttribute('opacity', 0); V.route.halo.setAttribute('opacity', 0);
+    V.route.dots.forEach(d => d.setAttribute('r', 0));
+  }
+  // a band that walks down the results list, in the order the route reaches them
+  if (st.sweep && !R) {
+    const [x0, y0, x1, y1] = st.sweep, rows = 7, rowH = (y1 - y0) / rows;
+    const i = Math.min(rows - 1, Math.floor(clamp((local - .6) / 3.2) * rows));
+    const a = toPx(V, [x0, y0 + i * rowH]), b = toPx(V, [x1, y0 + (i + 1) * rowH]);
+    V.sweep.setAttribute('x', a[0]); V.sweep.setAttribute('y', a[1]); V.sweep.setAttribute('width', b[0] - a[0]); V.sweep.setAttribute('height', b[1] - a[1]);
+    V.sweep.setAttribute('opacity', local > .6 ? 1 : 0);
+  } else V.sweep.setAttribute('opacity', 0);
+}
+
+function dialogFrame(n, local) {
+  const show = (n === 0 && (R || local > 1.3)) || n === 1 || n === 2 || (n === 3 && (R || local < 1.25));
+  const done = n === 4 || (n === 3 && !R && local >= 1.25);
+  X.dlg.classList.toggle('hide', !show); X.dim.classList.toggle('hide', !show);
+  X.stat.classList.toggle('hide', !done);
+}
+
+/* terminal: what is on screen is a pure function of the scene time */
+function termFrame(n) {
+  const sc = X.sc, CH = .024;
+  let html = '';
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  let caret = false;
+  for (let s = 0; s <= n; s++) {
+    let ts = sc.steps[s].at + .3;
+    const full = R || s < n;
+    for (const [cmd, out] of TERM[s]) {
+      const isC = cmd.startsWith('#');
+      const typed = full ? cmd.length : Math.floor((t - ts) / CH);
+      if (typed < cmd.length) {
+        if (typed >= 0) { html += `<span class="pr">$ </span><span class="${isC ? 'cm' : 'cmd'}">${esc(cmd.slice(0, typed))}</span><span class="caret"></span>\n`; }
+        caret = true; break;
+      }
+      html += isC ? `<span class="cm">${esc(cmd)}</span>\n` : `<span class="pr">$ </span><span class="cmd">${esc(cmd)}</span>\n`;
+      ts += cmd.length * CH + .3;
+      if (out) {
+        const slow = cmd.includes('monitor');
+        let shown = out.length;
+        if (!full && slow) shown = Math.max(0, Math.min(out.length, Math.floor((t - ts) / .55) + 1));
+        else if (!full && t < ts) shown = 0;
+        html += out.slice(0, shown).map(l => esc(l)).join('\n') + (shown ? '\n' : '');
+        if (shown < out.length) { caret = true; break; }
+        ts += (slow ? out.length * .55 : 0) + .25;
+      }
+    }
+    if (caret) break;
+  }
+  if (!caret) html += '<span class="pr">$ </span><span class="caret"></span>';
+  if (html !== X.termKey) { X.pre.innerHTML = html; X.termKey = html; }
+}
+
+/* ---------- progress, pips, labels ---------- */
+function syncPips() {
+  const sc = X.sc, pips = $('pips');
+  if (pips.childElementCount !== sc.steps.length || pips.dataset.sc !== sc.id) {
+    pips.textContent = ''; pips.dataset.sc = sc.id;
+    sc.steps.forEach((s, i) => {
+      const b = el('button', null, pips); b.type = 'button'; b.setAttribute('aria-label', 'Step ' + (i + 1));
+      b.style.flex = (stepEnd(sc, i) - s.at) + ' 1 0'; el('i', null, b);
+      b.addEventListener('click', () => { hush(); t = s.at + .001; k = -1; ended = false; render(); });
+    });
+  }
+}
+function progress(local, dur, n) {
+  const sc = X.sc;
+  [...$('pips').children].forEach((b, i) => { b.firstChild.style.width = i < n ? '100%' : i > n ? '0%' : (clamp(local / dur) * 100) + '%'; });
+  [...overall.children].forEach((b, i) => { b.firstChild.style.width = i < cur ? '100%' : i > cur ? '0%' : (clamp(t / sc.dur) * 100) + '%'; });
+  $('time').textContent = `${fmt(t)} / ${fmt(sc.dur)}`;
+  $('ot').textContent = fmt(startOf[cur] + t);
+}
+function labels() {
+  const sc = X.sc;
+  $('ch').textContent = 'CH ' + String(cur + 1).padStart(2, '0');
+  $('lt').textContent = sc.title;
+  const tag = $('tag'); tag.hidden = !sc.tag; tag.textContent = sc.tag || '';
+  [...list.querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-current', i === cur ? 'true' : 'false'));
+  sel.value = cur;
+  $('play').textContent = ended ? 'Replay' : playing ? 'Pause' : 'Play';
+  $('nstep').hidden = !R;
+  if (typeof voLabel === 'function' && X.sc) voLabel();
+}
+
+/* ---------- control ---------- */
+function freeze() { if (!playing) document.getAnimations().forEach(a => { if (a.playState === 'running') a.pause(); }); }
+function render() { frame(); labels(); freeze(); }
+/* ---------- narration: one pre-rendered clip per caption step ---------- */
+const au = typeof Audio === 'function' ? new Audio() : null;
+const canSound = !!(au && au.canPlayType && au.canPlayType('audio/mpeg') && typeof AUD === 'object');
+let soundOn = false;
+if (au) {
+  au.preload = 'auto';
+  au.addEventListener('ended', () => { X.audDone = true; X.audEnd = performance.now(); voLabel(); });
+  au.addEventListener('error', () => { X.audDone = true; X.audEnd = 0; voLabel(); });
+}
+function clipFor(n) { const a = AUD[X.sc.id]; return a && a[n]; }
+function speak(n) {
+  if (!au) return;
+  au.pause();
+  const src = clipFor(n);
+  X.audStep = n; X.audEnd = 0;
+  if (!src) { X.audDone = true; voLabel(); return; }
+  X.audDone = false;
+  au.src = src; au.muted = false;
+  const pr = au.play();
+  if (pr && pr.catch) pr.catch(() => { X.audDone = true; X.audEnd = 0; voLabel(); });
+  voLabel();
+}
+function hush() { if (au) au.pause(); X.audDone = true; X.audEnd = 0; voLabel(); }
+function voLabel() {
+  const v = $('vo'); v.hidden = !soundOn;
+  v.classList.toggle('on', soundOn && !X.audDone && (playing || R));
+}
+/* while the current step's narration is still running (plus a short pause), the step may not end */
+function holding() {
+  return soundOn && X.audStep === k && (!X.audDone || (X.audEnd && performance.now() - X.audEnd < 700));
+}
+/* scene lengths with narration: each step lasts max(its animation, its clip + pause) */
+const soundDur = SCENES.map(sc => sc.steps.reduce((a, st, i) => a + Math.max(stepEnd(sc, i) - st.at, ((ADUR[sc.id] || [])[i] || 0) + .7), 0));
+function durLabels() {
+  list.querySelectorAll('.du').forEach((d, i) => { d.textContent = fmt(soundOn ? soundDur[i] : SCENES[i].dur); });
+  $('otot').textContent = fmt(soundOn ? soundDur.reduce((a, b) => a + b, 0) : total);
+}
+function setSound(on) {
+  soundOn = on; durLabels();
+  const b = $('snd'); b.textContent = on ? 'Sound: On' : 'Sound: Off'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (!on) { hush(); return; }
+  const n = stepAt(X.sc, t);
+  if (playing || R) speak(n);
+  else if (au) {   // paused: unlock audio inside this click (iOS), then wait for Play
+    const src = clipFor(n);
+    if (src) {
+      au.src = src; au.muted = true;
+      const pr = au.play();
+      const done = () => { au.pause(); au.currentTime = 0; au.muted = false; };
+      if (pr && pr.then) pr.then(done, done); else done();
+      X.audStep = n; X.audDone = false; X.audEnd = 0;
+    }
+  }
+  voLabel();
+}
+if (canSound) { $('snd').hidden = false; $('snd').addEventListener('click', () => setSound(!soundOn)); }
+
+function go(i, user) {
+  hush();
+  cur = (i + SCENES.length) % SCENES.length; t = 0; ended = false;
+  build(cur); render();
+  if (user) { const b = list.querySelectorAll('button')[cur]; if (b && list.scrollHeight > list.clientHeight) b.scrollIntoView({ block: 'nearest' }); }
+}
+function setPlaying(p) {
+  if (ended && p) { ended = false; go(0); }
+  playing = p; last = null;
+  if (au) {
+    if (!p) au.pause();
+    else if (soundOn && !X.audDone && X.audStep === k) { au.muted = false; const pr = au.play(); if (pr && pr.catch) pr.catch(() => { X.audDone = true; }); }
+    else if (soundOn && X.audStep !== k) speak(k);
+  }
+  voLabel();
+  document.getAnimations().forEach(a => { if (p) { if (a.playState === 'paused') a.play(); } else if (a.playState === 'running') a.pause(); });
+  labels();
+}
+$('play').addEventListener('click', () => setPlaying(!playing));
+$('prev').addEventListener('click', () => go(cur - 1, true));
+$('next').addEventListener('click', () => go(cur + 1, true));
+$('nstep').addEventListener('click', () => {
+  const sc = X.sc, n = stepAt(sc, t);
+  hush();
+  if (n + 1 < sc.steps.length) { t = sc.steps[n + 1].at + .001; k = -1; render(); } else go(cur + 1, true);
+});
+document.addEventListener('keydown', e => {
+  if (e.target && /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1, true); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1, true); }
+  else if ((e.key === 'm' || e.key === 'M') && canSound) { e.preventDefault(); setSound(!soundOn); }
+});
+mq.addEventListener('change', () => { R = mq.matches; if (R) setPlaying(false); go(cur); });
+new ResizeObserver(() => frame()).observe(stage);
+
+function tick(ts) {
+  if (playing && !ended) {
+    const dt = last == null ? 0 : Math.min(.1, (ts - last) / 1000);
+    if (holding()) t = Math.min(t + dt, Math.max(t, stepEnd(X.sc, k) - .001));
+    else t += dt;
+    if (t >= X.sc.dur) {
+      if (cur + 1 < SCENES.length) { go(cur + 1); }
+      else { t = X.sc.dur - .001; ended = true; playing = false; labels(); }
+    }
+    frame();
+  }
+  last = ts;
+  requestAnimationFrame(tick);
+}
+go(0);
+if (!playing) setPlaying(false);
+requestAnimationFrame(tick);
+})();
+</script>

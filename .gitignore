@@ -12,3 +12,4 @@ __pycache__/
 ~$*.docx
 *.whl
 docs/test-checklist/out/
+docs/tour/__pycache__/
