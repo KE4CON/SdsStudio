@@ -7,7 +7,8 @@ namespace SdsStudio.Tests.Core;
 /// <summary>
 /// Card-folder checks against a COPY of Jim's real SDS200 card (gated like <see cref="RealCardTests"/>:
 /// they run only when SDSSTUDIO_REAL_CARD points at the folder holding BCDx36HP). Read-only. The
-/// expected values are Jim's card as copied on 2026-10-18 — update them when the card is refreshed.
+/// expected values are Jim's card as copied on 2026-11-08 (firmware 1.27.00; the 2026-10-18 copy had
+/// 1.26.01, same HPDB date) — update them when the card is refreshed.
 /// </summary>
 public class CardFoldersRealCardTests
 {
@@ -24,7 +25,7 @@ public class CardFoldersRealCardTests
         Assert.Equal(ScannerModel.SDS200, info.Model);
         Assert.Equal("10/04/2026 08:00:00", info.HpdbDateText);
         Assert.Equal(new DateTime(2026, 10, 4), info.HpdbDate!.Value.Date);
-        Assert.Equal("1.26.01", info.Firmware);
+        Assert.Equal("1.27.00", info.Firmware);
         Assert.Equal("1.00.00", info.ZipVersionDisplay);
         Assert.Equal("1.00.00", info.CityVersionDisplay);
         Assert.NotEmpty(info.Esn);

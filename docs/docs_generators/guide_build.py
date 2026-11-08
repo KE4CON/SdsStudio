@@ -6,7 +6,7 @@ per-chapter JSON under ./chapters/*.json — the living source of truth — and 
 calls build_guide() with its titles. This module writes:
   * a Markdown mirror next to the chapters (regenerated on every build), and
   * the styled navy + gold .docx in ../published/ via style.py, and
-  * a printable .pdf beside it via make_pdf.py (LibreOffice; Contents page filled in).
+  * a printable .pdf beside it via make_pdf.py (Word on Windows, else LibreOffice; Contents page filled in).
 
 It is the same block format as IcomRigControl's installation-guide/build.py
 (h1/h2/p/steps/bullets/callout/screenshot/code/table), plus `image` (a real picture, with optional

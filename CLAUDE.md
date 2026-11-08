@@ -118,8 +118,12 @@ Phase 3: House-standards alignment — this CLAUDE.md, root layout + .slnx, Serv
   0 build warnings; CI green on Windows/macOS/Linux.
 Phase 4: Real-hardware verification against Jim's own cards and radios — IN PROGRESS 2026-10-18.
   A copy of Jim's SDS200 card (firmware 1.26.01, HPDB dated 10/04/2026) is verified — see
-  "Verified on a real card" below. Still to do: live radio checks (USB/UDP, audio) and the SDS100.
-  Re-run the card checks with `SDSSTUDIO_REAL_CARD=<copy> dotnet test --filter RealCardTests`.
+  "Verified on a real card" below. 2026-11-08: SDS200 card re-copied after a firmware update to
+  1.27.00 (same HPDB date; card copies live in git-ignored `SD Card Backups/`) — all 21 real-card
+  tests pass; SDS200 USB serial connects and shows live status (see "Verified on a real radio").
+  Still to do: the Live tab controls/keys, UDP, audio, and the SDS100 (deferred by Jim for now).
+  Re-run the card checks with `SDSSTUDIO_REAL_CARD=<copy> dotnet test --filter RealCardTests`
+  (PowerShell: `$env:SDSSTUDIO_REAL_CARD = "<copy>"; dotnet test --filter RealCard`).
 Phase 5: HomePatrol database browser — pick systems/departments by state/county/location radius
   from the card's HPDB and copy them into a favorites list.
 Phase 6: Editing power tools — multi-select bulk edit, copy/paste between lists, undo/redo,
@@ -164,6 +168,16 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   by ZIP on the radio, which leaves profile.cfg's CurrentLocation at 0/0 — "not stored", not a bug.
 - profile.cfg: ProductName is `SDS200`; 10 LimitSearch and 32 ToneOut records; Close Call alert
   pattern spelled `Slow Blink`.
+
+## Verified on a real radio (2026-11-08, Jim's SDS200, firmware 1.27.00, Windows 11)
+- The SDS200 has two USB sockets. FRONT = the remote-command port: USB 1965:001A, Windows' in-box
+  driver ("USB Serial Device (COMn)"); `MDL` → `MDL,SDS200`, `VER` → `VER,Version 1.27.00`, `STS`
+  answers with the full display. SDS Studio's Live tab connects on it and shows live status.
+- BACK = a helper (sub) processor, NOT IN THE SPEC: USB 1965:0019, also a COM port; `MDL` → a bare
+  `SDS100-SUB` (no `MDL,` prefix) and `VER` → `Version 1.03.15` (= scanner.inf's SCPU_Ver), each
+  repeated four times; `STS`/`GSI` get no reply. DTR/RTS on or off makes no difference.
+  `ScannerClient` turns that reply into `HelperProcessorPortException` ("move the USB cable … to
+  the FRONT USB port"), and `StationScanner` stops that attempt instead of polling GSI into timeouts.
 
 ## Unverified on hardware (must be confirmed in Phase 4 — never present as fact)
 - KEY command press-mode letters (P/L/H/R) — undocumented in the spec; from community tools.
@@ -230,7 +244,8 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   a reconnect (it currently does). Volume/squelch are read-only — the v1.02 spec has no set command.
 - Installers (Phase 16): SDS100/SDS200 USB product IDs are unpublished (usb.ids lacks them), so
   the udev rule matches Uniden vendor 1965 for any product — narrow it after running `lsusb` with
-  each radio. That the radios enumerate as /dev/ttyACM* in Serial mode. Windows/macOS installers,
+  each radio. SDS200 now read from Windows (front 001A, back 0019 — see "Verified on a real radio");
+  the SDS100's ID is still unknown, so the rule stays broad until both are known. That the radios enumerate as /dev/ttyACM* in Serial mode. Windows/macOS installers,
   .rpm install, and signing are verified only in CI/structurally, not on real machines — including
   make-macos-app.sh's ad-hoc `codesign --force --deep --sign -` and the hdiutil DMG's /Applications
   link. The SDS200's menu path to its IP address is unverified, so the setup script and guides
@@ -415,13 +430,18 @@ These apply to **every** user-facing document (installation guide, user manual, 
 - Each project ships three core documents: **Installation Guide, User Manual, Programming Guide.**
 - **Every guide is published as both .docx and a printable .pdf** in `docs/published/` (Jim prints
   them — 2026-10-18). Each `build.py` writes the PDF automatically through
-  `docs/docs_generators/make_pdf.py` (LibreOffice over UNO, so the Contents page is filled in with
-  real page numbers — a plain `soffice --convert-to pdf` leaves it empty). Rebuild all PDFs with
+  `docs/docs_generators/make_pdf.py`, which fills in the Contents page with real page numbers (a
+  plain `soffice --convert-to pdf` leaves it empty). Engine (2026-11-08): **Microsoft Word on
+  Windows** when installed (`word_pdf.ps1` — never saves the .docx; always `Quit([ref]0)`), else
+  LibreOffice over UNO; `PDF_ENGINE=word|libreoffice` overrides. Word's page breaks differ from
+  LibreOffice's, so rebuild all three guides with the same engine. Rebuild all PDFs with
   `python docs/docs_generators/make_pdf.py`. Commit the .pdf with its .docx, always together.
 - **Hardware test checklist** (`docs/test-checklist/`): printable SDS100/SDS200 test sheets, one PDF
   per OS (Windows, macOS, Linux, Raspberry Pi station) plus a combined one, in `docs/published/
   SdsStudio_Test_Checklist_*.pdf`. The items live in `checklist_data.py`; `python
-  docs/test-checklist/build.py` prints them to PDF with headless Chromium (Playwright). **Update the
+  docs/test-checklist/build.py` prints them to PDF with headless Chromium via Playwright — on
+  Windows the installed Microsoft Edge, so only `pip install playwright` is needed (no browser
+  download); `CHECKLIST_BROWSER=msedge|chrome|chromium` overrides. **Update the
   checklist in the same commit whenever a feature, UI label, message, command or install step
   changes**, and keep its ★ items in step with "Unverified on hardware" above — the build fails if a
   ★ item's quoted CLAUDE.md line no longer exists (move settled lines to "Verified", then drop the ★).

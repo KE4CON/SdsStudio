@@ -1591,6 +1591,7 @@ Discovery listens to a range or a trunked system and logs what it hears. Stored 
 ## Before You Connect
 
 - **USB:** plug in the scanner's USB cable. When the scanner asks, choose **Serial** (not Mass Storage). If it does not ask, set it in the scanner's menu (**Settings → USB mode → Serial**).
+- **SDS200: use the front USB socket.** The socket on the back reaches a helper chip inside the radio, not the scanner, and SDS Studio cannot control the scanner through it.
 - **Network (SDS200 only):** connect the SDS200's Ethernet port to your home network and find its address in the scanner's network settings menu (see your scanner's manual).
 - **Close other scanner programs** such as Sentinel or ProScan. Only one program can use the serial port at a time.
 - The Installation Guide, Chapter 6, covers cables, drivers and finding the port name in detail.
@@ -1726,6 +1727,7 @@ Saving some settings on the **Alerts** or **Preferences** tabs restarts the live
 
 ## Troubleshooting
 
+- **This USB port reaches the scanner's helper chip … move the USB cable from the back port to the FRONT USB port …** — The cable is in the SDS200's back USB socket. Move it to the front socket, press **. / no** (Serial Port), click **↻**, pick the new port (it has a different number) and click **Connect**.
 - **Pick a serial port (set the scanner's USB mode to Serial), or choose Network for an SDS200.** — Choose a port, or switch to Network.
 - **Type the SDS200's IP address (for example 192.168.1.50) first.** — Fill in the box beside **Network (SDS200)**.
 - **The serial port is in use by another program, or you don't have permission to open it.** — Close Sentinel, ProScan or other scanner software. On Linux, make sure you logged out and back in after installing (Installation Guide, Chapter 4).
@@ -3212,7 +3214,8 @@ Each scanner in the settings file has an `id`, a `name`, and either `serial` (fo
 | --- | --- |
 | **No ports found** | Switch the scanner to **Serial** and click **↻**. |
 | **The serial port is in use by another program …** | Close Sentinel, ProScan, or the station server using that port. On Linux, log out and back in after installing. |
-| **The scanner did not answer …** | Check power, cable or address, and that USB mode is Serial. |
+| **The scanner did not answer …** | Check power, cable or address, and that USB mode is Serial. On an SDS200, use the front USB socket. |
+| **This USB port reaches the scanner's helper chip …** | SDS200 only: move the USB cable to the **front** socket, click **↻**, pick the new port and click **Connect**. |
 | **No connection — trying again…** | SDS Studio reconnects by itself when the scanner answers. |
 | **Settings changed — the live session was restarted. Press Connect to reconnect.** | Normal after saving some Alerts or Preferences settings. Click **Connect**. |
 | Buttons do nothing | Read the status line (**Didn't work:** gives the reason). Leave any menu on the scanner. |

@@ -388,11 +388,26 @@ def header_footer(label):
     return header, footer
 
 
+def browser_channel():
+    """
+    Which Chromium to print with. CHECKLIST_BROWSER overrides ("msedge", "chrome", or "chromium" for
+    Playwright's own download). Default: on Windows, the Microsoft Edge every Windows 10/11 PC already
+    has — so only `pip install playwright` is needed, no `playwright install` browser download;
+    elsewhere, Playwright's bundled Chromium.
+    """
+    choice = os.environ.get("CHECKLIST_BROWSER", "").strip().lower()
+    if choice:
+        return None if choice == "chromium" else choice
+    return "msedge" if sys.platform == "win32" else None
+
+
 def print_pdfs(jobs):
     from playwright.sync_api import sync_playwright
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
+    channel = browser_channel()
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(channel=channel) if channel else p.chromium.launch()
+        print("printing with", channel or "Playwright's Chromium")
         pg = browser.new_page()
         for html_text, label, out in jobs:
             pg.set_content(html_text, wait_until="load")

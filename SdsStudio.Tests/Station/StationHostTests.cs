@@ -136,6 +136,28 @@ public class StationHostTests
     }
 
     [Fact]
+    public async Task Helper_processor_port_reports_the_front_port_and_never_polls()
+    {
+        // The SDS200's back USB port: bare "SDS100-SUB" replies, nothing for GSI (seen 2026-11-08).
+        var commands = new ConcurrentQueue<string>();
+        var options = FastOptions(new()) with
+        {
+            TransportFactory = _ => new FakeTransport
+            {
+                Responder = cmd => { commands.Enqueue(cmd); return cmd == "MDL" ? "SDS100-SUB\rSDS100-SUB\r" : null; },
+            },
+        };
+        await using var host = new StationHost([Udp("a")], options);
+        host.Start();
+        var scanner = host.Find("a")!;
+
+        await Wait.UntilAsync(() => scanner.ConnectAttempts >= 2, "a second attempt after the wrong-port reply");
+        Assert.Contains("FRONT USB port", scanner.Snapshot.LastError);
+        Assert.NotEqual(ScannerStatus.Connected, scanner.Snapshot.Status);
+        Assert.DoesNotContain(commands, c => c.StartsWith("GSI"));
+    }
+
+    [Fact]
     public async Task Reports_and_retries_when_the_transport_cannot_open()
     {
         var attempts = 0;

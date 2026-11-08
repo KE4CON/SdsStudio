@@ -8,6 +8,20 @@ public sealed class ScannerCommandException(string command, ScannerResponse resp
     public ScannerResponse Response { get; } = response;
 }
 
+/// <summary>
+/// The USB serial port reaches the scanner's helper (sub) processor, not the scanner itself.
+/// NOT IN THE SPEC — found on Jim's SDS200 (firmware 1.27.00, 2026-11-08): the BACK USB port enumerates
+/// as Uniden product 0019 and answers MDL with a bare "SDS100-SUB" (no "MDL," prefix, repeated four
+/// times) and VER with the sub-CPU version (scanner.inf's SCPU_Ver, 1.03.15); it ignores STS/GSI.
+/// The FRONT USB port (product 001A) is the remote-command port.
+/// </summary>
+public sealed class HelperProcessorPortException(string reply)
+    : Exception($"This USB port reaches the scanner's helper chip (it answered \"{reply}\"), not the scanner itself. " +
+                "On an SDS200, move the USB cable from the back port to the FRONT USB port, then press Connect again.")
+{
+    public string Reply { get; } = reply;
+}
+
 /// <summary>Key codes from "key code for KEY Command" (SDS100/SDS200 column).</summary>
 public enum ScannerKey
 {
@@ -81,8 +95,26 @@ public sealed class ScannerClient : IAsyncDisposable
         foreach (var r in responses) Dispatch(r);
     }
 
+    /// <summary>The helper processor's bare model reply ends with this (see <see cref="HelperProcessorPortException"/>).</summary>
+    public const string HelperProcessorModelSuffix = "-SUB";
+
+    private static bool IsHelperProcessorReply(ScannerResponse r) =>
+        r.Fields.Count == 0 && r.Xml is null && r.Command.EndsWith(HelperProcessorModelSuffix, StringComparison.Ordinal);
+
     private void Dispatch(ScannerResponse r)
     {
+        if (IsHelperProcessorReply(r))
+        {
+            TaskCompletionSource<ScannerResponse>? waiting = null;
+            lock (_pendingLock)
+            {
+                if (_pending is { } p && p.Code == ScannerCommands.Model) { waiting = p.Tcs; _pending = null; }
+            }
+            // The extra copies it repeats (and any unasked one) are dropped: they are not scanner replies.
+            waiting?.TrySetException(new HelperProcessorPortException(r.Command));
+            return;
+        }
+
         TaskCompletionSource<ScannerResponse>? match = null;
         lock (_pendingLock)
         {

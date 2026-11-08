@@ -28,8 +28,8 @@ How an item is written
           CLAUDE.md's "Unverified on hardware" list. It gets a ★ and a row on the last page.
 """
 
-DATE = "October 20, 2026"
-REVISION = "1.0"
+DATE = "November 8, 2026"
+REVISION = "1.1"   # 1.1: SDS200 front/back USB socket items (found on Jim's SDS200, 2026-11-08)
 ISSUES_URL = "https://github.com/KE4CON/SdsStudio/issues"
 
 DESKTOP = ("win", "mac", "linux")
@@ -230,7 +230,8 @@ def section(num, title, intro, os=ALL, items=()):
 # 1 ------------------------------------------------------------------------------------------
 section("1", "Before you start", "Gather everything, copy both SD cards, and write down each radio's firmware. "
         "Do not skip the card copies: they are your way back if anything goes wrong.", ALL, [
-    I("Gather the equipment: the SDS100 (battery charged) and its USB cable; the SDS200, its USB cable and an "
+    I("Gather the equipment: the SDS100 (battery charged) and its USB cable; the SDS200, its USB cable (always in "
+      "the SDS200's FRONT USB socket — the back one cannot control the radio) and an "
       "Ethernet cable to your router; a USB microSD card reader (two readers make the card-to-card tests easier); "
       "this computer; a phone on the same Wi-Fi.",
       "Everything is on the bench. Both USB cables are data cables: plugging one in makes the radio ask "
@@ -806,6 +807,13 @@ section("9", "Live tab", "USB serial for both radios, then the network for the S
       "(for example {{port}}; click ↻ if missing), click Connect.",
       "Badge Connecting… then Connected (green). Status \"Connected to the SDS100 (Serial {{port}}).\" (your "
       "model and port).", "both"),
+    I("SDS200 wrong-socket check: click Disconnect, move the USB cable to the radio's BACK USB socket (if it asks "
+      "Select USB mode, press . / no), click ↻, pick the port that appears and click Connect. Afterwards move the "
+      "cable back to the FRONT socket and connect again.",
+      "On the back socket the badge never turns green and the red line says \"This USB port reaches the scanner's "
+      "helper chip (it answered \"SDS100-SUB\"), not the scanner itself. On an SDS200, move the USB cable from the "
+      "back port to the FRONT USB port, then press Connect again.\" Back on the front socket it connects normally.",
+      "200"),
     I("Compare the dark status card with the radio's display for a few minutes.",
       "Model and firmware, mode, favorites list, system, department, site, channel, frequency (TGID first for "
       "trunked), service type and signal bars match the radio. ● RX shows while it receives.", "both"),
