@@ -1,0 +1,9 @@
+<Project>
+  <!-- GPL v3: every program (desktop app, sds, station server) carries the full license text
+       beside its executable, in build output and in every publish/installer folder. Imported
+       after each project file, so OutputType is already known here. -->
+  <ItemGroup Condition="('$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe') And '$(IsTestProject)' != 'true'">
+    <None Include="$(MSBuildThisFileDirectory)LICENSE" Link="LICENSE"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

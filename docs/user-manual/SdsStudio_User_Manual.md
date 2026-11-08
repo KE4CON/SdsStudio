@@ -2,7 +2,7 @@
 
 *Every screen, button, and option in SDS Studio, explained in plain language.*
 
-*Generated October 19, 2026 · Markdown is the living source of truth.*
+*Generated November 08, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -2575,7 +2575,7 @@ Saving phone or Home Assistant settings restarts the alert connections. If the s
 
 # 18. The Preferences Tab and Updates
 
-*Where SDS Studio keeps its history and recordings, speech-to-text, map downloads, update checks, your RadioReference user name, and where its own settings live.*
+*Where SDS Studio keeps its history and recordings, speech-to-text, map downloads, update checks, your RadioReference user name, and where its own settings live, and the About section with the version and license.*
 
 > **In a nutshell** — Change what you like in any section, then click **Save** at the bottom. **Undo changes** puts everything back; each section's **Reset to defaults** fills in the standard values (still click **Save**). Sections you changed show **• changed** beside their title. Leave the folder boxes empty to use the standard locations.
 
@@ -2696,6 +2696,21 @@ Settings are kept in your user profile, never next to the program. This section 
 | `tiles` | Downloaded map pictures. Safe to delete. |
 
 
+## About SDS Studio
+
+The last section of the tab says which version of SDS Studio you are running, who made it, and the license it comes under. It has nothing to save.
+
+| Item | What it means |
+| --- | --- |
+| **SDS Studio** and a number, for example **SDS Studio 1.0.0** | The version you are running. Quote it when you report a problem. |
+| **Copyright © 2026 James Rospopo, KE4CON** | Who wrote and owns SDS Studio. |
+| The paragraph that starts **SDS Studio is free software** | The license notice: SDS Studio is under the GNU General Public License version 3 (GPL v3) and comes with **absolutely no warranty**. Chapter 25 explains the license in plain words. |
+| **Read the license (GPL v3)** | Opens the full license text on the GNU website in your web browser. |
+| **Source code** | Opens SDS Studio's source code page on GitHub in your web browser. |
+
+You can select the text with the mouse and copy it, for example to paste the version into an email. The full license is also in the file named `LICENSE` in the folder where SDS Studio is installed. The commands `sds --version` and `sdsstudio-server --version` print the same notice in a terminal (Chapters 19 and 20).
+
+
 ## Common Tasks, Step by Step
 
 
@@ -2748,6 +2763,7 @@ Whisper models come in sizes. Smaller ones transcribe faster on modest computers
 - **Recording changes did not apply.** — Stop and start listening on the Live tab.
 - **Couldn't open …** — The folder does not exist yet. It is created the first time something is saved there.
 - **The Database tab's line is amber, but I updated the database recently.** — Check **Database age check → Warn after**; the age is counted from the date inside the database, not from when you copied it.
+- **Could not open the web browser (…). The address is https://www.gnu.org/licenses/gpl-3.0.html** — The computer has no default web browser set. Copy the address shown and paste it into your browser.
 
 
 # 19. The Command-Line Tool: sds
@@ -2873,6 +2889,7 @@ Every live command needs a connection: `--serial` and a port for USB (either mod
 | `import-card-activity` | Imports the scanner's own activity logs and recordings from its card into the activity database (Chapter 15) and prints the report. Running it again adds nothing twice. | `sds import-card-activity E:\` |
 | `check-update` | Says whether a newer SDS Studio release is available, with its link. Never downloads anything. | `sds check-update` |
 | `help` | Prints the full list of commands. Also `-h` or `--help`. | `sds help` |
+| `--version` | Prints the version, the copyright line and the license notice (GNU GPL v3, no warranty). Also `-V` or `version`. | `sds --version` |
 
 
 ## Recipes
@@ -3071,6 +3088,7 @@ The setup writes the settings file `/etc/sdsstudio/server.json` for you. These o
 | `--token` | The access token. Also read from the `SDSSTUDIO_TOKEN` environment variable or the settings file. **Required** — the server refuses to start without one. |
 | `--https` | Serve HTTPS with a self-signed certificate made at start-up. The browser warns once; choose to continue. |
 | `--generate-token` | Prints a new random token and exits. |
+| `--version` | Prints the version, the copyright line and the license notice, then stops. Every time the station starts, it also writes a one-line version and license notice to its log. |
 | `--help` | Prints the options. |
 
 Each scanner in the settings file has an `id`, a `name`, and either `serial` (for example `/dev/ttyACM0`) or `udp` (for example `192.168.1.50`), plus optional `udpPort`, `pollIntervalMs` and `hitsCsv`. A typo in a setting name is reported rather than ignored. After editing by hand, restart the service with `sudo systemctl restart sdsstudio-server`.
@@ -3647,6 +3665,7 @@ Click once on the map so it has the keyboard focus, then:
 | **RadioReference** | **Username**, **Forget saved password and app key**, **Reset to defaults** | 18 |
 | **Database age check** | **Warn after** … **days (0 = never warn)**, **Reset to defaults** | 18 |
 | **Where SDS Studio keeps its settings** | **Settings file**, **Secrets file**, **Open settings folder** | 18 |
+| **About SDS Studio** | Version, copyright and license notice, **Read the license (GPL v3)**, **Source code** | 18 |
 | Bottom | **Save**, **Undo changes**, **Save and disconnect** / **Don't save** | 18 |
 
 
@@ -3698,7 +3717,7 @@ Click once on the map so it has the keyboard focus, then:
 
 ## SDS Studio's License
 
-SDS Studio is released under the **GNU General Public License, version 3** (GPL v3). In plain words: you may use it for any purpose, study and change its source code, and share copies, changed or not. If you share a changed version, you must share it under the same license and make its source code available. SDS Studio comes with **no warranty**. The full license text is in the `LICENSE` file that comes with the source code.
+SDS Studio is released under the **GNU General Public License, version 3** (GPL v3). In plain words: you may use it for any purpose, study and change its source code, and share copies, changed or not. If you share a changed version, you must share it under the same license and make its source code available. SDS Studio comes with **no warranty**. The full license text is in the `LICENSE` file, which is installed beside the program (on Linux also as `/usr/share/doc/sdsstudio/copyright`) and comes with the source code. The **Preferences** tab's **About SDS Studio** section (Chapter 18), `sds --version` and `sdsstudio-server --version` show the version, the copyright line and a short license notice.
 
 Copyright © 2026 James Rospopo, KE4CON.
 

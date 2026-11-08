@@ -1,6 +1,7 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SdsStudio.Services;
 using SdsStudio.Services.Activity;
 using SdsStudio.Services.Audio;
 using SdsStudio.Services.Maps;
@@ -288,6 +289,30 @@ public partial class PreferencesViewModel : ViewModelBase
     [RelayCommand] public void OpenRecordingsFolder() =>
         OpenFolder(string.IsNullOrWhiteSpace(RecordingsFolder) ? DefaultRecordingsFolder : RecordingsFolder.Trim());
     [RelayCommand] public void OpenSettingsFolder() => OpenFolder(SettingsFolder);
+
+    // ---------------------------------------------------------------- about / license
+    /// <summary>"SDS Studio 1.2.3" — the desktop app's own version.</summary>
+    public string AboutNameAndVersion { get; } = AppInfo.NameAndVersion(typeof(PreferencesViewModel).Assembly);
+    public string AboutCopyright => AppInfo.Copyright;
+    /// <summary>The GPL v3 warranty-and-license notice (GPL v3 section 5(d)).</summary>
+    public string AboutLicense => AppInfo.LicenseNotice;
+
+    /// <summary>Opens the GNU GPL v3 text in the web browser.</summary>
+    [RelayCommand] public void OpenLicense() => OpenLink(AppInfo.LicenseUrl);
+
+    /// <summary>Opens SDS Studio's source code page in the web browser.</summary>
+    [RelayCommand] public void OpenSource() => OpenLink(AppInfo.SourceUrl);
+
+    private void OpenLink(string url)
+    {
+        try { _openFolder(url); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException
+                                       or PlatformNotSupportedException)
+        {
+            Status = $"Could not open the web browser ({ex.Message}). The address is {url}";
+            StatusIsError = true;
+        }
+    }
 
     private void OpenFolder(string? folder)
     {

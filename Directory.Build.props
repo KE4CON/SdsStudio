@@ -5,4 +5,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
+
+  <!-- Assembly metadata for every project. The same copyright text is AppInfo.Copyright
+       (SdsStudio.Services), which the hosts show with the GPL v3 notice. -->
+  <PropertyGroup>
+    <Product>SDS Studio</Product>
+    <Company>KE4CON</Company>
+    <Authors>James Rospopo, KE4CON</Authors>
+    <Copyright>Copyright © 2026 James Rospopo, KE4CON</Copyright>
+    <RepositoryUrl>https://github.com/KE4CON/SdsStudio</RepositoryUrl>
+  </PropertyGroup>
 </Project>

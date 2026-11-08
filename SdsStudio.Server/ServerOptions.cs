@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -63,6 +63,7 @@ public sealed record ServerOptions
         Usage:
           sdsstudio-server --config <server.json> [options]
           sdsstudio-server --generate-token
+          sdsstudio-server --version
 
         Options:
           --config <file>     Station config (scanners, and optionally port/bind/https/token).
@@ -75,6 +76,7 @@ public sealed record ServerOptions
           --https             Serve HTTPS with a self-signed certificate made at startup
                               (the browser warns once; accept it).
           --generate-token    Print a new random token and exit.
+          --version           Version, copyright and license (GNU GPL v3), then exit.
           --help              This text.
 
         Keep the station on your home network or a VPN. Never forward its port to the internet.
