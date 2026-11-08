@@ -2,7 +2,7 @@
 
 *How SDS Studio works inside, and why it was built that way — the maintainer's book.*
 
-*Generated October 19, 2026 · Markdown is the living source of truth.*
+*Generated November 08, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -89,7 +89,7 @@ The station server shows the other half of the rule. Its source files import onl
 /// This class never speaks the scanner protocol — commands go through <see cref="StationHost"/>.
 ```
 
-> **A small wrinkle** — `SdsStudio.Protocol.csproj` references `SdsStudio.Core`, but no Protocol source file uses anything from Core today. The reference is harmless but unnecessary; removing it would make the 1a/1b split explicit.
+> **Two libraries at the bottom** — `SdsStudio.Protocol.csproj` references no other SDS Studio project — only the `System.IO.Ports` package. Core and Protocol are side by side at the bottom (layers 1a and 1b), so file-format code and wire-protocol code cannot reach each other even by accident. An older, unused Protocol → Core reference was removed when Phase 3 was closed.
 
 > **Jargon, in plain words** — **Layer** — a group of code that is only allowed to call the groups beneath it. **Project reference** — a line in a `.csproj` file that lets one library use another; without it the compiler refuses. **Host** — a program that starts things up and owns the window, console or web server; the real work happens in the libraries it hosts.
 
@@ -113,6 +113,8 @@ dotnet test SdsStudio.slnx
   <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
 </PropertyGroup>
 ```
+
+The same file also sets the assembly metadata once for every project — `Product`, `Company`, `Authors`, `Copyright` and `RepositoryUrl` — so the desktop app, `sds` and the station server cannot drift apart. Its partner, `Directory.Build.targets`, is read *after* each project file (so the project's `OutputType` is already known) and copies the `LICENSE` file beside every program: the GNU GPL v3 asks that the license travel with each copy, and this puts it in every build folder, publish folder and installer without a step in each packaging script. The wording users see — name, version, copyright and the no-warranty notice — lives in one class, `AppInfo` in `SdsStudio.Services`, which the Preferences tab's **About SDS Studio** section, `sds --version` and `sdsstudio-server --version` all print. A test (`AppInfoTests`) checks that `AppInfo.Copyright` matches the assembly's `Copyright` attribute and that `LICENSE` reaches the build output.
 
 **How it works.** The continuous-integration workflow (Chapter 18) runs the same restore, build and test commands on Ubuntu, Windows and macOS for every push and pull request. The test project copies its fixture files (sample `.hpd` and `.cfg` files, a small fake HomePatrol database, RadioReference captures) next to the test assembly so tests can open them by path.
 

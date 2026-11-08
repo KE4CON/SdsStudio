@@ -1066,6 +1066,10 @@ section("14", "Preferences, saved settings and secrets", "", DESKTOP, [
     I("Where SDS Studio keeps its settings → Open settings folder.",
       "{{settings}} opens (for example {{settings_eg}}) with settings.json, secrets.json (if anything was "
       "remembered), activity.db, alert-rules.json and tiles.", "pc"),
+    I("Scroll to About SDS Studio at the bottom of Preferences; click Read the license (GPL v3), then Source code.",
+      "SDS Studio and the same version as the Updates section, \"Copyright © 2026 James Rospopo, KE4CON\" and "
+      "the notice \"SDS Studio is free software … ABSOLUTELY NO WARRANTY …\". The browser opens the GNU GPL v3 "
+      "page, then github.com/KE4CON/SdsStudio.", "pc"),
     I("Open settings.json in a text editor and search for your RadioReference password, MQTT password and ntfy "
       "token.",
       "None of them are in settings.json; they are only in secrets.json.", "pc"),
@@ -1189,6 +1193,9 @@ section("15", "Command-line tool (sds)", "Every sds command. Type the commands i
     I("{{sds}} import-card-activity {{card}}",
       "The same report as Activity → Import from card…; a second run adds nothing twice.", "both",
       star="card_actlog"),
+    I("{{sds}} --version",
+      "Three lines: SDS Studio and its version, \"Copyright © 2026 James Rospopo, KE4CON\", and the GNU GPL v3 "
+      "notice with ABSOLUTELY NO WARRANTY. A file named LICENSE sits beside the installed sds program.", "pc"),
     I("{{sds}} check-update",
       "\"SDS Studio … — no newer release found (or GitHub couldn't be reached).\" or \"SDS Studio … is "
       "available:\" with the link.", "pc"),
@@ -1210,7 +1217,7 @@ section("16", "Station server and web remote", "The headless server and the phon
       "Owner sdsstudio, -rw------- (only the server can read it). The file has port, bind, token, activityDb "
       "and one entry per scanner.", "pc"),
     I("Run  sdsstudio-server --help  and  sdsstudio-server --generate-token",
-      "The options list (--config, --port, --bind, --token, --https, --generate-token, --help); then a new "
+      "The options list (--config, --port, --bind, --token, --https, --generate-token, --version, --help); then a new "
       "random token.", "pc"),
     I("On the phone (same Wi-Fi, not cellular) open the address the setup printed, for example "
       "http://192.168.1.50:8536. Type a wrong token and tap Connect.",

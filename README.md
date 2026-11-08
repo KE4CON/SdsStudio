@@ -25,12 +25,19 @@ It covers the two jobs that Sentinel and ARC536 split between them:
 ## Layout
 
 ```
-SdsStudio.Core       SD card files: .hpd/.cfg parser-writer, favorites model, validation, CSV, diff
-SdsStudio.Protocol   Remote commands: serial + UDP transports, response framing, ScannerClient, hit logger
+SdsStudio.Core       SD card files: lossless .hpd/.cfg, favorites model, HomePatrol database reader,
+                     validation, CSV / CHIRP / ICS 205, diff, card sync, trip planner
+SdsStudio.Protocol   Remote commands: serial + UDP transports, response framing, ScannerClient,
+                     GSI/PSI/waterfall parsing, RTSP/RTP audio framing
+SdsStudio.Services   Hit log + SQLite activity store, audio, transcription, alerts (MQTT, ntfy),
+                     RadioReference, RepeaterBook, rig link, settings, update check, station host
+SdsStudio.Desktop    Avalonia desktop app
 SdsStudio.Cli        `sds` command-line tool
-SdsStudio.Desktop    Avalonia desktop app (Program tab + Live tab)
-SdsStudio.Tests    xUnit tests (69), spec-based fixtures, fake scanner transport
+SdsStudio.Server     Headless station server (Raspberry Pi) + phone/tablet web remote
+SdsStudio.Tests      xUnit tests, spec-based fixtures, fake scanner transports
 ```
+
+The layering rules (what each project may and may not do) are in [CLAUDE.md](CLAUDE.md).
 
 ## Build and run
 
@@ -54,16 +61,14 @@ dotnet publish SdsStudio.Cli     -c Release -r linux-arm64 --self-contained   # 
 ## CLI
 
 ```
-sds lists     <card>                     sds ports
-sds show      <file.hpd>                 sds status  --serial /dev/ttyACM0
-sds validate  <card | file.hpd>          sds monitor --udp 192.168.1.50 --log hits.csv
-sds diff      <before.hpd> <after.hpd>   sds key     --udp … KnobPush [press|long|hold|release]
-sds export    <file.hpd> <out.csv>       sds hold    --udp … DEPT 286
-sds import    <in.csv> <file.hpd>        sds scan    --udp …
-sds new-list  <card> "<name>"            sds raw     --serial COM3 "GLT,FL"
+sds help        # every command, with its options
+sds --version   # version, copyright and license
 ```
 
-`validate` exits with code 1 if any list has errors, so it can gate a script.
+A few examples: `sds lists E:\`, `sds validate E:\`, `sds diff old.hpd new.hpd`,
+`sds monitor --udp 192.168.1.50 --log hits.csv`, `sds db E:\ --zip 60098 --radius 20`.
+`validate` exits with code 1 if any list has errors, so it can gate a script. The User Manual,
+Chapter 19, covers every command.
 
 ## Connecting
 
@@ -81,24 +86,29 @@ sds new-list  <card> "<name>"            sds raw     --serial COM3 "GLT,FL"
 
 Both PDFs are published by Uniden on info.uniden.com.
 
+## Documentation
+
+* [UserManual.md](UserManual.md) — the short user manual.
+* `docs/published/` — the Installation Guide, User Manual and Programming Guide (each as .docx and
+  printable .pdf), the hardware test checklists, and an animated tour (`SdsStudio_Tour.html`).
+
 ## Verified vs. still to confirm on real hardware
 
-Verified:
-* The 69 unit tests pass.
-* Every CLI command was run against a sample card.
-* The live commands and the GUI were run against a simulated SDS200 over real UDP.
+SDS Studio's support claim is deliberately narrow: the SDS100 and SDS200 only, because those are the
+radios it can be tested on. A copy of a real SDS200 card (firmware 1.26.01) round-trips byte-for-byte.
+Everything the specifications leave unclear, and everything not yet tried on a real radio, is listed
+under "Verified on a real card" and "Unverified on hardware" in [CLAUDE.md](CLAUDE.md). The printable
+test checklists in `docs/published/` mark each of those items with ★.
 
-**Not yet verified against a real scanner or real Sentinel output.** Please check these:
+## License
 
-1. **Column layout of real `.hpd` files.** Typed fields follow the spec's column order. Unknown columns are always preserved, so a mismatch shows up as a wrong value in the UI, never as file damage. Run `sds show` on your own lists and compare with Sentinel.
-2. **The `KEY` press-mode letters (P/L/H/R) and the `PSI,<ms>` interval format.** The spec leaves both undocumented, so these values come from existing community tools.
-3. **Units for `QSH` frequencies.** These are assumed to be 100 Hz, inferred from the spec's `AVD,AFREQ,4060000` example.
-4. **Large GSI replies over UDP.** The client reassembles split replies but doesn't request retransmission.
+SDS Studio is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License version 3 (GPL v3). It comes with ABSOLUTELY NO WARRANTY. See
+[LICENSE](LICENSE) for the full text; every installed copy has the same file beside the program,
+and the app shows the notice under Preferences → About SDS Studio (`sds --version` and
+`sdsstudio-server --version` print it too).
 
-## Next steps
+Copyright © 2026 James Rospopo, KE4CON.
 
-* HomePatrol database (`HPDB/`) browser: pick systems from the full database and add them to a favorites list.
-* RadioReference import (needs a premium account and an app key).
-* SQLite activity history and reports: busiest talkgroups and time of day.
-* SDS200 network audio (RTSP) in the Live tab, recorded per hit.
-* Profile and settings editing (`profile.cfg`, `discvery.cfg`).
+Uniden's HomePatrol database and ZIP table are read from your own card and are never redistributed.
+Map data © OpenStreetMap contributors. Repeater data courtesy of RepeaterBook.com.

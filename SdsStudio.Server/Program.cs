@@ -1,4 +1,5 @@
-using SdsStudio.Server;
+﻿using SdsStudio.Server;
+using SdsStudio.Services;
 using SdsStudio.Services.Station;
 
 // SDS Studio station server — headless host for one or more SDS100/SDS200 scanners plus the
@@ -7,6 +8,7 @@ using SdsStudio.Services.Station;
 
 if (args.Any(a => a is "--help" or "-h" or "help")) { Console.WriteLine(ServerOptions.Usage); return 0; }
 if (args.Any(a => a == "--generate-token")) { Console.WriteLine(ServerOptions.GenerateToken()); return 0; }
+if (args.Any(a => a is "--version" or "-V")) { Console.WriteLine(AppInfo.FullNotice()); return 0; }
 
 var options = ServerOptions.Parse(args, Environment.GetEnvironmentVariable, out var error);
 if (options is null)
@@ -15,6 +17,10 @@ if (options is null)
     Console.Error.WriteLine("Run 'sdsstudio-server --help' for usage.");
     return 2;
 }
+
+// GPL v3 notice once at start-up (it lands in the journal on a Pi).
+Console.WriteLine($"{AppInfo.NameAndVersion()} station server. {AppInfo.Copyright}.");
+Console.WriteLine("Free software under the GNU GPL v3, with ABSOLUTELY NO WARRANTY. Run with --version for details.");
 
 // Every hit goes to the local SQLite activity store — the backup-of-record (CLAUDE.md).
 var activityPath = options.ActivityDb ?? SdsStudio.Services.Activity.ActivitySettings.DefaultDatabasePath;

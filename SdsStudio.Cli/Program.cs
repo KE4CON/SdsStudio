@@ -23,6 +23,7 @@ static partial class Cli
 {
     const string Usage = $"""
         sds — SDS100 / SDS200 programming and control
+        {AppInfo.Copyright}. Free software under the GNU GPL v3, with NO WARRANTY: sds --version
 
         SD card / favorites lists
           sds lists     <card>                         List favorites lists on a card (or a copy of it)
@@ -82,11 +83,13 @@ static partial class Cli
           sds report   [--days 7]                      Busiest channels and busiest hours from the activity database
           sds import-card-activity <card>              Bring the radio's own activity logs and recordings into the activity database
           sds check-update                             Is a newer SDS Studio release available?
+          sds --version                                Version, copyright and license
         """;
 
     public static async Task<int> RunAsync(string[] args)
     {
         if (args.Length == 0 || args[0] is "-h" or "--help" or "help") { Console.WriteLine(Usage); return 0; }
+        if (args[0] is "--version" or "-V" or "version") { Console.WriteLine(AppInfo.FullNotice()); return 0; }
         try
         {
             return args[0] switch

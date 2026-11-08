@@ -1,4 +1,4 @@
-using SdsStudio.Desktop.ViewModels;
+﻿using SdsStudio.Desktop.ViewModels;
 using SdsStudio.Services.Activity;
 using SdsStudio.Services.Audio;
 using SdsStudio.Services.Maps;
@@ -189,6 +189,30 @@ public class PreferencesViewModelTests
         vm.OpenActivityFolder();
         vm.OpenSettingsFolder();
         Assert.Equal(new[] { t.Dir, t.Dir }, opened);
+    }
+
+    [Fact]
+    public async Task About_shows_the_gpl_notice_and_opens_the_license_and_source()
+    {
+        await using var t = TempApp.Create();
+        var opened = new List<string>();
+        var vm = new PreferencesViewModel(t.App, null, opened.Add);
+        Assert.StartsWith("SDS Studio ", vm.AboutNameAndVersion);
+        Assert.Equal(SdsStudio.Services.AppInfo.Copyright, vm.AboutCopyright);
+        Assert.Contains("ABSOLUTELY NO WARRANTY", vm.AboutLicense);
+        vm.OpenLicense();
+        vm.OpenSource();
+        Assert.Equal(new[] { SdsStudio.Services.AppInfo.LicenseUrl, SdsStudio.Services.AppInfo.SourceUrl }, opened);
+    }
+
+    [Fact]
+    public async Task About_reports_a_browser_that_will_not_open()
+    {
+        await using var t = TempApp.Create();
+        var vm = new PreferencesViewModel(t.App, null, _ => throw new InvalidOperationException("no browser"));
+        vm.OpenLicense();
+        Assert.True(vm.StatusIsError);
+        Assert.Contains(SdsStudio.Services.AppInfo.LicenseUrl, vm.Status);
     }
 }
 

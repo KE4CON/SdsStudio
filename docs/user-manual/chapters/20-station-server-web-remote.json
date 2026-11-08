@@ -117,6 +117,7 @@
         ["`--token`", "The access token. Also read from the `SDSSTUDIO_TOKEN` environment variable or the settings file. **Required** — the server refuses to start without one."],
         ["`--https`", "Serve HTTPS with a self-signed certificate made at start-up. The browser warns once; choose to continue."],
         ["`--generate-token`", "Prints a new random token and exits."],
+        ["`--version`", "Prints the version, the copyright line and the license notice, then stops. Every time the station starts, it also writes a one-line version and license notice to its log."],
         ["`--help`", "Prints the options."]
       ]
     }},

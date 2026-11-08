@@ -109,7 +109,13 @@ Phase 1: SD-card file layer — lossless .hpd/.cfg, favorites tree, f_list.cfg, 
 Phase 2: Live control — serial + UDP transports, framing, ScannerClient, GSI parsing, hit log,
   CLI, desktop Program + Live tabs — COMPLETE 2026-10-18 (69 tests total).
 Phase 3: House-standards alignment — this CLAUDE.md, root layout + .slnx, Services layer,
-  CheckBox → ToggleButton, GPL v3, docs pipeline, CI — IN PROGRESS 2026-10-18.
+  CheckBox → ToggleButton, GPL v3, docs pipeline, CI — COMPLETE 2026-11-08 (1,257 tests). Closed out
+  with: GPL v3 notice in every host (`AppInfo` in Services → Preferences "About SDS Studio",
+  `sds --version`, `sdsstudio-server --version` + start-up line), LICENSE copied beside every
+  program (Directory.Build.targets), shared assembly metadata (Directory.Build.props), the unused
+  Protocol → Core reference removed (Protocol now references no other layer), README brought up
+  to date. Audit: no CheckBox; every ToggleButton has the three selectors and its own converter;
+  0 build warnings; CI green on Windows/macOS/Linux.
 Phase 4: Real-hardware verification against Jim's own cards and radios — IN PROGRESS 2026-10-18.
   A copy of Jim's SDS200 card (firmware 1.26.01, HPDB dated 10/04/2026) is verified — see
   "Verified on a real card" below. Still to do: live radio checks (USB/UDP, audio) and the SDS100.

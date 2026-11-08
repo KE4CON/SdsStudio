@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SdsStudio.Desktop.ViewModels"
              xmlns:conv="using:SdsStudio.Desktop.Converters"
@@ -239,6 +239,20 @@
               <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SecretsPath}" Margin="0,0,0,6" FontFamily="monospace" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
             </Grid>
             <Button Content="Open settings folder" Command="{Binding OpenSettingsFolderCommand}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </Border>
+
+        <!-- About -->
+        <Border Classes="section">
+          <StackPanel>
+            <TextBlock Classes="h" Text="About SDS Studio" />
+            <SelectableTextBlock Text="{Binding AboutNameAndVersion}" FontWeight="SemiBold" Margin="0,0,0,2" />
+            <SelectableTextBlock Text="{Binding AboutCopyright}" Margin="0,0,0,6" />
+            <SelectableTextBlock Text="{Binding AboutLicense}" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Content="Read the license (GPL v3)" Command="{Binding OpenLicenseCommand}" />
+              <Button Content="Source code" Command="{Binding OpenSourceCommand}" />
+            </StackPanel>
           </StackPanel>
         </Border>
       </StackPanel>

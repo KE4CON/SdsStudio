@@ -650,6 +650,7 @@ defaults** and a **• changed** marker. Saving touches only these settings.
 | **RadioReference** | **Username**, **Forget saved password and app key**. |
 | **Database age check** | **Warn after** … **days (0 = never warn)** (30). Drives the Database tab's amber warning and `sds card-info`. |
 | **Where SDS Studio keeps its settings** | **Settings file**, **Secrets file**, **Open settings folder**. |
+| **About SDS Studio** | Version (for example **SDS Studio 1.0.0**), copyright, the GNU GPL v3 notice (**absolutely no warranty**), **Read the license (GPL v3)**, **Source code**. Nothing to save. |
 
 Settings folder: Windows `%APPDATA%\SdsStudio`, Mac `~/Library/Application Support/SdsStudio`,
 Linux `~/.config/SdsStudio` — holding `settings.json`, `secrets.json`, `activity.db`,
@@ -695,6 +696,7 @@ values (`E:\`, `COM3`, `/dev/ttyACM0`, `192.168.1.50`) — substitute your own.
 | `report` | Busiest channels and hours (`--days`, default 7) | `sds report --days 30` |
 | `import-card-activity` | The radio's own logs and recordings into the activity database | `sds import-card-activity E:\` |
 | `check-update` | Is a newer release available? | `sds check-update` |
+| `--version` | Version, copyright and license notice (also `-V`, `version`) | `sds --version` |
 
 Live commands need `--serial <port>` or `--udp <address>` (`--udp-port` if not 50536). Key names:
 Menu, Func, Avoid, Replay, System, Department, Channel, Zip, ServiceType, Range, D0–D9, Dot,
@@ -724,7 +726,7 @@ remote, e.g. `http://192.168.1.50:8536` (port 8536).
   rejected**.
 - Server options: `--config`, `--port` (8536), `--bind` (0.0.0.0 / 127.0.0.1), `--token` (also
   `SDSSTUDIO_TOKEN` or the config file; **required**), `--https` (self-signed), `--generate-token`,
-  `--help`. Config `/etc/sdsstudio/server.json`; scanners have `id`, `name`, `serial` or `udp`,
+  `--version` (version and license notice; also written to the log at start-up), `--help`. Config `/etc/sdsstudio/server.json`; scanners have `id`, `name`, `serial` or `udp`,
   optional `udpPort`, `pollIntervalMs`, `hitsCsv`.
 - Keep it on your home network or a VPN; never port-forward it.
 - *Not yet confirmed:* hold/next on talkgroups in ID Search mode; reconnect on some serial errors.
@@ -751,7 +753,9 @@ The full manual ends with five reference chapters:
   **Save to card**.
 - **Menu and Navigation Reference** (Chapter 24) — every tab, inner tab, toolbar button, menu and
   window, with chapter numbers.
-- **Licenses and Credits** (Chapter 25) — SDS Studio is GPL v3, © 2026 James Rospopo, KE4CON. Built
+- **Licenses and Credits** (Chapter 25) — SDS Studio is GPL v3, © 2026 James Rospopo, KE4CON, with no
+  warranty; the full text is the `LICENSE` file beside the installed program (Preferences → **About
+  SDS Studio**, `sds --version`). Built
   on .NET/ASP.NET Core (MIT), Avalonia (MIT), CommunityToolkit.Mvvm (MIT), System.IO.Ports (MIT),
   Microsoft.Data.Sqlite (MIT), SQLitePCLRaw (Apache-2.0), MQTTnet (MIT), NAudio (MIT), Whisper.net
   (MIT). Map data © OpenStreetMap contributors. Repeater data: **Data courtesy of RepeaterBook.com.**
