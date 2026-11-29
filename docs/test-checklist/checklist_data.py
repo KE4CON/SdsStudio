@@ -138,8 +138,6 @@ OS = {
 # ---------------------------------------------------------------------------------------------
 UNVERIFIED = {
     "key_modes":    ("Live keys", "KEY command press-mode letters (P/L/H/R)"),
-    "psi":          ("Live polling", "`PSI,<ms>` interval argument format"),
-    "qsh":          ("Live polling", "QSH frequency units (assumed 100 Hz"),
     "gsi_udp":      ("Network", "Large GSI replies over UDP: reassembly works on split datagrams"),
     "audio_rtsp":   ("SDS200 audio (Phase 12)", "the flow follows Uniden's own RTSP.pdf trace"),
     "audio_one":    ("SDS200 audio (Phase 12)", "one listener at a time (a stale session blocks ~60 s)"),
@@ -1190,12 +1188,12 @@ section("15", "Command-line tool (sds)", "Every sds command. Type the commands i
     I("{{sds}} raw --serial {{port}} \"GLT,FL\"",
       "XML listing the favorites lists; exit code 0.", "both"),
     I("{{sds}} raw --serial {{port}} \"PSI,1000\"   then   {{sds}} raw --serial {{port}} \"PSI,0\"",
-      "Neither reply is ERR or NG and each exits with code 0. Copy the first reply's start into Notes.",
-      "both", star="psi"),
+      "Each prints PSI,OK and exits with code 0 (on the SDS200 the interval is milliseconds and PSI,0 stops "
+      "the pushes — confirmed 2026-11-29).", "both"),
     I("{{sds}} raw --serial {{port}} \"QSH,1544150\"   (your busy frequency in units of 100 Hz: 154.4150 MHz "
       "→ 1544150). Then  {{sds}} scan --serial {{port}}",
       "The radio goes to Quick Search Hold on exactly your frequency (not ten or a hundred times off), then "
-      "scans again.", "both", star="qsh"),
+      "scans again. (100 Hz units confirmed on the SDS200, 2026-11-29.)", "both"),
     I("{{sds}} report --days 7",
       "Busiest channels and talkgroups by talk time and a by-hour chart.", "pc"),
     I("{{sds}} import-card-activity {{card}}",

@@ -121,7 +121,9 @@ Phase 4: Real-hardware verification against Jim's own cards and radios — IN PR
   "Verified on a real card" below. 2026-11-08: SDS200 card re-copied after a firmware update to
   1.27.00 (same HPDB date; card copies live in git-ignored `SD Card Backups/`) — all 21 real-card
   tests pass; SDS200 USB serial connects and shows live status (see "Verified on a real radio").
-  Still to do: the Live tab controls/keys, UDP, audio, and the SDS100 (deferred by Jim for now).
+  2026-11-29 (Windows laptop, front USB = COM6): PSI interval and QSH units confirmed, KEY letters
+  accepted. Still to do: how long press/hold differ, hold/avoid on a department, the Live tab
+  buttons, UDP, audio, and the SDS100 (deferred by Jim for now).
   Re-run the card checks with `SDSSTUDIO_REAL_CARD=<copy> dotnet test --filter RealCardTests`
   (PowerShell: `$env:SDSSTUDIO_REAL_CARD = "<copy>"; dotnet test --filter RealCard`).
 Phase 5: HomePatrol database browser — pick systems/departments by state/county/location radius
@@ -179,10 +181,23 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   `ScannerClient` turns that reply into `HelperProcessorPortException` ("move the USB cable … to
   the FRONT USB port"), and `StationScanner` stops that attempt instead of polling GSI into timeouts.
 
+## Verified on a real radio (2026-11-29, Jim's SDS200, firmware 1.27.00, Windows, front USB = COM6)
+- `PSI,<ms>`: the argument IS milliseconds. `PSI,1000` → `PSI,OK`, then a push every 1.03–1.06 s;
+  `PSI,2000` → every 2.03–2.06 s; `PSI,0` → `PSI,OK` and the pushes stop. The first push arrives one
+  interval after the OK. Each push is `PSI,<XML>,` + CR + the ScannerInfo XML (~1,000 characters).
+- QSH frequency: IS 100 Hz units. `QSH,1542050` → `QSH,OK`, and GSI then reads Mode "Quick Search
+  Hold" at exactly 154.205000 MHz. `sds scan` (`JPM,SCN_MODE,…`) returns the radio to scanning.
+- KEY press-mode letters: the radio ACCEPTS all four (`KEY,F,P` / `H` / `R` / `L` each → `KEY,OK`;
+  P, H and L each light the Func "F" briefly; R shows nothing). How L and H differ from P is still
+  open — see "Unverified on hardware".
+- `sds status` over serial shows the right model, firmware, mode, list, system, department, channel,
+  volume, squelch and signal.
+
 ## Unverified on hardware (must be confirmed in Phase 4 — never present as fact)
-- KEY command press-mode letters (P/L/H/R) — undocumented in the spec; from community tools.
-- `PSI,<ms>` interval argument format — undocumented in the spec.
-- QSH frequency units (assumed 100 Hz, inferred from the spec's `AVD,AFREQ,4060000` example).
+- KEY command press-mode letters (P/L/H/R) — undocumented in the spec; from community tools. The
+  SDS200 accepts all four (see "Verified on a real radio", 2026-11-29), but what long press (L) and
+  hold (H) do differently from P is not yet seen: Func behaves the same for each. Test with a key
+  whose long press has its own action (owner's manual).
 - Large GSI replies over UDP: reassembly works on split datagrams; no retransmission.
 - SDS200 audio (Phase 12): the flow follows Uniden's own RTSP.pdf trace (RTSP 1.0, TCP 554,
   rtsp://<ip>/au:scanner.au, G.711 u-law PT 0, RTP over UDP, 60 s session) but is tested only

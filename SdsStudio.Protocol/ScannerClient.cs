@@ -31,7 +31,8 @@ public enum ScannerKey
 
 /// <summary>
 /// How the key is pressed. The spec leaves KEY_MODE undocumented; these are the values used by
-/// existing SDS control software (Press, Long press, Hold, Release).
+/// existing SDS control software (Press, Long press, Hold, Release). Jim's SDS200 (1.27.00, 2026-11-29)
+/// answers KEY,OK to all four; how long press and hold differ from a press is not yet confirmed.
 /// </summary>
 public enum KeyMode { Press, LongPress, Hold, Release }
 
@@ -195,7 +196,11 @@ public sealed class ScannerClient : IAsyncDisposable
         return ScannerInfo.Parse(r.Xml ?? throw new FormatException($"GSI reply had no XML: {r.Raw}"));
     }
 
-    /// <summary>Scanner pushes status every <paramref name="intervalMs"/> ms (raised via <see cref="ScannerInfoPushed"/>).</summary>
+    /// <summary>
+    /// Scanner pushes status every <paramref name="intervalMs"/> ms (raised via <see cref="ScannerInfoPushed"/>).
+    /// The spec leaves the argument undocumented; milliseconds confirmed on Jim's SDS200 (1.27.00, 2026-11-29):
+    /// PSI,1000 → PSI,OK then a push about every second; PSI,0 stops them.
+    /// </summary>
     public Task StartPushAsync(int intervalMs = 500, CancellationToken ct = default) =>
         SendAsync(ScannerCommands.Build(ScannerCommands.PushScannerInfo, Inv(intervalMs)), TimeSpan.FromSeconds(4), ct);
 
@@ -225,7 +230,10 @@ public sealed class ScannerClient : IAsyncDisposable
     public Task ScanAsync(CancellationToken ct = default) =>
         CheckedAsync(ScannerCommands.Build(ScannerCommands.JumpMode, ScannerCommands.JumpModes.Scan, Inv(ScannerCommands.ScanFromTopIndex)), ct: ct);
 
-    /// <summary>Quick Search Hold on a frequency. Frequency is sent in 100 Hz units, as in the spec's AVD example.</summary>
+    /// <summary>
+    /// Quick Search Hold on a frequency, sent in 100 Hz units (the spec's AVD example; confirmed on Jim's
+    /// SDS200, firmware 1.27.00, 2026-11-29: QSH,1542050 holds 154.205000 MHz).
+    /// </summary>
     public Task QuickSearchHoldAsync(long hz, CancellationToken ct = default) =>
         CheckedAsync(ScannerCommands.Build(ScannerCommands.QuickSearchHold, Inv(hz / 100)), ct: ct);
 
