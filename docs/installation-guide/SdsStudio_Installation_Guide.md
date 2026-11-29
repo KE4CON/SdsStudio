@@ -2,7 +2,7 @@
 
 *Install the app, connect your SDS100 or SDS200, and set up every option — step by step, in plain language.*
 
-*Generated October 19, 2026 · Markdown is the living source of truth.*
+*Generated November 08, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -1000,6 +1000,8 @@ Chapter 9 has more fixes, plus how to back up the station's hit log.
 
 Use the USB cable that came with your scanner. Its small end is a **USB Mini-B** plug, which goes into the scanner's **USB mini port**; the flat end goes into your computer. (Uniden's owner's manuals for both the SDS100 and SDS200 call it the scanner's 'USB mini port'.)
 
+> **SDS200: use the FRONT USB socket.** — The SDS200 has a USB socket on the front and another on the back. Plug the cable into the **front** one. The back socket is wired to a helper chip inside the radio, not to the scanner itself. Your computer still shows a serial port for it, but SDS Studio cannot control the scanner through it and says **This USB port reaches the scanner's helper chip … move the USB cable from the back port to the FRONT USB port**. (Found on a real SDS200 with firmware 1.27.00 in November 2026.)
+
 Every time the scanner detects the cable, it stops and shows this question on its screen:
 
 ```
@@ -1161,6 +1163,7 @@ Besides control, the SDS200 can send its received audio over the network, and SD
 
 ## Troubleshooting
 
+- **SDS Studio says "This USB port reaches the scanner's helper chip …"** — You are using the SDS200's **back** USB socket. Move the cable to the **front** socket and press **. / no** (Serial Port). The radio comes up as a different port (for example **COM3** instead of **COM4**), so click **↻**, pick the new port, and click **Connect**.
 - **The scanner never asks 'Select USB mode'.** — Try another USB cable (some cheap cables only charge) and another USB socket on the computer. Make sure the scanner is turned on.
 - **The card does not appear on the computer.** — You chose Serial Port. Unplug, replug, and press **E / yes**. On Windows, also look in **File Explorer → This PC**.
 - **I see the drive but no `BCDx36HP` folder.** — You may be looking at a different drive, or the card may have been formatted. Do not save anything to it; check your backup copy.

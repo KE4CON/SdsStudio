@@ -227,6 +227,17 @@ public class ScannerClientTests
     }
 
     [Fact]
+    public async Task Helper_processor_port_is_recognized_not_timed_out()
+    {
+        // Exact replies captured from Jim's SDS200 on its BACK USB port (2026-11-08): a bare model,
+        // repeated four times, with no "MDL," prefix.
+        var (c, _) = await Connect(cmd => cmd == "MDL" ? string.Concat(Enumerable.Repeat("SDS100-SUB\r", 4)) : null);
+        var ex = await Assert.ThrowsAsync<HelperProcessorPortException>(() => c.GetModelAsync());
+        Assert.Equal("SDS100-SUB", ex.Reply);
+        Assert.Contains("FRONT USB port", ex.Message);
+    }
+
+    [Fact]
     public async Task No_reply_times_out()
     {
         var (c, _) = await Connect(_ => null);

@@ -28,8 +28,8 @@ How an item is written
           CLAUDE.md's "Unverified on hardware" list. It gets a ★ and a row on the last page.
 """
 
-DATE = "October 20, 2026"
-REVISION = "1.0"
+DATE = "November 8, 2026"
+REVISION = "1.1"   # 1.1: SDS200 front/back USB socket items (found on Jim's SDS200, 2026-11-08)
 ISSUES_URL = "https://github.com/KE4CON/SdsStudio/issues"
 
 DESKTOP = ("win", "mac", "linux")
@@ -138,8 +138,6 @@ OS = {
 # ---------------------------------------------------------------------------------------------
 UNVERIFIED = {
     "key_modes":    ("Live keys", "KEY command press-mode letters (P/L/H/R)"),
-    "psi":          ("Live polling", "`PSI,<ms>` interval argument format"),
-    "qsh":          ("Live polling", "QSH frequency units (assumed 100 Hz"),
     "gsi_udp":      ("Network", "Large GSI replies over UDP: reassembly works on split datagrams"),
     "audio_rtsp":   ("SDS200 audio (Phase 12)", "the flow follows Uniden's own RTSP.pdf trace"),
     "audio_one":    ("SDS200 audio (Phase 12)", "one listener at a time (a stale session blocks ~60 s)"),
@@ -230,7 +228,8 @@ def section(num, title, intro, os=ALL, items=()):
 # 1 ------------------------------------------------------------------------------------------
 section("1", "Before you start", "Gather everything, copy both SD cards, and write down each radio's firmware. "
         "Do not skip the card copies: they are your way back if anything goes wrong.", ALL, [
-    I("Gather the equipment: the SDS100 (battery charged) and its USB cable; the SDS200, its USB cable and an "
+    I("Gather the equipment: the SDS100 (battery charged) and its USB cable; the SDS200, its USB cable (always in "
+      "the SDS200's FRONT USB socket — the back one cannot control the radio) and an "
       "Ethernet cable to your router; a USB microSD card reader (two readers make the card-to-card tests easier); "
       "this computer; a phone on the same Wi-Fi.",
       "Everything is on the bench. Both USB cables are data cables: plugging one in makes the radio ask "
@@ -806,6 +805,13 @@ section("9", "Live tab", "USB serial for both radios, then the network for the S
       "(for example {{port}}; click ↻ if missing), click Connect.",
       "Badge Connecting… then Connected (green). Status \"Connected to the SDS100 (Serial {{port}}).\" (your "
       "model and port).", "both"),
+    I("SDS200 wrong-socket check: click Disconnect, move the USB cable to the radio's BACK USB socket (if it asks "
+      "Select USB mode, press . / no), click ↻, pick the port that appears and click Connect. Afterwards move the "
+      "cable back to the FRONT socket and connect again.",
+      "On the back socket the badge never turns green and the red line says \"This USB port reaches the scanner's "
+      "helper chip (it answered \"SDS100-SUB\"), not the scanner itself. On an SDS200, move the USB cable from the "
+      "back port to the FRONT USB port, then press Connect again.\" Back on the front socket it connects normally.",
+      "200"),
     I("Compare the dark status card with the radio's display for a few minutes.",
       "Model and firmware, mode, favorites list, system, department, site, channel, frequency (TGID first for "
       "trunked), service type and signal bars match the radio. ● RX shows while it receives.", "both"),
@@ -1177,17 +1183,21 @@ section("15", "Command-line tool (sds)", "Every sds command. Type the commands i
     I("While the radio sits on a department, run  {{sds}} raw --serial {{port}} \"GSI\"  and find the "
       "Department line's Index=\"…\" number. Then  {{sds}} hold --serial {{port}} DEPT 12  (that number).",
       "The radio holds that department.", "both"),
-    I("{{sds}} scan --serial {{port}}",
-      "The radio resumes scanning.", "both"),
+    I("{{sds}} release --serial {{port}} department   (with the department from the step above still held)",
+      "Prints Released department '…'. and the radio scans again. Run it once more: \"The department isn't "
+      "held.\" and the radio is not held again.", "both"),
+    I("Hold the department again (step above), then  {{sds}} scan --serial {{port}}",
+      "Prints \"Released the hold — scanning.\" and the radio scans again with no hold left on (before "
+      "2026-11-29 scan left holds on).", "both"),
     I("{{sds}} raw --serial {{port}} \"GLT,FL\"",
       "XML listing the favorites lists; exit code 0.", "both"),
     I("{{sds}} raw --serial {{port}} \"PSI,1000\"   then   {{sds}} raw --serial {{port}} \"PSI,0\"",
-      "Neither reply is ERR or NG and each exits with code 0. Copy the first reply's start into Notes.",
-      "both", star="psi"),
+      "Each prints PSI,OK and exits with code 0 (on the SDS200 the interval is milliseconds and PSI,0 stops "
+      "the pushes — confirmed 2026-11-29).", "both"),
     I("{{sds}} raw --serial {{port}} \"QSH,1544150\"   (your busy frequency in units of 100 Hz: 154.4150 MHz "
       "→ 1544150). Then  {{sds}} scan --serial {{port}}",
       "The radio goes to Quick Search Hold on exactly your frequency (not ten or a hundred times off), then "
-      "scans again.", "both", star="qsh"),
+      "scans again. (100 Hz units confirmed on the SDS200, 2026-11-29.)", "both"),
     I("{{sds}} report --days 7",
       "Busiest channels and talkgroups by talk time and a by-hour chart.", "pc"),
     I("{{sds}} import-card-activity {{card}}",

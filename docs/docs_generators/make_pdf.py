@@ -13,7 +13,12 @@ came out with an empty Contents page (seen 2026-10-18). This script drives Libre
 its UNO interface instead: open the .docx, update every index (twice, so page numbers settle
 after the Contents page itself takes up room), then export the PDF.
 
-Requires LibreOffice (soffice on PATH, or in its usual Windows/macOS install folder). Its own
+On Windows with Microsoft Word installed, Word does the job instead (word_pdf.ps1, added
+2026-11-08): it updates the same TOC field and exports the PDF, closing the .docx without saving.
+Set PDF_ENGINE=libreoffice (or word) to choose. Word's page breaks differ from LibreOffice's (the
+User Manual came out 226 pages vs 238), and Word is the closer match: the guides ARE Word files.
+
+Otherwise requires LibreOffice (soffice on PATH, or in its usual Windows/macOS install folder). Its own
 Python ("python" inside the LibreOffice program folder) has the `uno` module; on Linux the
 python3-uno package provides it for the system Python. If LibreOffice is missing, the .docx is
 still built and a warning says the PDF was skipped — Word's File > Save As > PDF gives the same
@@ -104,8 +109,50 @@ def _insert_contents(doc):
     return False
 
 
+WORD_SCRIPT = os.path.join(HERE, "word_pdf.ps1")
+
+
+def word_available():
+    """True on Windows when Microsoft Word is installed (its COM class is registered)."""
+    if sys.platform != "win32":
+        return False
+    import winreg
+    try:
+        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, r"Word.Application\CLSID"))
+        return True
+    except OSError:
+        return False
+
+
+def convert_with_word(docx_paths):
+    """Windows: Word fills in the Contents page and exports each PDF (see word_pdf.ps1)."""
+    paths = [os.path.abspath(p) for p in docx_paths]
+    before = {p: os.path.getmtime(os.path.splitext(p)[0] + ".pdf") if os.path.exists(os.path.splitext(p)[0] + ".pdf") else None
+              for p in paths}
+    result = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", WORD_SCRIPT, *paths],
+                            capture_output=True, text=True, encoding="utf-8", errors="replace")
+    for line in (result.stdout + result.stderr).splitlines():
+        if line.strip():
+            print(line)
+    written = []
+    for p in paths:
+        pdf = os.path.splitext(p)[0] + ".pdf"
+        if os.path.exists(pdf) and os.path.getmtime(pdf) != before[p]:
+            written.append(pdf)
+    if result.returncode != 0 or len(written) != len(paths):
+        print("WARNING: Word did not write every PDF (is a PDF open in a viewer, or Word showing a dialog?).")
+    return written
+
+
 def convert(docx_paths, soffice=None):
-    """Writes <name>.pdf beside each .docx. Returns the PDF paths written."""
+    """
+    Writes <name>.pdf beside each .docx. Returns the PDF paths written.
+    Engine: PDF_ENGINE=word|libreoffice overrides; otherwise Word on Windows when installed, else
+    LibreOffice. Both fill in the Contents page with real page numbers.
+    """
+    engine = os.environ.get("PDF_ENGINE", "").strip().lower()
+    if engine == "word" or (not engine and word_available()):
+        return convert_with_word(docx_paths)
     soffice = soffice or find_soffice()
     if not soffice:
         print("WARNING: LibreOffice not found — PDF skipped. Open the .docx in Word and use "

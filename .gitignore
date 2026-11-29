@@ -13,3 +13,6 @@ __pycache__/
 *.whl
 docs/test-checklist/out/
 docs/tour/__pycache__/
+
+# Real SD-card copies (private data + Uniden HPDB files, never commit)
+SD Card Backups/

@@ -2,7 +2,7 @@
 
 *How SDS Studio works inside, and why it was built that way — the maintainer's book.*
 
-*Generated November 08, 2026 · Markdown is the living source of truth.*
+*Generated November 29, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -5670,7 +5670,7 @@ From the "Command List" sheet of the Remote Command Specification v1.02; constan
 | `PSI` | Push scanner information | `StartPushAsync` / `StopPushAsync` |
 | `GSI` | Get scanner information | `GetScannerInfoAsync`; station polling |
 | `GLT` | Get a list | `GetListAsync` |
-| `HLD` | Hold | `HoldAsync`; station action `hold` |
+| `HLD` | Hold — an on/off switch: the same HLD again releases (confirmed on an SDS200) | `HoldAsync`; station actions `hold` and `release`, and `scan` (releases held levels before `JPM`) |
 | `AVD` | Avoid / unavoid | `AvoidAsync`; station actions `avoid`, `unavoid` |
 | `SVC` | Service type settings | Constant only |
 | `JPM` | Jump to a mode | `ScanAsync`, `EnterWaterfallModeAsync`; station action `scan` |

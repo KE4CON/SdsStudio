@@ -15,6 +15,7 @@ using SdsStudio.Services;
 using SdsStudio.Services.Activity;
 using SdsStudio.Services.Live;
 using SdsStudio.Services.Settings;
+using SdsStudio.Services.Station;
 using SdsStudio.Services.Updates;
 
 return await Cli.RunAsync(args);
@@ -76,7 +77,9 @@ static partial class Cli
           sds key      <conn> <Key> [press|long|hold|release]
                                                        Press a key, e.g. Avoid, KnobPush, D5
           sds hold     <conn> <SYS|DEPT|CFREQ|TGID> <index>
-          sds scan     <conn>                          Resume scanning
+          sds scan     <conn>                          Release any hold and resume scanning
+          sds release  <conn> [channel|department|system]
+                                                       Release the hold at that level (department if left out)
           sds raw      <conn> "<command>"              Send any command, e.g. "GLT,FL"
 
         Activity and app
@@ -122,7 +125,8 @@ static partial class Cli
                 "monitor" => await Monitor(args),
                 "key" => await WithScanner(args, c => Key(c, Positional(args, 0), Positional(args, 1, "press"))),
                 "hold" => await WithScanner(args, async c => { await c.HoldAsync(Positional(args, 0).ToUpperInvariant(), Positional(args, 1)); return 0; }),
-                "scan" => await WithScanner(args, async c => { await c.ScanAsync(); return 0; }),
+                "scan" => await WithScanner(args, c => Station(c, new StationCommand { Action = StationActions.Scan })),
+                "release" => await WithScanner(args, c => Station(c, new StationCommand { Action = StationActions.Release, Level = Positional(args, 0, StationLevels.Department) })),
                 "raw" => await WithScanner(args, c => Raw(c, Positional(args, 0))),
                 _ => Fail($"Unknown command '{args[0]}'.\n\n{Usage}"),
             };
@@ -371,6 +375,16 @@ static partial class Cli
         await using var client = new ScannerClient(transport);
         await client.OpenAsync();
         return await action(client);
+    }
+
+    /// <summary>Runs one station command against the scanner's current status (GSI), printing the result.</summary>
+    static async Task<int> Station(ScannerClient c, StationCommand command)
+    {
+        var info = await c.GetScannerInfoAsync();
+        var result = await CommandRouter.ExecuteAsync(c, info, command, CancellationToken.None);
+        if (!result.Ok) return Fail(result.Message);
+        Console.WriteLine(result.Message);
+        return 0;
     }
 
     static async Task<int> Status(ScannerClient c)

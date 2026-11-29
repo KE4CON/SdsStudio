@@ -8,6 +8,11 @@
 # product ID, this rule matches ANY Uniden USB serial (tty) device. Once confirmed on Jim's radios
 # (`lsusb` → "1965:xxxx"), narrow it with ATTRS{idProduct}=="xxxx".
 #
+# SDS200, read from Windows on Jim's radio (firmware 1.27.00, 2026-11-08): the FRONT USB socket is
+# 1965:001A (the remote-command port), the BACK socket is 1965:0019 (a helper processor that answers
+# only "SDS100-SUB"). Still matching every product until the SDS100's ID is known, so narrowing is
+# done once for both radios.
+#
 # The scanner must be in USB "Serial Port" mode (the SDS100 asks "Mass Storage / Serial Port" when
 # the cable is plugged in); in Mass Storage mode it is a disk, not a tty, and this rule does not apply.
 #

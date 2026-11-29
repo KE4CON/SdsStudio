@@ -465,6 +465,12 @@ SDS Studio never invents a missing record — set the feature up on the scanner 
 — trying again…**; a red line explains errors in plain words. Settings are remembered. Keep the
 SDS200 control port on your home network (VPN for remote use).
 
+**SDS200 over USB: use the FRONT USB socket.** The back socket reaches a helper chip inside the radio,
+not the scanner. Your computer still lists a port for it (on Windows, for example COM4), but the red
+line says **This USB port reaches the scanner's helper chip … move the USB cable from the back port to
+the FRONT USB port**. Move the cable, press **. / no** (Serial Port), click **↻** and pick the new port
+(for example COM3), then **Connect**. (Found on a real SDS200 with firmware 1.27.00, 2026-11-08.)
+
 **Status card:** model and firmware, **● RX**, mode, favorites list, system, department, site,
 channel, frequency (with **TGID** for trunked), service type, **Unit ID**, signal bar (0–4), **Vol /
 Sql**, hold flags (**System HOLD**, **Dept HOLD**, **Channel HOLD**), extra display lines.
@@ -691,7 +697,8 @@ values (`E:\`, `COM3`, `/dev/ttyACM0`, `192.168.1.50`) — substitute your own.
 | `monitor` | Live hits until Ctrl+C; logs to the activity database; applies saved alerts; `--log` CSV | `sds monitor --udp 192.168.1.50` |
 | `key` | Presses a key (`press`/`long`/`hold`/`release`) | `sds key --serial COM3 Avoid` |
 | `hold` | Holds `SYS`/`DEPT`/`CFREQ`/`TGID` by index | `sds hold --serial COM3 DEPT 12` |
-| `scan` | Resumes scanning | `sds scan --serial COM3` |
+| `scan` | Releases any hold, then resumes scanning | `sds scan --serial COM3` |
+| `release` | Releases the hold at one level (`channel`, `department` or `system`; department if left out) | `sds release --serial COM3 department` |
 | `raw` | Sends any remote command | `sds raw --serial COM3 "GLT,FL"` |
 | `report` | Busiest channels and hours (`--days`, default 7) | `sds report --days 30` |
 | `import-card-activity` | The radio's own logs and recordings into the activity database | `sds import-card-activity E:\` |

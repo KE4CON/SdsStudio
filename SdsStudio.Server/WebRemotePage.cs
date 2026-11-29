@@ -205,7 +205,7 @@ public static class WebRemotePage
     [c.hold, c.avoid, c.scan, c.next].forEach(function (b) { b.type = "button"; ctl.appendChild(b); });
     c.hold.onclick = function () {
       var s = scanners[id], lv = levels[id] || "channel";
-      if (s && isHeld(s, lv)) command(id, { action: "scan" }, "Scan");
+      if (s && isHeld(s, lv)) command(id, { action: "release", level: lv }, "Release");
       else command(id, { action: "hold", level: lv }, "Hold");
     };
     c.avoid.onclick = function () {

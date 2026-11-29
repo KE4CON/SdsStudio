@@ -105,6 +105,13 @@ public sealed class StationScanner
             // Identity is nice to show but not essential — a failure here is recorded, then GSI decides.
             string model = "", firmware = "";
             try { model = await client.GetModelAsync(stop); firmware = await client.GetFirmwareAsync(stop); }
+            catch (HelperProcessorPortException ex)
+            {
+                // Wrong port: GSI can never work here, so don't poll (its timeouts would replace this
+                // message with a misleading "no reply"). Back off and retry — the user may move the cable.
+                RecordError(ex.Message);
+                return false;
+            }
             catch (Exception ex) when (ex is not OperationCanceledException) { RecordError($"Identity: {ex.Message}"); }
             Publish(s => s with { Model = model.Length > 0 ? model : s.Model, Firmware = firmware.Length > 0 ? firmware : s.Firmware });
             _client = client;
