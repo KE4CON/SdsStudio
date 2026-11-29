@@ -231,7 +231,8 @@ def section(num, title, intro, os=ALL, items=()):
 section("1", "Before you start", "Gather everything, copy both SD cards, and write down each radio's firmware. "
         "Do not skip the card copies: they are your way back if anything goes wrong.", ALL, [
     I("Gather the equipment: the SDS100 (battery charged) and its USB cable; the SDS200, its USB cable and an "
-      "Ethernet cable to your router; a USB microSD card reader (two readers make the card-to-card tests easier); "
+      "Ethernet cable to your router (the SDS200's USB cable goes in the USB port on the FRONT of the radio, not the "
+      "back); a USB microSD card reader (two readers make the card-to-card tests easier); "
       "this computer; a phone on the same Wi-Fi.",
       "Everything is on the bench. Both USB cables are data cables: plugging one in makes the radio ask "
       "Select USB mode.", "pc"),

@@ -76,7 +76,7 @@ Chapter 19, covers every command.
   * It backs up `favorites_lists` to `SdsStudio_backups/` next to `BCDx36HP`.
   * It writes the list.
   * It deletes `app_data.cfg`, which Uniden's file spec requires after a PC writes program data.
-* **USB serial.** On the scanner, set the USB mode to *Serial* (mass-storage mode mounts the card instead). The port appears as `/dev/ttyACM0` on Linux, `/dev/cu.usbmodem*` on macOS, or `COMn` on Windows.
+* **USB serial.** On the SDS200, use the USB port on the front of the radio, not the one on the back. On the scanner, set the USB mode to *Serial* (mass-storage mode mounts the card instead). The port appears as `/dev/ttyACM0` on Linux, `/dev/cu.usbmodem*` on macOS, or `COMn` on Windows.
 * **Network (SDS200).** The scanner listens on UDP port 50536. The protocol has no authentication, so keep it on your LAN or a VPN.
 
 ## Sources

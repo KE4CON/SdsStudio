@@ -2,7 +2,7 @@
 
 *Install the app, connect your SDS100 or SDS200, and set up every option — step by step, in plain language.*
 
-*Generated October 19, 2026 · Markdown is the living source of truth.*
+*Generated November 29, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -734,7 +734,7 @@ The first time, it asks `Are you sure you want to continue connecting (yes/no/[f
 
 Do this **before** Step 3, so the setup finds the scanner by itself.
 
-- **SDS100 or SDS200 over USB:** turn the scanner on and plug its USB cable into one of the Pi's USB ports. The scanner's screen shows **USB Cable Detected — Select USB mode — Mass Storage="E" / Serial Port="."**. Press the scanner's **. / no** key to choose **Serial Port**. (If you press **E / yes** by mistake you get Mass Storage instead — unplug the cable, plug it back in, and press **. / no** this time.)
+- **SDS100 or SDS200 over USB:** turn the scanner on and plug its USB cable into one of the Pi's USB ports. On the SDS200, the other end goes in the USB port on the **front** of the radio, not the one on the back. The scanner's screen shows **USB Cable Detected — Select USB mode — Mass Storage="E" / Serial Port="."**. Press the scanner's **. / no** key to choose **Serial Port**. (If you press **E / yes** by mistake you get Mass Storage instead — unplug the cable, plug it back in, and press **. / no** this time.)
 - **SDS200 over your network:** connect the SDS200's Ethernet jack to your router or network switch, and find its IP address (Chapter 6, 'Finding the SDS200's address'). Write it down — for example `192.168.1.60`.
 
 You can do both: the station runs several scanners at once.
@@ -993,12 +993,12 @@ Chapter 9 has more fixes, plus how to back up the station's hit log.
 
 *The USB cable in Mass Storage mode for programming, in Serial Port mode for live control, and the SDS200 over your network.*
 
-> **In a nutshell** — Plug the scanner's USB cable into your computer. The scanner asks **Select USB mode**: press **E / yes** for **Mass Storage** (to program the card — it shows up like a USB thumb drive) or **. / no** for **Serial Port** (for live control in the **Live** tab). Before you change anything, copy the whole card to your computer. An SDS200 can also be controlled over your home network: connect its Ethernet jack to your router, find its IP address, and type that address in the **Live** tab.
+> **In a nutshell** — Plug the scanner's USB cable into your computer (on the SDS200, into the USB port on the **front** of the radio). The scanner asks **Select USB mode**: press **E / yes** for **Mass Storage** (to program the card — it shows up like a USB thumb drive) or **. / no** for **Serial Port** (for live control in the **Live** tab). Before you change anything, copy the whole card to your computer. An SDS200 can also be controlled over your home network: connect its Ethernet jack to your router, find its IP address, and type that address in the **Live** tab.
 
 
 ## The USB Cable and the Question the Scanner Asks
 
-Use the USB cable that came with your scanner. Its small end is a **USB Mini-B** plug, which goes into the scanner's **USB mini port**; the flat end goes into your computer. (Uniden's owner's manuals for both the SDS100 and SDS200 call it the scanner's 'USB mini port'.)
+Use the USB cable that came with your scanner. Its small end is a **USB Mini-B** plug, which goes into the scanner's **USB mini port**; the flat end goes into your computer. **On the SDS200, use the USB mini port on the front of the radio** — that is the one for both Mass Storage and Serial Port. Do not use the USB port on the back. (Uniden's owner's manuals for both the SDS100 and SDS200 call it the scanner's 'USB mini port'.)
 
 Every time the scanner detects the cable, it stops and shows this question on its screen:
 
@@ -1471,7 +1471,7 @@ If the checks work but the desktop app does not, the problem is in the app's set
 
 | Symptom | Fix |
 | --- | --- |
-| **The scanner never asks "Select USB mode"** | Try a different USB cable (charge-only cables have no data wires) and a different USB socket. Make sure the scanner is on. |
+| **The scanner never asks "Select USB mode"** | On the SDS200, use the USB port on the **front** of the radio, not the one on the back. Then try a different USB cable (charge-only cables have no data wires) and a different USB socket on the computer. Make sure the scanner is on. |
 | **The SD card does not appear as a drive** | The scanner is in Serial Port mode. Unplug, replug, press **E / yes** (Mass Storage). |
 | **Serial port not found** — the **Live** tab's port box is empty, or `sds ports` says "No serial ports found. Is the scanner's USB mode set to Serial?" | The scanner is in Mass Storage mode or unplugged. Eject the card, unplug, replug, press **. / no** (Serial Port), then click **↻** in the Live tab. |
 | **Linux / Pi: "permission denied" on /dev/ttyACM0** (or similar) | Your account is not in the **dialout** group yet, or you have not logged out since being added. Run `sudo usermod -aG dialout $USER`, then **log out and back in** (or restart). Check with `groups` — it should list `dialout`. |

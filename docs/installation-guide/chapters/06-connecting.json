@@ -17,10 +17,10 @@
     "Troubleshooting"
   ],
   "blocks": [
-    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Plug the scanner's USB cable into your computer. The scanner asks **Select USB mode**: press **E / yes** for **Mass Storage** (to program the card — it shows up like a USB thumb drive) or **. / no** for **Serial Port** (for live control in the **Live** tab). Before you change anything, copy the whole card to your computer. An SDS200 can also be controlled over your home network: connect its Ethernet jack to your router, find its IP address, and type that address in the **Live** tab."}},
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Plug the scanner's USB cable into your computer (on the SDS200, into the USB port on the **front** of the radio). The scanner asks **Select USB mode**: press **E / yes** for **Mass Storage** (to program the card — it shows up like a USB thumb drive) or **. / no** for **Serial Port** (for live control in the **Live** tab). Before you change anything, copy the whole card to your computer. An SDS200 can also be controlled over your home network: connect its Ethernet jack to your router, find its IP address, and type that address in the **Live** tab."}},
 
     {"h1": "The USB Cable and the Question the Scanner Asks"},
-    {"p": "Use the USB cable that came with your scanner. Its small end is a **USB Mini-B** plug, which goes into the scanner's **USB mini port**; the flat end goes into your computer. (Uniden's owner's manuals for both the SDS100 and SDS200 call it the scanner's 'USB mini port'.)"},
+    {"p": "Use the USB cable that came with your scanner. Its small end is a **USB Mini-B** plug, which goes into the scanner's **USB mini port**; the flat end goes into your computer. **On the SDS200, use the USB mini port on the front of the radio** — that is the one for both Mass Storage and Serial Port. Do not use the USB port on the back. (Uniden's owner's manuals for both the SDS100 and SDS200 call it the scanner's 'USB mini port'.)"},
     {"p": "Every time the scanner detects the cable, it stops and shows this question on its screen:"},
     {"code": [
       "USB Cable Detected",

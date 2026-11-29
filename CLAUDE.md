@@ -165,6 +165,13 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
 - profile.cfg: ProductName is `SDS200`; 10 LimitSearch and 32 ToneOut records; Close Call alert
   pattern spelled `Slow Blink`.
 
+## Verified on Jim's SDS200 radio (Phase 4)
+- USB: the serial-control port is the USB port on the FRONT of the SDS200 (confirmed by Jim
+  2026-11-29 from an earlier test session where the other port was the problem). Every doc that
+  says "plug in the USB cable" names the front port. Community reports (not Uniden) say the rear
+  USB port is for other uses (some third-party band-scope tools) and the front USB-A socket is
+  power only; neither is used by SDS Studio.
+
 ## Unverified on hardware (must be confirmed in Phase 4 — never present as fact)
 - KEY command press-mode letters (P/L/H/R) — undocumented in the spec; from community tools.
 - `PSI,<ms>` interval argument format — undocumented in the spec.

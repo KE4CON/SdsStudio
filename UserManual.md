@@ -110,7 +110,8 @@ installs anything) and **Dismiss** (until next start).
 
 ## 3. Opening a card and the Program tab
 
-**Open:** connect the card (scanner USB in **Mass Storage** mode, or a card reader). Click
+**Open:** connect the card (scanner USB in **Mass Storage** mode, or a card reader). On the SDS200 the
+cable goes in the USB port on the **front** of the radio, for Mass Storage and Serial alike. Click
 **Open SD card…**, pick the card or its `BCDx36HP` folder in the window **Select the scanner's SD
 card (or its BCDx36HP folder)**, and confirm. The status line names the model and counts the lists.
 
