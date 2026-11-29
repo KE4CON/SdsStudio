@@ -1183,8 +1183,12 @@ section("15", "Command-line tool (sds)", "Every sds command. Type the commands i
     I("While the radio sits on a department, run  {{sds}} raw --serial {{port}} \"GSI\"  and find the "
       "Department line's Index=\"…\" number. Then  {{sds}} hold --serial {{port}} DEPT 12  (that number).",
       "The radio holds that department.", "both"),
-    I("{{sds}} scan --serial {{port}}",
-      "The radio resumes scanning.", "both"),
+    I("{{sds}} release --serial {{port}} department   (with the department from the step above still held)",
+      "Prints Released department '…'. and the radio scans again. Run it once more: \"The department isn't "
+      "held.\" and the radio is not held again.", "both"),
+    I("Hold the department again (step above), then  {{sds}} scan --serial {{port}}",
+      "Prints \"Released the hold — scanning.\" and the radio scans again with no hold left on (before "
+      "2026-11-29 scan left holds on).", "both"),
     I("{{sds}} raw --serial {{port}} \"GLT,FL\"",
       "XML listing the favorites lists; exit code 0.", "both"),
     I("{{sds}} raw --serial {{port}} \"PSI,1000\"   then   {{sds}} raw --serial {{port}} \"PSI,0\"",

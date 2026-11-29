@@ -2,7 +2,7 @@
 
 *Every screen, button, and option in SDS Studio, explained in plain language.*
 
-*Generated November 08, 2026 · Markdown is the living source of truth.*
+*Generated November 29, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -2871,7 +2871,8 @@ Every live command needs a connection: `--serial` and a port for USB (either mod
 | `monitor` | Live display of every hit until you press **Ctrl+C**. Hits are saved to the activity database and your saved alert and Home Assistant settings apply. `--log` also writes hits to a CSV file. | `sds monitor --udp 192.168.1.50 --log hits.csv` |
 | `key` | Presses a scanner key. Add `press`, `long`, `hold` or `release` (press if left out). | `sds key --serial COM3 Avoid` |
 | `hold` | Holds on a target by its index number: `SYS`, `DEPT`, `CFREQ` (conventional frequency) or `TGID`. | `sds hold --serial COM3 DEPT 12` |
-| `scan` | Resumes scanning. | `sds scan --serial COM3` |
+| `scan` | Releases any hold (channel, department and system), then resumes scanning. Prints **Released the hold — scanning.** or **Scanning.** | `sds scan --serial COM3` |
+| `release` | Releases the hold at one level: `channel`, `department` (if left out) or `system`. Prints **Released department '…'.**, or **The department isn't held.** when there was nothing to release — it never puts a hold on. | `sds release --serial COM3 department` |
 | `raw` | Sends any command from Uniden's remote command document and prints the reply. For experts. | `sds raw --serial COM3 "GLT,FL"` |
 
 | Key names for sds key |  |

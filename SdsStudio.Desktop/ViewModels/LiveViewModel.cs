@@ -373,8 +373,9 @@ public partial class LiveViewModel : ViewModelBase
 
     [RelayCommand]
     private Task HoldOrRelease() =>
-        // Releasing a hold = going back to scanning (the scanner has no per-level "unhold" command).
-        IsHeldAtLevel ? RunAsync(new StationCommand { Action = StationActions.Scan })
+        // HLD is an on/off switch on the radio; "release" sends it again for the held level. (Going back
+        // to scanning with JPM does NOT clear a hold — found on Jim's SDS200, 2026-11-29.)
+        IsHeldAtLevel ? RunAsync(new StationCommand { Action = StationActions.Release, Level = Level })
                       : RunAsync(new StationCommand { Action = StationActions.Hold, Level = Level });
 
     [RelayCommand]

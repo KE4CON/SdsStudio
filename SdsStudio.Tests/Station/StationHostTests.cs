@@ -205,9 +205,59 @@ public class StationHostTests
             "HLD,CFREQ,290,\r", "HLD,DEPT,286,283\r", "HLD,SYS,283,\r",
             "AVD,CFREQ,290,,2\r", "AVD,DEPT,286,,1\r", "AVD,CFREQ,290,,3\r",
             "NXT,CFREQ,290,,1\r", "PRV,DEPT,286,283,1\r",
-            "JPM,SCN_MODE,4294967295\r", "KEY,^,L\r", "JNT,1,2,30\r",
+            // scan: the sample GSI has the channel and system held, so both are released first.
+            "HLD,CFREQ,290,\r", "HLD,SYS,283,\r", "JPM,SCN_MODE,4294967295\r", "KEY,^,L\r", "JNT,1,2,30\r",
         }, fakes["a"].ControlCommands);
         Assert.Equal("Holding channel 'DeQuincy Fire Department'.", results[0].Message);
+    }
+
+    /// <summary>
+    /// GSI shaped like Jim's SDS200 reply (2026-11-29): McHenry system 4, department 11, channel 13,
+    /// with the given hold flags.
+    /// </summary>
+    private static string HeldGsi(bool system, bool department, bool channel = false) =>
+        "<ScannerInfo Mode=\"Scan Mode\" V_Screen=\"conventional_scan\">" +
+        $"<System Name=\"McHenry\" Index=\"4\" Avoid=\"Off\" SystemType=\"Conventional\" Hold=\"{OnOff(system)}\" />" +
+        $"<Department Name=\"EMS Agencies and Hospitals\" Index=\"11\" Avoid=\"Off\" Hold=\"{OnOff(department)}\" />" +
+        $"<ConvFrequency Name=\"McHenry County Flight-for-Life\" Index=\"13\" Avoid=\"Off\" Freq=\"  45.580000MHz\" Mod=\"FM\" Hold=\"{OnOff(channel)}\" />" +
+        "<Property Mute=\"Unmute\" /></ScannerInfo>\r";
+
+    private static string OnOff(bool on) => on ? "On" : "Off";
+
+    [Fact]
+    public async Task Release_sends_hld_again_only_for_a_held_level()
+    {
+        // On the radio HLD is an on/off switch: the same HLD again releases (seen 2026-11-29).
+        var fakes = new Dictionary<string, FakeScanner> { ["a"] = new() { GsiOverride = HeldGsi(system: false, department: true) } };
+        await using var host = new StationHost([Udp("a")], FastOptions(fakes));
+        host.Start();
+        await Wait.UntilAsync(() => host.Find("a")!.LastInfo is not null, "first GSI");
+
+        var dept = await host.ExecuteAsync("a", new StationCommand { Action = "release", Level = "department" });
+        var sys = await host.ExecuteAsync("a", new StationCommand { Action = "release", Level = "system" });
+
+        Assert.True(dept.Ok, dept.Message);
+        Assert.Equal("Released department 'EMS Agencies and Hospitals'.", dept.Message);
+        Assert.True(sys.Ok, sys.Message);
+        Assert.Equal("The system isn't held.", sys.Message);
+        // Only the held department got a command; the un-held system was left alone (no accidental hold).
+        Assert.Equal(new[] { "HLD,DEPT,11,4\r" }, fakes["a"].ControlCommands);
+    }
+
+    [Fact]
+    public async Task Scan_releases_every_held_level_before_jumping_to_scan()
+    {
+        // JPM,SCN_MODE alone left system and department held on the real radio (2026-11-29).
+        var fakes = new Dictionary<string, FakeScanner> { ["a"] = new() { GsiOverride = HeldGsi(system: true, department: true) } };
+        await using var host = new StationHost([Udp("a")], FastOptions(fakes));
+        host.Start();
+        await Wait.UntilAsync(() => host.Find("a")!.LastInfo is not null, "first GSI");
+
+        var scan = await host.ExecuteAsync("a", new StationCommand { Action = "scan" });
+
+        Assert.True(scan.Ok, scan.Message);
+        Assert.Equal("Released the hold — scanning.", scan.Message);
+        Assert.Equal(new[] { "HLD,DEPT,11,4\r", "HLD,SYS,4,\r", "JPM,SCN_MODE,4294967295\r" }, fakes["a"].ControlCommands);
     }
 
     [Fact]
@@ -249,10 +299,10 @@ public class StationHostTests
         // Scanner refuses (NG): reported as Failed, recorded on the snapshot, polling carries on.
         fakes["a"].GsiOverride = null;
         var refusing = fakes["a"].Current;
-        refusing.Responder = cmd => cmd == "GSI" ? "GSI,<XML>,\r" + Samples.Gsi() : "JPM,NG\r";
+        refusing.Responder = cmd => cmd == "GSI" ? "GSI,<XML>,\r" + Samples.Gsi() : cmd[..3] + ",NG\r";
         var r = await host.ExecuteAsync("a", new StationCommand { Action = "scan" });
         Assert.Equal(CommandOutcome.Failed, r.Outcome);
-        Assert.Contains("JPM,NG", r.Message);
+        Assert.Contains("HLD,NG", r.Message);   // the first refused command: releasing the sample's held channel
         await Wait.UntilAsync(() => host.Find("a")!.Snapshot.Receiving, "polling continues after a refused command");
     }
 

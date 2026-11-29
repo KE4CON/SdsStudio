@@ -11,9 +11,9 @@ namespace SdsStudio.Services.Station;
 /// </summary>
 public sealed record StationCommand
 {
-    /// <summary>hold | avoid | unavoid | scan | next | previous | key | jump — see <see cref="StationActions"/>.</summary>
+    /// <summary>hold | release | avoid | unavoid | scan | next | previous | key | jump — see <see cref="StationActions"/>.</summary>
     public string Action { get; init; } = "";
-    /// <summary>For hold/avoid/unavoid/next/previous: channel (default) | department | system.</summary>
+    /// <summary>For hold/release/avoid/unavoid/next/previous: channel (default) | department | system.</summary>
     public string? Level { get; init; }
     /// <summary>For avoid: true = permanent avoid, false/null = temporary (cleared when the scanner is turned off).</summary>
     public bool? Permanent { get; init; }
@@ -29,10 +29,10 @@ public sealed record StationCommand
 
 public static class StationActions
 {
-    public const string Hold = "hold", Avoid = "avoid", Unavoid = "unavoid", Scan = "scan", Next = "next",
+    public const string Hold = "hold", Release = "release", Avoid = "avoid", Unavoid = "unavoid", Scan = "scan", Next = "next",
         Previous = "previous", Key = "key", Jump = "jump";
 
-    public static readonly IReadOnlyList<string> All = [Hold, Avoid, Unavoid, Scan, Next, Previous, Key, Jump];
+    public static readonly IReadOnlyList<string> All = [Hold, Release, Avoid, Unavoid, Scan, Next, Previous, Key, Jump];
 }
 
 public static class StationLevels
@@ -63,8 +63,10 @@ public sealed record CommandResult(CommandOutcome Outcome, string Message)
 /// Maps a <see cref="StationCommand"/> plus the scanner's current GSI state onto the HLD / AVD /
 /// NXT / PRV / JPM / KEY / JNT calls in the Remote Command Specification v1.02 (sheet
 /// "tkd and 1st,2nd opt" gives which index and parent index each target keyword takes).
+/// Public so every host routes through it: <see cref="StationHost"/>, and the <c>sds</c> CLI's
+/// scan/release (which must release holds the same way the Live tab does).
 /// </summary>
-internal static class CommandRouter
+public static class CommandRouter
 {
     /// <summary>"CC Hits Channel" target keyword (spec sheet "tkd and 1st,2nd opt"); not in <see cref="Target"/>.</summary>
     internal const string CcHitsChannelTarget = "CCHIT";
@@ -83,8 +85,13 @@ internal static class CommandRouter
         switch (action)
         {
             case StationActions.Scan:
+            {
+                // JPM,SCN_MODE alone does NOT clear holds (Jim's SDS200, 1.27.00, 2026-11-29: system and
+                // department stayed Hold="On" after it), so release each held level first.
+                var released = info is null ? 0 : await ReleaseAllHoldsAsync(client, info, ct);
                 await client.ScanAsync(ct);
-                return CommandResult.Success("Scanning.");
+                return CommandResult.Success(released > 0 ? "Released the hold — scanning." : "Scanning.");
+            }
 
             case StationActions.Key:
             {
@@ -109,7 +116,7 @@ internal static class CommandRouter
                 return CommandResult.Success($"Jumped to {fl}-{sys}-{ch}.");
             }
 
-            case StationActions.Hold or StationActions.Next or StationActions.Previous or StationActions.Avoid or StationActions.Unavoid:
+            case StationActions.Hold or StationActions.Release or StationActions.Next or StationActions.Previous or StationActions.Avoid or StationActions.Unavoid:
                 return await TargetedAsync(client, info, action, (cmd.Level ?? StationLevels.Channel).Trim().ToLowerInvariant(), cmd.Permanent == true, ct);
 
             default:
@@ -133,6 +140,14 @@ internal static class CommandRouter
             case StationActions.Hold:
                 await client.HoldAsync(spot.Target, spot.Index, spot.HoldParent, ct);
                 return CommandResult.Success($"Holding {what}.");
+            case StationActions.Release:
+                // HLD is an on/off switch: sent again for the held item, it releases it (confirmed on Jim's
+                // SDS200, 1.27.00, 2026-11-29). Only sent when GSI says that level is held, so a release
+                // can never put a hold ON.
+                if (HeldElement(info, level) is not { Hold: true })
+                    return CommandResult.Success($"The {level} isn't held.");
+                await client.HoldAsync(spot.Target, spot.Index, spot.HoldParent, ct);
+                return CommandResult.Success($"Released {what}.");
             case StationActions.Next:
                 await client.NextAsync(spot.Target, spot.Index, spot.HoldParent, StepCount, ct);
                 return CommandResult.Success($"Next {level}.");
@@ -147,6 +162,30 @@ internal static class CommandRouter
                 await client.AvoidAsync(spot.Target, spot.Index, "", permanent ? AvoidMode.Permanent : AvoidMode.Temporary, ct);
                 return CommandResult.Success($"{(permanent ? "Avoiding" : "Temporarily avoiding")} {what}.");
         }
+    }
+
+    private static InfoElement? HeldElement(ScannerInfo info, string level) => level switch
+    {
+        StationLevels.System => info.System,
+        StationLevels.Department => info.Department,
+        _ => info.Channel,
+    };
+
+    /// <summary>
+    /// Releases every level GSI reports as held, innermost first (channel, department, system).
+    /// Returns how many were released. Levels the station can't target in this mode are skipped.
+    /// </summary>
+    private static async Task<int> ReleaseAllHoldsAsync(ScannerClient client, ScannerInfo info, CancellationToken ct)
+    {
+        var released = 0;
+        foreach (var level in new[] { StationLevels.Channel, StationLevels.Department, StationLevels.System })
+        {
+            if (HeldElement(info, level) is not { Hold: true }) continue;
+            if (Locate(info, level, forAvoid: false, out _) is not { } spot) continue;
+            await client.HoldAsync(spot.Target, spot.Index, spot.HoldParent, ct);
+            released++;
+        }
+        return released;
     }
 
     private static Spot? Locate(ScannerInfo info, string level, bool forAvoid, out string problem)

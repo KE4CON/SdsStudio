@@ -697,7 +697,8 @@ values (`E:\`, `COM3`, `/dev/ttyACM0`, `192.168.1.50`) — substitute your own.
 | `monitor` | Live hits until Ctrl+C; logs to the activity database; applies saved alerts; `--log` CSV | `sds monitor --udp 192.168.1.50` |
 | `key` | Presses a key (`press`/`long`/`hold`/`release`) | `sds key --serial COM3 Avoid` |
 | `hold` | Holds `SYS`/`DEPT`/`CFREQ`/`TGID` by index | `sds hold --serial COM3 DEPT 12` |
-| `scan` | Resumes scanning | `sds scan --serial COM3` |
+| `scan` | Releases any hold, then resumes scanning | `sds scan --serial COM3` |
+| `release` | Releases the hold at one level (`channel`, `department` or `system`; department if left out) | `sds release --serial COM3 department` |
 | `raw` | Sends any remote command | `sds raw --serial COM3 "GLT,FL"` |
 | `report` | Busiest channels and hours (`--days`, default 7) | `sds report --days 30` |
 | `import-card-activity` | The radio's own logs and recordings into the activity database | `sds import-card-activity E:\` |

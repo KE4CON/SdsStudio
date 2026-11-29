@@ -192,6 +192,12 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   open — see "Unverified on hardware".
 - `sds status` over serial shows the right model, firmware, mode, list, system, department, channel,
   volume, squelch and signal.
+- HLD is an ON/OFF SWITCH, NOT IN THE SPEC: `HLD,DEPT,11,4` holds the department (GSI Hold="On");
+  the same HLD again releases it and the radio scans on. A Department key press (`KEY,B,P`) also
+  releases. `JPM,SCN_MODE` (sds scan / Resume scan) does NOT release: system and department stayed
+  held through two scans until a power cycle. Fixed: station action `release` (Live tab Release …,
+  web remote Release, `sds release`) re-sends HLD only for a level GSI reports held; `scan` releases
+  every held level (channel, department, system) before JPM.
 
 ## Unverified on hardware (must be confirmed in Phase 4 — never present as fact)
 - KEY command press-mode letters (P/L/H/R) — undocumented in the spec; from community tools. The

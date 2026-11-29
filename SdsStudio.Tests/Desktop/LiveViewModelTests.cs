@@ -106,10 +106,12 @@ public sealed class LiveViewModelTests : IAsyncDisposable
     {
         await ConnectAsync();
 
-        // The sample GSI has the channel held, so the button releases it (= resume scanning).
+        // The sample GSI has the channel held, so the button releases it: the same HLD again (an
+        // on/off switch on the radio), NOT JPM, which leaves holds on (Jim's SDS200, 2026-11-29).
         Assert.Equal("Release channel", _vm.HoldButtonText);
         await _vm.HoldOrReleaseCommand.ExecuteAsync(null);
-        Assert.Single(Sent("JPM,SCN_MODE"));
+        Assert.Contains("HLD,CFREQ,301,\r", _fake.ControlCommands);   // this fake's channel index
+        Assert.Empty(Sent("JPM,SCN_MODE"));
 
         _vm.LevelDepartment = true;
         Assert.Equal("Hold department", _vm.HoldButtonText);
