@@ -122,8 +122,9 @@ Phase 4: Real-hardware verification against Jim's own cards and radios — IN PR
   1.27.00 (same HPDB date; card copies live in git-ignored `SD Card Backups/`) — all 21 real-card
   tests pass; SDS200 USB serial connects and shows live status (see "Verified on a real radio").
   2026-11-29 (Windows laptop, front USB = COM6): PSI interval and QSH units confirmed, KEY letters
-  accepted. Still to do: how long press/hold differ, hold/avoid on a department, the Live tab
-  buttons, UDP, audio, and the SDS100 (deferred by Jim for now).
+  accepted; hold release fixed and confirmed (HLD toggles; JPM does not release). Still to do: how
+  long press/hold differ, avoid, the desktop Live tab buttons, UDP, audio, and the SDS100 (deferred
+  by Jim for now).
   Re-run the card checks with `SDSSTUDIO_REAL_CARD=<copy> dotnet test --filter RealCardTests`
   (PowerShell: `$env:SDSSTUDIO_REAL_CARD = "<copy>"; dotnet test --filter RealCard`).
 Phase 5: HomePatrol database browser — pick systems/departments by state/county/location radius
@@ -198,6 +199,9 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   held through two scans until a power cycle. Fixed: station action `release` (Live tab Release …,
   web remote Release, `sds release`) re-sends HLD only for a level GSI reports held; `scan` releases
   every held level (channel, department, system) before JPM.
+  Confirmed on the radio the same night: `sds release … department` → "Released department 'EMS
+  Agencies and Hospitals'."; again with nothing held → "The department isn't held." (no hold set);
+  hold then `sds scan` → "Released the hold — scanning." Live tab/web remote buttons not yet clicked.
 
 ## Unverified on hardware (must be confirmed in Phase 4 — never present as fact)
 - KEY command press-mode letters (P/L/H/R) — undocumented in the spec; from community tools. The
