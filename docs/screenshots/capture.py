@@ -106,6 +106,11 @@ def capture(doc, row, card):
     out = os.path.join(SHOTS_DIR, row["file"])
     with tempfile.TemporaryDirectory(prefix="sdsstudio-shot-") as home:
         settings = os.path.join(home, "settings")
+        # The folders must exist (on Linux .NET returns an EMPTY path for a missing special folder, and the
+        # program would then write relative to the current folder); it also runs from inside the throw-away
+        # folder, so nothing can land in the repository.
+        for sub in ("Documents", ".config", os.path.join(".local", "share"), ".cache"):
+            os.makedirs(os.path.join(home, sub), exist_ok=True)
         args = launcher() + ["dotnet", DLL, "--screenshot", out, "--settings-folder", settings,
                              "--size", doc["window"], "--scale", str(doc["scale"])]
         if scene.get("tab"):
@@ -118,7 +123,7 @@ def capture(doc, row, card):
             args += ["--fake-update", scene["fake_update"]]
         args.append(card)
         env = isolated_env(scene, home)
-        r = subprocess.run(args, env=env, capture_output=True, text=True, timeout=120)
+        r = subprocess.run(args, env=env, cwd=home, capture_output=True, text=True, timeout=120)
     ok = r.returncode == 0 and os.path.isfile(out)
     print(("  ✓ " if ok else "  ✗ ") + row["file"] + ("" if ok else "\n" + (r.stdout + r.stderr).strip()))
     return ok
