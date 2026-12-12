@@ -91,6 +91,11 @@ Baseline before changes: build 0 warnings, 0 errors; 1,261 tests pass. M0b: `dot
   IcomRigControl. Kept on purpose: the rule that the rig link shares no code with IcomRigControl, and the
   Related Projects entry saying the apps are separate. History entries (this ledger, the changelog) keep
   their wording.
+- ☑ **Flaky test found by this PR's CI** — `LiveViewModelTests.A_replaced_live_session_is_resubscribed`
+  failed on the macOS runner (timed out waiting for a hit): it held the fake transmission for a bare
+  300 ms, racing the 100 ms status poll. Fixed: it now waits until the card shows RX before ending the
+  transmission (the same pattern its sibling test already used). All other fake-transmission tests
+  checked — they already wait for the observed state. Live tests 5/5 and the full suite pass locally.
 - ☐ **A cheat-sheet chapter in the full User Manual** — Jim's idea (2026-12-12), not scheduled.
 
 ### 2026-11-29 — M12 Real-endpoint (Jim's SDS200, firmware 1.27.00, Windows laptop, front USB = COM6)
