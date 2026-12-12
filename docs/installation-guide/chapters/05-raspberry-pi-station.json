@@ -52,7 +52,7 @@
     {"h1": "Step 2: Connect the Scanner to the Pi"},
     {"p": "Do this **before** Step 3, so the setup finds the scanner by itself."},
     {"bullets": [
-      "**SDS100 or SDS200 over USB:** turn the scanner on and plug its USB cable into one of the Pi's USB ports. The scanner's screen shows **USB Cable Detected — Select USB mode — Mass Storage=\"E\" / Serial Port=\".\"**. Press the scanner's **. / no** key to choose **Serial Port**. (If you press **E / yes** by mistake you get Mass Storage instead — unplug the cable, plug it back in, and press **. / no** this time.)",
+      "**SDS100 or SDS200 over USB:** turn the scanner on and plug its USB cable into one of the Pi's USB ports. On the SDS200, the other end goes in the USB port on the **front** of the radio, not the one on the back. The scanner's screen shows **USB Cable Detected — Select USB mode — Mass Storage=\"E\" / Serial Port=\".\"**. Press the scanner's **. / no** key to choose **Serial Port**. (If you press **E / yes** by mistake you get Mass Storage instead — unplug the cable, plug it back in, and press **. / no** this time.)",
       "**SDS200 over your network:** connect the SDS200's Ethernet jack to your router or network switch, and find its IP address (Chapter 6, 'Finding the SDS200's address'). Write it down — for example `192.168.1.60`."
     ]},
     {"p": "You can do both: the station runs several scanners at once."},
