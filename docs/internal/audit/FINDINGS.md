@@ -50,6 +50,19 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-12 — Pre-publication history scan (before making the repository public)
+Scope: all 101 commits — every file ever added, blobs over 3 MB, secret patterns in every added line,
+password/token literals, signing specifics, emails and phone numbers. Not covered: image contents.
+- ☑ Signing account, certificate profile, endpoint and local signer path named in `build/sign-windows.ps1`
+  and `release.yml` — removed from the current files (DISTRIBUTION.md). Older commits still show them;
+  accepted (names, not credentials — owner decision 2026-12-12). Test: shim run with no setting (skips,
+  exit 0) and with `SIGN_SCRIPT` / `SIGNING_DIR` pointing at a stand-in signer (delegates).
+- ☑ Test fixtures (HPDB, favorites, ZIP/City tables) are synthetic ("Alpha County", empty tables) — no Uniden
+  data or real card copy was ever committed.
+- ☑ Passwords/tokens in history are test values only (`hunter2`, `s3cret-Pa55`, `rbuapp_TESTTOKEN`).
+- ⏸ Owner's email in older commit metadata — accepted (owner decision 2026-12-12); GitHub's "keep my email
+  private" setting covers future commits.
+
 ### 2026-12-12 — Adoption audit: KE4CON Engineering Standard 1.0.0 (synced to 1.0.1 in the same PR) (M0, M0b, M9 against the standard)
 Scope: the whole repository against every document of the standard. Not covered: a full M1 multi-lens
 code audit (not run in this session).
