@@ -303,6 +303,12 @@ public partial class PreferencesViewModel : ViewModelBase
     /// <summary>Opens SDS Studio's source code page in the web browser.</summary>
     [RelayCommand] public void OpenSource() => OpenLink(AppInfo.SourceUrl);
 
+    /// <summary>Help → User Manual (online): the always-current web manual in the browser.</summary>
+    [RelayCommand] public void OpenManual() => OpenLink(AppInfo.ManualUrl);
+
+    /// <summary>Help → What's new: the Change Log section of the web manual.</summary>
+    [RelayCommand] public void OpenWhatsNew() => OpenLink(AppInfo.WhatsNewUrl);
+
     private void OpenLink(string url)
     {
         try { _openFolder(url); }

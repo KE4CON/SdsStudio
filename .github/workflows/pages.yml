@@ -1,0 +1,66 @@
+# KE4CON Engineering Standard template — publishes the Manuals web reader to GitHub Pages
+# (DOCUMENTATION.md, "Manuals on the web"). Copy to .github/workflows/pages.yml, with
+# templates/build_reader.py copied to docs/build_reader.py, and git-ignore docs/reader/.
+#
+# The reader is generated FRESH from the single source of truth — every docs/<guide>/chapters/*.json
+# plus docs/CHANGELOG.md, and the PDFs in docs/published/ as optional downloads — on every push to
+# main, so the page a phone or tablet loads is always the current manual. Nothing about the reader is
+# committed; it is a pure build output, so it can never drift from the source.
+#
+# ONE-TIME OWNER STEP (cannot be done from code): in the repository on github.com, open
+# Settings -> Pages and set "Source" to "GitHub Actions". After that, every push to main
+# redeploys automatically. The live address is https://<owner>.github.io/<repo>/.
+# PUBLIC REPOSITORIES ONLY — a private project's manuals are not published (see DOCUMENTATION.md).
+
+name: Deploy Manuals reader to Pages
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a running deploy finish; queue the newest so Pages reflects the latest source.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build reader
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Build the web reader (pure stdlib, no deps)
+        run: python docs/build_reader.py
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/reader
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

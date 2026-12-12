@@ -72,6 +72,12 @@ Tests — SdsStudio.Tests (xUnit). Every layer-1/2 class gets tests; fakes for t
   `docs/CHANGELOG.md` is hand-written (it is the source). Rebuild everything with
   `python docs/build_all.py` (`--no-pdf` to skip PDFs); `python docs/build_all.py --check` is the CI
   drift guard. Never hand-edit `docs/published/*` or the generated `docs/<guide>/SdsStudio_*.md`.
+- Web manuals (standard 1.3.0, "Manuals on the web"): `docs/build_reader.py` (the standard's template,
+  unchanged; `docs/reader.json` sets the display name) builds every guide + the changelog into one page;
+  `.github/workflows/pages.yml` deploys it on every push to `main` to https://ke4con.github.io/SdsStudio/
+  (`AppInfo.ManualUrl`). `docs/reader/` is git-ignored. The main window's **Help ▾** button (User Manual
+  (online), What's new, About SDS Studio) and Preferences → About open it; `HelpMenuTests` fails the build
+  if the button or its entries disappear. One-time owner step: Settings → Pages → Source: GitHub Actions.
 - DECISION (2026-12-12, Jim): the hand-written root `UserManual.md` is RETIRED — the generated User
   Manual (`docs/user-manual/chapters/*.json` → `docs/published/SdsStudio_User_Manual.pdf`) is the only
   user manual. Reason: two manuals meant writing every change twice with nothing catching disagreement;

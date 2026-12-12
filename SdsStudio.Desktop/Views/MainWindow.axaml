@@ -23,6 +23,7 @@
 
   <!-- Each tab is its own view + view-model (Views/*View.axaml, ViewModels/*ViewModel.cs), all
        sharing one AppServices. Add a tab here and in MainViewModel; nothing else needs to change. -->
+  <Grid>
   <TabControl x:Name="Tabs" Padding="8">
     <TabItem x:Name="ProgramTab" Header="Program">
       <views:ProgramView DataContext="{Binding Program}" />
@@ -45,9 +46,29 @@
     <TabItem Header="Alerts">
       <views:AlertsView DataContext="{Binding Alerts}" />
     </TabItem>
-    <TabItem Header="Preferences">
+    <TabItem x:Name="PreferencesTab" Header="Preferences">
       <views:PreferencesView DataContext="{Binding Preferences}" />
     </TabItem>
   </TabControl>
+
+  <!-- Help (KE4CON Engineering Standard: every program has a visible Help menu or button in its main
+       window with User Manual (online), What's new and About). Sits at the right end of the tab row.
+       A test (HelpMenuTests) fails the build if it or its entries go missing. -->
+  <Button x:Name="HelpButton" Content="Help ▾" HorizontalAlignment="Right" VerticalAlignment="Top"
+          Margin="0,10,12,0" Padding="12,4"
+          ToolTip.Tip="The SDS Studio manuals, what's new, and the version and license.">
+    <Button.Flyout>
+      <MenuFlyout Placement="BottomEdgeAlignedRight">
+        <MenuItem Header="User Manual (online)" Command="{Binding Preferences.OpenManualCommand}"
+                  ToolTip.Tip="Opens every SDS Studio guide in your web browser — always the current version, searchable, with PDFs to download." />
+        <MenuItem Header="What's new" Command="{Binding Preferences.OpenWhatsNewCommand}"
+                  ToolTip.Tip="Opens the Change Log in your web browser." />
+        <Separator />
+        <MenuItem Header="About SDS Studio" Click="OnAboutClick"
+                  ToolTip.Tip="Shows the version, copyright and license (at the bottom of the Preferences tab)." />
+      </MenuFlyout>
+    </Button.Flyout>
+  </Button>
+  </Grid>
   </DockPanel>
 </Window>

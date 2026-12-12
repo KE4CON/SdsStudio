@@ -250,6 +250,7 @@
             <SelectableTextBlock Text="{Binding AboutCopyright}" Margin="0,0,0,6" />
             <SelectableTextBlock Text="{Binding AboutLicense}" TextWrapping="Wrap" Margin="0,0,0,6" />
             <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Content="User Manual (online)" Command="{Binding OpenManualCommand}" />
               <Button Content="Read the license (GPL v3)" Command="{Binding OpenLicenseCommand}" />
               <Button Content="Source code" Command="{Binding OpenSourceCommand}" />
             </StackPanel>

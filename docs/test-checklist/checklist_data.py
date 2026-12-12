@@ -1072,6 +1072,11 @@ section("14", "Preferences, saved settings and secrets", "", DESKTOP, [
     I("Where SDS Studio keeps its settings → Open settings folder.",
       "{{settings}} opens (for example {{settings_eg}}) with settings.json, secrets.json (if anything was "
       "remembered), activity.db, alert-rules.json and tiles.", "pc"),
+    I("Click Help ▾ (right end of the tab row) → User Manual (online); then Help ▾ → What's new; then "
+      "Help ▾ → About SDS Studio.",
+      "The browser opens ke4con.github.io/SdsStudio with the Installation Guide, User Manual, Programming "
+      "Guide and Change Log, each with a PDF button; What's new opens the Change Log section; About switches "
+      "to the Preferences tab.", "pc"),
     I("Scroll to About SDS Studio at the bottom of Preferences; click Read the license (GPL v3), then Source code.",
       "SDS Studio and the same version as the Updates section, \"Copyright © 2026 James Rospopo, KE4CON\" and "
       "the notice \"SDS Studio is free software … ABSOLUTELY NO WARRANTY …\". The browser opens the GNU GPL v3 "
