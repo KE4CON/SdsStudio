@@ -1,6 +1,6 @@
 # Audit Trail
 
-*KE4CON Engineering Standard v1.0.1 — the written record every project keeps.*
+*KE4CON Engineering Standard v1.1.1 — the written record every project keeps.*
 
 > **In a nutshell.** Five records, kept current in the same pull request as the work: a **changelog**
 > (what changed, when, which PR), a **findings ledger** (what audits and testing found, and what happened
@@ -90,8 +90,20 @@ with the reason for each), and **features deliberately excluded**.
   PR links the session that produced it.
 - **Never rewrite published history** (no force-push to `main` or to someone else's branch).
 
-## 6 · Phase status — in `CLAUDE.md`
+## 6 · Phase status and project status currency — in `CLAUDE.md`
 
 Each phase line carries its state and date: `IN PROGRESS 2026-10-18` → `COMPLETE 2026-11-08 (1,257 tests)`,
 with what closed it out and what is still to do. A phase is not COMPLETE until its user documentation and
 changelog are updated in the same commit.
+
+CLAUDE.md's phase/status lines are the **single authoritative statement** of where the project is
+(PRINCIPLES.md, P13 "link, do not restate"):
+- A README badge or status section **links to** CLAUDE.md; it never restates the status.
+- **Update the status in the same commit that completes the milestone** — never "in a later docs pass";
+  a deferred status update tends never to happen.
+- A request to edit one section of CLAUDE.md or the README is a **scoped edit**; it does not imply checking
+  the rest of the file. For a full consistency check, ask for one explicitly: *"read CLAUDE.md and the
+  README top to bottom and flag anything that contradicts the code or git log"* — worth doing after every
+  milestone.
+- Before relying on a status claim for a real decision, verify it against the code or `git log`
+  (PRINCIPLES.md, P11).

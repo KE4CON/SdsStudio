@@ -30,18 +30,21 @@ Status: ☑ fixed (names the regression test) · ◐ partial · ☐ open · ⏸ 
 Lessons from this project that may belong in the KE4CON Engineering Standard for every project
 (`standards/ADOPTION.md`, "How the standard grows").
 
-- ☐ **Test every "undo" command on the real device** — never assume from the specification that one
+- ☑ **Test every "undo" command on the real device** — never assume from the specification that one
   command reverses another. Evidence: 2026-11-29, "scan" (JPM) did not release holds on the SDS200; the
   hold command itself was the on/off switch. General because: any program that controls hardware has
   undo-type commands (release, stop, unmute, restore).
-- ☐ **A device with more than one port: probe every port and recognize the wrong one by its reply.**
+- ☑ **A device with more than one port: probe every port and recognize the wrong one by its reply.**
   Evidence: 2026-11-08, the SDS200's back USB port answered `SDS100-SUB`, and the app reported a
   misleading timeout until it learned to recognize that reply. General because: radios, GPS units and
   modems often expose a second (helper/debug) port that enumerates just like the real one.
-- ☐ **A drift guard must ignore date stamps.** Evidence: 2026-12-12, the guides' Markdown mirrors carry a
+- ☑ **A drift guard must ignore date stamps.** Evidence: 2026-12-12, the guides' Markdown mirrors carry a
   "Generated <date>" line, so a plain diff (as in the standard's description) would fail every day; SDS
   Studio's `build_all.py --check` normalizes that line. General because: every project using the house
   pipeline has the same line.
+
+All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standards PR #4): QA.md
+"Testing against real hardware" and the date-masked drift guard (WORKFLOW.md, `templates/build_all.py`).
 
 ---
 

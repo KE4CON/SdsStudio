@@ -1,6 +1,6 @@
 # Quality Assurance (QA) Process
 
-*KE4CON Engineering Standard v1.0.1 — how bugs are found, fixed and kept from coming back.*
+*KE4CON Engineering Standard v1.1.1 — how bugs are found, fixed and kept from coming back.*
 
 > **In a nutshell.** Nothing merges unless it builds with zero warnings and every test passes on Windows,
 > macOS and Linux. Every bug gets a regression test before you move on. Audits use named methods
@@ -46,7 +46,7 @@ Corollary rules:
 |---|---|
 | Build | Zero errors and **zero warnings**, on Windows, macOS and Linux. |
 | Tests | The whole suite passes on all three. A failing test is never skipped, disabled or quarantined to get green. |
-| Docs drift | Generated documents match their sources (`build_all.py --check`; WORKFLOW.md). |
+| Docs drift | Generated documents match their sources (`build_all.py --check`, ignoring date stamps; WORKFLOW.md). |
 | Packaging | Where the project ships installers, a package smoke test installs and starts it. |
 | Standard | The project's copy of this standard is current (a warning only, never a failure). |
 
@@ -81,6 +81,49 @@ the same way (2026-10-18):
   real app has been run on that platform (see STACK-DOTNET.md, "every construction site").
 - **Gated real-data tests.** Tests against a real device's data (a copy of a radio's card, a captured
   stream) run only when an environment variable points at the data, and never commit that data.
+
+---
+
+## Grounding data from documents (PDF tables and multi-column pages)
+
+When values come from a PDF table or any multi-column or multi-section page — a register map, a command
+reference, a pinout table, a parts list — **the extraction tool itself can silently drop or mis-pair
+rows**, so "I read the real PDF" is not enough. Two known failure modes: (1) a two-column page run through
+a flat text dump (`pdftotext` and similar) is read straight across both columns, so one row's key is paired
+with another column's label; (2) a structured extractor that does not scope rows to the right section, or
+derives a row's key from the row before it across a merged cell, lets entries from one section shadow
+another's. Both look grounded and pass a "does this look right?" spot check. (Real, shipped bug,
+2026-12-10: a menu catalog lost 18 entries and mislabeled 10 for one device.) Three controls, every time:
+
+1. **Never use a flat text dump for anything tabular or multi-column.** Either render the page to an image
+   (PyMuPDF `get_pixmap` at ~2.6× zoom) and read it, or use `pdfplumber` **cropped to one column at a time**
+   with grid-aware `extract_table()`, which respects the ruled cell borders so columns cannot mix.
+2. **Two different extraction tools, diffed mechanically; they must agree** (PRINCIPLES.md, P2). Proven pair
+   for ruled tables: `pdfplumber` (rebuilds cells from the ruled lines) and PyMuPDF/`fitz` (groups words by
+   position). A harness compares every row — tolerant of rendering noise, strict on which key maps to which
+   label — and **fails on any disagreement**; the rendered page decides who was wrong.
+3. **Assert structural invariants that fail loudly**, ideally in CI: keys contiguous with no gaps (a gap is a
+   dropped row), the count matches the source's own stated count, section boundaries match the source's
+   headers, no duplicate keys, every row has its required fields.
+
+Discipline alone failed twice here; tools and invariants that fail loudly are the control.
+
+---
+
+## Testing against real hardware
+
+These procedures apply to every hardware test session (WORKFLOW.md §6):
+
+- **Test every "undo" command on the real device.** Never assume from the specification that one command
+  reverses another (release, stop, unmute, restore, resume). Send it, then read the device's state back.
+  (2026-11-29: the command assumed to release a hold did not; the hold command itself was the on/off
+  switch, which no specification said.)
+- **A device with more than one port: try every port, and make the app recognize the wrong one by its
+  reply.** Helper, debug or sub-processor ports often enumerate just like the real one and give a
+  misleading "no reply". Record each port's identity (USB IDs, first reply) in the Verified list, and turn
+  the wrong port's reply into a clear message ("move the cable to the … port"). (2026-11-08.)
+- Capture replies verbatim, and record the device, firmware, computer and operating system with every
+  result (AUDIT-TRAIL.md, §3).
 
 ---
 

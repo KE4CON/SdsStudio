@@ -1,6 +1,6 @@
 # Documentation and Installer Standards
 
-*KE4CON Engineering Standard v1.0.1 — applies to **every** user-facing document (installation guide, user
+*KE4CON Engineering Standard v1.1.1 — applies to **every** user-facing document (installation guide, user
 manual, programming guide, README) and **every** installer or setup script, in every project.*
 
 > **In a nutshell.** Write for a busy, non-technical reader who copies commands literally. Spell out every
@@ -13,7 +13,10 @@ manual, programming guide, README) and **every** installer or setup script, in e
 - **Plain, simple, layman's language**; short sentences. Detailed but easy to follow.
 - **Spell out every step and click**; name the exact button/menu/field label. Say **what the reader will see** after each action.
 - **Front-load a short "In a nutshell" / "Quick version" summary** at the top of each document and each chapter, so a skimmer still succeeds.
-- **Define every acronym in full on first use** — e.g. "Application Programming Interface (API)" — then use the short form.
+- **Define every acronym in full on first use** — e.g. "Application Programming Interface (API)" — then use the short form. **In a multi-chapter document, define it again on first use in every chapter**, because readers jump straight to a chapter.
+- **Highlight every acronym's first definition** (standing rule, 2026-09-15): highlight the whole definition — expansion and short form together — where it is first spelled out (per chapter, or per document without chapters). Later uses stay plain. It reinforces the term and makes the definition easy to find when the reader flips back. In Markdown→PDF pipelines wrap it as `<mark class="acro">…</mark>` (soft yellow, `#FFE680`); in python-docx set the run's highlight to yellow (`WD_COLOR_INDEX.YELLOW`). Part numbers, product names, call signs, units and code identifiers are not acronyms for this rule. **Check it mechanically** before publishing — and test the checker against a known case.
+- **Highlight every math symbol's first definition too** (2026-09-15, "the symbols always confuse me"): the first time a chapter uses a symbol (*f*<sub>s</sub>, *P*, ≈, ⇒, log<sub>10</sub>, π, a Greek letter), highlight the phrase that says what it means — e.g. "*f*<sub>s</sub>, the sample rate" — with `<mark class="sym">…</mark>`. Never give one symbol two meanings in the same chapter (rename one and say which letter textbooks use). Every symbol must be readable aloud in words at its first use. Keep an explicit per-chapter symbol list and check it mechanically.
+- **Explain internal reference codes before using them** (2026-09-15): project shorthand such as feature IDs (T19), decision numbers, plan steps (B3) or equipment items is as opaque as an undefined acronym. (1) Before the first code in a chapter, give a **key** explaining each code *system* — which list it comes from, what the letters and numbers mean — highlighted with `<mark class="ref">`. (2) Every specific code's first mention in a chapter carries its name in words: "transmit predistortion (feature T19)", never a bare "(T19)". (3) Where two code systems share a letter, say which list every time. Check mechanically that the key comes before the first code.
 - **Never use a placeholder a reader might type literally** (e.g. `SERVER-IP`). Tell them to substitute their real value and give a concrete example.
 - **Anticipate common errors** and say exactly what to do about each.
 - **Length is not a concern — thoroughness is.** Never trade completeness for brevity.
@@ -46,6 +49,9 @@ manual, programming guide, README) and **every** installer or setup script, in e
 - **Automate as much as possible**: a **one-command setup script** with **interactive prompts** whose defaults are accepted by pressing **Enter**. The fewer chances to fail installing, the better.
 
 ### House doc pipeline
+- **Never reconstruct the house style from the words "navy and gold".** Take the measured values (fonts,
+  colors, the filled section-heading bar, the five callout kinds, cover layouts) from a real artifact or the
+  shared style code (`docs/docs_generators/style.py`), which carries them with comments citing their source.
 - Navy + gold python-docx house style (`style.py`). **Markdown is the living source of truth**; the styled `.docx` / PDF is generated from **per-chapter JSON** (`chapters/*.json` + a `build.py`) — the same pipeline as the APRS-Command manual and the OpenTrack guides.
 - Each project ships three core documents: **Installation Guide, User Manual, Programming Guide.**
 - **Every guide is published as both .docx and a printable .pdf** in `docs/published/` (Jim prints
@@ -66,4 +72,45 @@ manual, programming guide, README) and **every** installer or setup script, in e
   project's "Unverified on hardware" list in CLAUDE.md (AUDIT-TRAIL.md, §3) — the build fails if a ★ item's
   quoted CLAUDE.md line no longer exists (move settled lines to "Verified", then drop the ★).
 - **Every guide is published as both .docx and a printable .pdf** — see WORKFLOW.md §5 for the one
-  rebuild command (`python docs/build_all.py`) and the drift guard.
+  rebuild command (`python docs/build_all.py`, template in `templates/build_all.py`) and the drift guard.
+
+### Chapters grouped by subject, with gap numbering (every multi-chapter guide — standing rule, 2026-12-07)
+Chapters are grouped by **subject**, not by the order features were built, and the numbering is set up
+once so new chapters slot into their group with no renumbering.
+
+- **Why:** a manual whose chapters were appended in build order scattered related features twenty chapters
+  apart; readers had to "chase all over the place". The thing that keeps re-scattering a manual is the
+  append-at-the-end habit, so the fix is a self-maintaining numbering scheme plus an insertion discipline.
+- **Group chapters into Parts by subject** (for example: Getting Started · Operating · Logging · Digital
+  Modes · Remote & Networking · Station Tools · Reference). Reference chapters (Settings, Troubleshooting &
+  FAQ, Glossary, Keyboard, Files, Licenses) always come last.
+- **Number with gaps.** `build.py` prints chapter numbers by sorted position, so a chapter's `order` value and
+  filename prefix only need to *sort*. Give each Part a base range (Part 1 = 100s, Part 2 = 200s…) and space
+  chapters within it (110, 120, 130…). A new chapter takes a free slot inside its Part (e.g. 125) — no other
+  file is renumbered, and the printed numbers still come out 1, 2, 3….
+- **Insertion discipline:** a new feature's chapter goes into the right Part's range, never appended at the end.
+  A new category claims a new base range.
+- **Preserve each chapter file's formatting when renumbering:** change only the `order` line (and the filename,
+  with `git mv`); never round-trip the JSON through a pretty-printer — it reflows the file into a huge
+  spurious diff and defeats git's rename detection.
+- **Fix cross-references** ("the next chapter covers…") when a chapter moves.
+- **Retrofit existing projects** the next time their docs are touched — but bring the proposed Part-by-Part
+  layout to the owner for approval **before** moving files; the grouping is a judgment call.
+
+### The `docs/` folder (every repository — same layout)
+- `docs/docs_generators/style.py` — the one shared house style, imported by every guide's `build.py`.
+- `docs/installation-guide/`, `docs/user-manual/`, `docs/programming-guide/` — one pipeline each: a
+  `build.py` plus `chapters/*.json` (the source of truth) and the generated Markdown mirror. The
+  Installation Guide and User Manual carry screenshots; the Programming Guide is a code book with none.
+- `docs/published/` — the finished `.docx`/`.pdf` deliverables, tracked in git.
+- `docs/CHANGELOG.md` — the change diary (AUDIT-TRAIL.md, §1).
+- `docs/build_all.py` — the one rebuild command and drift guard.
+- `docs/internal/` — engineering material users don't need: `audit/` (the findings ledger, `FINDINGS.md`),
+  `reference/` (specification PDFs, a capabilities inventory), testing checklists, planning and design
+  notes, and a short `docs/internal/README.md` saying "none of this ships to users".
+- `docs/README.md` documents the layout.
+- At the repository root: only `README.md`, `CLAUDE.md`, `LICENSE` and the code. **No hand-written root
+  `UserManual.md`** — the generated User Manual is the only manual (a duplicate gets written twice and
+  checked never).
+- Moving docs into this layout in an existing repository: use `git mv` to keep history, update every
+  reference to the moved files, and git-ignore `docs/**/__pycache__`.
