@@ -8,6 +8,15 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-12
 
+### Front USB port reminders in more places (PR #6)
+
+On the SDS200 only the USB port on the **front** of the radio controls the scanner (the back port is a
+helper processor — see CLAUDE.md "Verified on a real radio", 2026-11-08). The guides already said so in
+the connecting chapter, the Live tab chapter and the FAQ; now the reminder is also where a reader may
+start instead: the README, the Raspberry Pi set-up and troubleshooting chapters of the Installation
+Guide, and the User Manual's "what you need" table and Program tab chapter. These lines were written
+for an earlier pull request (#3) that was closed as a duplicate before they reached `main`.
+
 ### Standard updated to 1.1.1 (PR #5)
 
 The copy of the KE4CON Engineering Standard in `standards/` is now version 1.1.1. Nothing changes for

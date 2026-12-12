@@ -2,7 +2,7 @@
 
 *Every screen, button, and option in SDS Studio, explained in plain language.*
 
-*Generated November 29, 2026 · Markdown is the living source of truth.*
+*Generated December 12, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -93,7 +93,7 @@ The biggest of these is the most basic one: the exact column layout of `.hpd` li
 | Item | Why |
 | --- | --- |
 | An SDS100 or SDS200 | The scanner SDS Studio works with. |
-| The scanner's USB cable | To open the card (Mass Storage mode) or for live control (Serial mode). |
+| The scanner's USB cable | To open the card (Mass Storage mode) or for live control (Serial mode). On the SDS200 it goes in the USB port on the **front** of the radio. |
 | A computer running Windows 10 or 11, macOS, Linux, or a Raspberry Pi | SDS Studio runs on all of these. See the Installation Guide. |
 | Optional: a home network | For SDS200 network control and audio, and for the station server's web remote. |
 | Optional: an internet connection | For map pictures, update checks, RadioReference and RepeaterBook imports, and ntfy phone alerts on the public server. |
@@ -262,7 +262,7 @@ Think of the SD card as the only copy of your scanner's brain. SDS Studio protec
 
 ## Opening a Card
 
-Connect the card first: plug the scanner in with its USB cable and choose **Mass Storage** on the scanner's screen, or put the card in a card reader. (Installation Guide, Chapter 6.)
+Connect the card first: plug the scanner in with its USB cable (on the SDS200, the USB port on the **front** of the radio) and choose **Mass Storage** on the scanner's screen, or put the card in a card reader. (Installation Guide, Chapter 6.)
 
 1. Click the **Program** tab, then click **Open SD card…** at the top left.
 2. A folder window opens, titled **Select the scanner's SD card (or its BCDx36HP folder)**.

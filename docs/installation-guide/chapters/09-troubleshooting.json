@@ -55,7 +55,7 @@
       "headers": ["Symptom", "Fix"],
       "widths": [2.6, 3.9],
       "rows": [
-        ["**The scanner never asks \"Select USB mode\"**", "Try a different USB cable (charge-only cables have no data wires) and a different USB socket. Make sure the scanner is on."],
+        ["**The scanner never asks \"Select USB mode\"**", "On the SDS200, use the USB port on the **front** of the radio, not the one on the back. Then try a different USB cable (charge-only cables have no data wires) and a different USB socket on the computer. Make sure the scanner is on."],
         ["**The SD card does not appear as a drive**", "The scanner is in Serial Port mode. Unplug, replug, press **E / yes** (Mass Storage)."],
         ["**Serial port not found** — the **Live** tab's port box is empty, or `sds ports` says \"No serial ports found. Is the scanner's USB mode set to Serial?\"", "The scanner is in Mass Storage mode or unplugged. Eject the card, unplug, replug, press **. / no** (Serial Port), then click **↻** in the Live tab."],
         ["**Linux / Pi: \"permission denied\" on /dev/ttyACM0** (or similar)", "Your account is not in the **dialout** group yet, or you have not logged out since being added. Run `sudo usermod -aG dialout $USER`, then **log out and back in** (or restart). Check with `groups` — it should list `dialout`."],
