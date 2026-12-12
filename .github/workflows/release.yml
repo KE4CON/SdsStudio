@@ -186,9 +186,9 @@ jobs:
       # unsigned installer ships. It signs the Setup.exe in place, so the upload step then publishes the
       # signed file. Account-level (inherited by every repo):
       #   Secrets:   AZURE_TENANT_ID   AZURE_CLIENT_ID   AZURE_CLIENT_SECRET
-      #   Variables: AZURE_SIGNING_ENDPOINT (e.g. https://eus.codesigning.azure.net/)
-      #              AZURE_SIGNING_ACCOUNT  (e.g. aprscommandsign — the on-switch)
-      #              AZURE_SIGNING_CERT_PROFILE (e.g. rospopo-public — publisher-level, signs all apps)
+      #   Variables: AZURE_SIGNING_ENDPOINT (the regional Trusted Signing endpoint URL)
+      #              AZURE_SIGNING_ACCOUNT  (the signing account name — the on-switch)
+      #              AZURE_SIGNING_CERT_PROFILE (the publisher-level certificate profile, signs all apps)
       - name: Sign installer (Azure Trusted Signing)
         if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
         uses: azure/trusted-signing-action@v0

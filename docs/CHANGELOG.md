@@ -8,6 +8,15 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-12
 
+### Signing account details removed before the repository goes public
+
+Jim decided (2026-12-12) to make SDS Studio's repository public. Before that, the Windows signing shim
+(`build/sign-windows.ps1`) and the release workflow no longer name the signing account, the certificate
+profile, the signing endpoint or the folder that holds the shared signer on Jim's computer — the standard's
+DISTRIBUTION.md keeps those out of public repositories. Signing works exactly as before in GitHub's release
+builds. On a computer that signs locally, set the `SIGN_SCRIPT` environment variable once to the shared
+`sign.ps1` (the shim no longer guesses its folder); without it, the build is simply left unsigned, as before.
+
 ### Standard updated to 1.2.2
 
 The copy of the KE4CON Engineering Standard in `standards/` is now 1.2.2. Nothing changes in the app.
