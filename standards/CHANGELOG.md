@@ -5,6 +5,31 @@ why, and the pull request.
 
 ---
 
+## 1.3.2 — 2026-12-12
+
+### Guide pictures: a shot list, one command that retakes them, and retake-with-the-change (patch)
+
+- **DOCUMENTATION.md ("Screenshots"), STACK-DOTNET.md, QA.md, ESSENTIALS:** pictures go stale when a window
+  changes and nobody remembers which. Every picture is now a row in `docs/internal/screenshots/shotlist.json`
+  (AUTO = the program on fixture data, made by a command; LIVE = needs real hardware; PHOTO = hardware or
+  another program's window); one command, `python docs/screenshots/capture.py`, retakes every AUTO picture
+  from the real program; a PR that changes a window retakes its pictures in the same PR; missing pictures
+  show the house placeholder and are listed by the docs check, never blocking. STACK-DOTNET says how for
+  Avalonia (a developer-only `--screenshot` switch, `RenderTargetBitmap`, Xvfb on Linux). Owner request,
+  2026-12-12, after finding that one project's guide pictures were hand-kept and already out of date.
+
+## 1.3.1 — 2026-12-12
+
+### A visible Help menu in every program, with a test so it is never forgotten (patch — rule clarified)
+
+- **DOCUMENTATION.md ("Manuals on the web"), ESSENTIALS, QA.md:** 1.3.0 asked for "Help → User Manual
+  (online)" without saying where or what else. Now every program with a window has a visible **Help** menu
+  (or a **Help ▾** button when there is no menu bar) with three entries in a fixed order — User Manual
+  (online), What's new, About — the addresses as named constants, a private project pointing at its local
+  manual instead, and a **Help menu test** in every program that fails the build if any of it goes missing
+  (QA.md). The release checklist opens Help → User Manual and What's new. First done in SDS Studio
+  (2026-12-12, its PR #9), at the owner's request that it be automatic "so that we don't forget it".
+
 ## 1.3.0 — 2026-12-12
 
 ### Manuals on the web; one PR at a time; settings folders per OS (minor — new rules and templates)

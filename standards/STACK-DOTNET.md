@@ -1,6 +1,6 @@
 # C# / .NET / Avalonia Rules
 
-*KE4CON Engineering Standard v1.3.0 — for projects on C# / .NET with an Avalonia desktop user interface
+*KE4CON Engineering Standard v1.3.2 — for projects on C# / .NET with an Avalonia desktop user interface
 (any KE4CON desktop app). Every rule here was learned on a real bug.*
 
 > **In a nutshell.** .NET 10 LTS, Avalonia 12.x, nullable on, async everywhere with cancellation tokens,
@@ -89,6 +89,20 @@ Windows-only test correctly skips on macOS).
   macOS/Linux create `secrets.json` owner-only (`File.SetUnixFileMode`, 0600) before writing a secret to it.
   Moving settings out of an older location (e.g. Documents) is automatic: write, read back, compare, then
   delete the old file and leave a short note saying where they went.
+
+## Screenshots of the program (DOCUMENTATION.md, "Screenshots")
+
+- Give the desktop host a developer-only switch, for example `--screenshot <name> <out.png>`, that builds
+  the named window with fixture or demo data (never the user's settings: point the settings folder at a
+  temporary one), waits for layout and rendering (`Dispatcher.UIThread` idle, then a short poll for
+  tiles or async content — no fixed sleep as the only wait), renders it with `RenderTargetBitmap`, saves
+  the PNG and exits. Keep the switch out of the user-facing help.
+- Scale: new projects render at 2 (sharp on high-resolution screens and in print). A project whose guides
+  already crop or blank parts of pictures by pixel position keeps the scale and window size those
+  positions were measured at, set once in its shot list — changing it would move every crop.
+- On Linux and in CI, run it under a virtual display: `xvfb-run -a dotnet <Desktop.dll> --screenshot …`.
+  Fonts differ between machines, so pictures are committed as made on one machine and never compared byte
+  for byte in CI.
 
 ## Packages
 

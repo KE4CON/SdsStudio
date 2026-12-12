@@ -1,6 +1,6 @@
 # Documentation and Installer Standards
 
-*KE4CON Engineering Standard v1.3.0 — applies to **every** user-facing document (installation guide, user
+*KE4CON Engineering Standard v1.3.2 — applies to **every** user-facing document (installation guide, user
 manual, programming guide, README) and **every** installer or setup script, in every project.*
 
 > **In a nutshell.** Write for a busy, non-technical reader who copies commands literally. Spell out every
@@ -129,10 +129,47 @@ phone or a tablet; the PDFs remain as an **optional download** for anyone who wa
     with a deploy key kept in the repository's secrets; set this up with the owner per project.
   - Private project (the owner's own use) → **nothing is published**. Build the reader locally
     (`python docs/build_reader.py`, open `docs/reader/index.html`) if a browser copy is wanted.
-- **Help menu:** every program whose manuals are published has **Help → User Manual (online)**, which opens
-  the reader's address in the default browser, and the README links to it near the top. The address is one
-  named constant in the code. Opening it is the program's only reason to touch the internet for manuals;
-  everything else keeps working offline.
+- **Help menu — every program, every time (DECIDED 2026-12-12, standard 1.3.1).** Every program with a
+  window has a **visible Help** in its main window: a **Help** menu at the right end of the menu bar, or —
+  when the window has no menu bar — a **Help ▾** button at the top right (for example at the right end of a
+  tab row). It holds, in this order:
+  1. **User Manual (online)** — opens the web reader in the default browser. A private project (nothing
+     published) opens its local reader or the User Manual PDF installed with the program instead.
+  2. **What's new** — opens the Change Log section of the same reader (its anchor is `#cl-1`).
+  3. **About <program>** — name, version, copyright and license (GPL notice where it applies).
+  The addresses are named constants in one place in the code (for example `AppInfo.ManualUrl` and
+  `WhatsNewUrl`). The README links to the web manual near the top. Opening the manual is the program's only
+  reason to touch the internet for manuals; everything else keeps working offline.
+- **It cannot be forgotten:** every program carries a test that fails the build when the Help menu or button,
+  or any of its three entries, is missing, and when the manual address changes by accident (see QA.md, "Help
+  menu test"). The user manual's tour chapter describes the Help menu, and the hardware test checklist has a
+  step that opens each entry.
+
+### Screenshots: a shot list and one command that retakes them (DECIDED 2026-12-12, standard 1.3.2)
+Pictures of the program go stale the moment a window changes, and nobody remembers which ones. So every
+project that puts pictures in its guides keeps them **listed, generated and retaken with the change**:
+
+- **Shot list.** Every picture in every guide is one row in `docs/internal/screenshots/shotlist.json`: the
+  file name, the guide and chapter that use it, what it must show, and its **kind**:
+  - **AUTO** — the program itself, running on fixture or demo data; made by the capture command.
+  - **LIVE** — needs real hardware or a real account (a radio connected, a live network); the owner captures it.
+  - **PHOTO** — a photograph of hardware, or another program's or the operating system's window
+    (installer prompts, Device Manager); the owner captures it.
+  A readable `docs/internal/SCREENSHOT_SHOTLIST.md` is generated from it, listing the owner's LIVE and PHOTO
+  captures first.
+- **One command retakes every AUTO picture** from the real program:
+  `python docs/screenshots/capture.py` (all) or `… capture.py <name>` (one). It starts the program in a
+  developer-only screenshot mode that opens the window with fixture or demo data, waits until it has
+  drawn, saves the PNG and exits. Fixture data only — never the owner's real cards, logs, call signs of
+  other people, addresses or tokens. On Linux and in CI it runs under a virtual display (Xvfb); STACK-DOTNET
+  says how for Avalonia.
+- **Retake with the change.** A PR that changes how a window looks retakes that window's AUTO pictures in
+  the same PR (and says which in its description); a new window adds its row to the shot list in the same
+  PR as the window. LIVE and PHOTO rows it affects are marked "retake" for the owner.
+- **Never silently missing.** A guide whose picture file does not exist yet shows the house placeholder
+  (Look B) naming the shot, and the docs check (`build_all.py --check`) prints every missing or "retake"
+  row — as a list, not a failure, so work is never blocked waiting for a photo.
+- **Before a release** run the capture command and look at the changed pictures (QA.md).
 
 ### Chapters grouped by subject, with gap numbering (every multi-chapter guide — standing rule, 2026-12-07)
 Chapters are grouped by **subject**, not by the order features were built, and the numbering is set up
@@ -165,6 +202,8 @@ once so new chapters slot into their group with no renumbering.
 - `docs/published/` — the finished `.docx`/`.pdf` deliverables, tracked in git.
 - `docs/CHANGELOG.md` — the change diary (AUDIT-TRAIL.md, §1).
 - `docs/build_all.py` — the one rebuild command and drift guard.
+- `docs/internal/screenshots/` — the guide pictures and `shotlist.json`; `docs/screenshots/capture.py`
+  retakes the AUTO ones (see "Screenshots" above).
 - `docs/build_reader.py` — the web reader generator (template; public manuals only), with
   `.github/workflows/pages.yml`; its output `docs/reader/` is git-ignored.
 - `docs/internal/` — engineering material users don't need: `audit/` (the findings ledger, `FINDINGS.md`),

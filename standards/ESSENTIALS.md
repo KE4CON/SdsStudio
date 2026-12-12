@@ -1,6 +1,6 @@
 # KE4CON Engineering Standard — Essentials
 
-*Version 1.3.0. The rules that apply in every session of every project. This file is what projects
+*Version 1.3.2. The rules that apply in every session of every project. This file is what projects
 import into CLAUDE.md; the full documents (same folder) give the reasons and details — read them when
 the task calls for it.*
 
@@ -80,7 +80,11 @@ every chapter, American spelling. Acronyms are re-defined in every chapter and h
 symbols and internal reference codes. House style = **Look B** (Segoe UI, navy `#1F3A5F`, gold `#D9A521`):
 copy the model `style.py`, never retype or reconstruct it; final files are built on Windows. Chapters are grouped by subject with gap numbering. Public manuals are also published as one always-current
 web page (`templates/build_reader.py` + `pages.yml`; PDFs as an optional download; Help → User Manual
-(online) in the program); a private project's manuals are never published. Three guides
+(online) in the program); a private project's manuals are never published. **Every program with a window
+has a visible Help menu (or Help ▾ button) with User Manual (online), What's new and About, and a test
+that fails the build if it goes missing.** Guide pictures are listed in a shot list (AUTO / LIVE / PHOTO);
+one command retakes every AUTO picture from the real program, and a PR that changes a window retakes its
+pictures. Three guides
 per project (Installation, User Manual, Programming), as .docx + printable .pdf, in the standard `docs/` layout.
 
 ## Distribution (full text: `DISTRIBUTION.md`)
