@@ -8,6 +8,16 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-12
 
+### Standard updated to 1.1.1 (PR #5)
+
+The copy of the KE4CON Engineering Standard in `standards/` is now version 1.1.1. Nothing changes for
+the person using the app. New for the project: "Rule #1" is now about the order of work (never redo
+finished work); every value is checked a second, independent way; project status lines are updated in
+the same PR; documentation highlighting and chapter-grouping rules; and a new DISTRIBUTION.md on code
+signing. SDS Studio's three lessons (test every "undo" command on the radio, probe every port of a
+multi-port device, ignore date stamps in the docs check) are now rules for every project, so the
+findings ledger marks them promoted.
+
 ### SDS Studio adopts the KE4CON Engineering Standard 1.0.1 (PR #4)
 
 SDS Studio now follows the same engineering principles, quality assurance process, audit trail and

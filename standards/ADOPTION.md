@@ -1,6 +1,6 @@
 # Adopting the Standard
 
-*KE4CON Engineering Standard v1.0.1 — how a project comes under the standard, and where every project stands.*
+*KE4CON Engineering Standard v1.1.1 — how a project comes under the standard, and where every project stands.*
 
 > **In a nutshell.** Each project adopts the standard in one pull request: copy the standard in, add the
 > CLAUDE.md section, start the changelog and findings ledger, add the CI checks, and write a short
@@ -79,12 +79,12 @@ needs the reason written down (PRINCIPLES.md, P12).
 | Project | Visibility | Tier | Status | Notes |
 |---|---|---|---|---|
 | IcomRigControl | public | Full | ☐ To adopt | Source of most rules. Already follows nearly all of them; adoption is mostly referencing the standard. |
-| SdsStudio | private | Full | ☐ To adopt — first (trial) | Follows the 2026-10 version of the rules; needs changelog, findings ledger, drift guard, SerialIo collection. |
+| SdsStudio | private | Full | ☑ Adopted 1.0.1 (2026-12-12, PR #4) | First adopter. Open items from its adoption audit are in its `docs/internal/audit/FINDINGS.md`. |
 | FieldCommand-IMS | public | Full | ☐ To adopt | |
 | OpenTrack | public | Full | ☐ To adopt | Its Installation and Programming Guides are the house models. |
 | APRS-Command | public | Full | ☐ To adopt | Its User Manual is the depth benchmark; has transmit-safety gates (P8). |
 | ActivationPlanner | public | Full | ☐ To adopt | |
-| Kestrel | private | Full | ☐ To adopt | |
+| Kestrel | private | Full | ☐ To adopt | Multi-board hardware project; the incident behind P1 ("Rule #1", order of work). Hardware-heavy: P1 and P2 apply to schematics and layouts as much as code. |
 | WoodstockWx | private | Full | ☐ To adopt | |
 | AI-Server | private | Full | ☐ To adopt | |
 | ESV-IDSS-Briefing | private | Full | ☐ To adopt | |

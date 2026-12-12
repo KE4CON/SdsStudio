@@ -1,6 +1,6 @@
 # Development Workflow
 
-*KE4CON Engineering Standard v1.0.1 — how work moves from an idea to a release.*
+*KE4CON Engineering Standard v1.1.1 — how work moves from an idea to a release.*
 
 > **In a nutshell.** Start every session by reading CLAUDE.md, then building and testing. Work on a branch,
 > one piece per pull request. CI must be green on Windows, macOS and Linux before merging. Update the docs,
@@ -58,8 +58,9 @@ Every project's `.github/workflows/ci.yml` runs on every push to `main` and ever
 | Standard check | Warns (never fails) when the project's copy of this standard is behind (`templates/standard-check.yml`). |
 
 `release.yml` builds installers for every supported platform from a version tag (`v1.2.3`) and attaches
-them to a GitHub release. Signing stays dormant until certificates exist; its steps are written and
-skip cleanly.
+them to a GitHub release, **signed** on Windows (Azure Trusted Signing) and signed + notarized on macOS
+(Apple Developer ID) from account-level GitHub secrets. The sign steps are credential-gated, so the same
+workflow still builds unsigned output if signing is ever unavailable. See DISTRIBUTION.md.
 
 ## 5 · The documentation pipeline
 
@@ -79,8 +80,10 @@ skip cleanly.
   `--check` for the drift guard).
 - **PDFs** are built on Windows with Microsoft Word (so the Contents page gets real page numbers), else
   LibreOffice. Rebuild all guides with the same engine. Commit each `.pdf` with its `.docx`.
-- **The drift guard** checks only the deterministic Markdown mirrors; `.docx`/`.pdf` are byte-for-byte
-  non-deterministic and are rebuilt locally as release artifacts.
+- **The drift guard** checks only the deterministic Markdown mirrors, **ignoring volatile lines such as a
+  "Generated <date>" stamp** (a plain `git diff` fails every day); `.docx`/`.pdf` are byte-for-byte
+  non-deterministic and are rebuilt locally as release artifacts. `templates/build_all.py` implements this:
+  it rebuilds each mirror, compares with the date line masked, and restores the committed files.
 - **Hardware test checklist**: printable, one PDF per operating system plus a combined one, updated in the
   same PR whenever a feature, label, message, command or install step changes. ★ items stay in step with
   the Unverified list (AUDIT-TRAIL.md, §3).

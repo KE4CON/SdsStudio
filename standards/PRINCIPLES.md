@@ -1,8 +1,9 @@
 # Engineering and Design Principles
 
-*KE4CON Engineering Standard v1.0.1 — the standing rules every decision follows.*
+*KE4CON Engineering Standard v1.1.1 — the standing rules every decision follows.*
 
-> **In a nutshell.** Foundations first, one piece at a time. Never guess. Only claim what you can test.
+> **In a nutshell.** Order the work so nothing finished has to be redone. Never guess — and verify
+> independently. Only claim what you can test.
 > Protect the user's data. Be honest about what is not yet confirmed. Fail safe. Keep the layers apart.
 > Write every decision down with its reason.
 
@@ -11,41 +12,77 @@ Projects may add principles of their own; they may not weaken these.
 
 ---
 
-## P1 · Foundations first, one piece per pull request ("Rule #1")
+## P1 · Order of work — never redo completed work ("Rule #1")
 
-**What.** Build the base a feature stands on before the feature itself, and land each piece as its own
-pull request (PR), in order: the engine or API first (no visible change), then the screens that use it,
-then the polish.
+**What.** In Jim's words: *"I do not want to have to redo work we have already completed."* Before any
+multi-part work starts, set the **order of work** deliberately, so that finished work never has to be torn
+up later. When a new requirement or decision lands mid-project, **re-check the remaining order before
+resuming** — never simply carry on from where the old plan pointed.
 
-**Why.** Building on an unvalidated core means reworking it twice. Small, ordered PRs are each reviewable,
-each testable, and each easy to undo. It is called "Rule #1" because every multi-part feature — a
-redesigned main window, a new menu structure, a new integration — has followed it.
-
-**How.**
-- Plan a large feature as a numbered sequence of PRs before writing code. Say which PR is which.
-- A structural change (a new menu bar, a new layer, a new shared API) lands *before* the features that
-  depend on it.
-- Never mix a refactor and a behavior change in one PR.
-- Build phases in the order the project's CLAUDE.md lists them. Do not jump ahead without an explicit go.
-
-## P2 · Never guess — ground every value in the primary source
-
-**What.** Every protocol byte, file column, unit, scale and default comes from the authoritative
-specification (the manufacturer's manual, the published file format, the RFC). Where the specification
-is silent, ambiguous or garbled, say so — in a code comment **and** in the project's "Unverified" list.
-
-**Why.** Guesses look exactly like facts in code. A protocol command was once written from memory
-instead of from the manual — it would never have worked on the real device — and even its first fix got
-a field's length wrong (3 bytes instead of 6), caught only by rendering the manual's diagram at high zoom
-and counting the bytes.
+**Why.** A multi-board hardware project began detailed schematic and board-layout work on the two boards
+that every other board connects *through*, while the boards feeding requirements into them were still
+undesigned. A separate upstream decision then invalidated much of that work; both schematics and both
+layouts were discarded and restarted from scratch. Weeks of real work were lost — not to a technical
+mistake, but to a **sequencing** mistake. (Standing rule since 2026-08-31.)
 
 **How.**
-- Read the real document. For a diagram or table, render the page and read it — do not work from memory
-  or a summary. Count the bytes.
-- Cite the source (document, version, page or sheet) next to the constant.
-- Name every magic number and command string as a constant.
+- **Most-constraining first.** Whatever decision narrows the most other decisions is made first. Anything
+  that can invalidate a whole branch of work is a gate, and gates come before the work they gate.
+- **Freeze interfaces before building the things that meet at them.** A written interface contract (a
+  signal list, pinout, power budget, protocol, API) is cheap to change; a schematic, layout or
+  implementation built against a guess is expensive. Contract first, implementation second — for hardware
+  exactly as much as for software.
+- **Spokes first, hubs last.** A component that many others connect *through* inherits its requirements
+  from all of them; designing it first guarantees rework. Define each spoke's interface, then build the hub
+  against frozen contracts.
+- **Cheap before expensive; irreversible last.** Documents and prototypes before builds; purchases, fabrication
+  orders, cut metal and anything published externally go at the end of their chain, never mid-chain.
+- **Validate the premise before scaling on it.** If the project has a go/no-go gate ("this must measure
+  under X or the architecture changes"), run it *before* building everything that assumes it passed.
+- **When new scope lands, re-sequence before resuming.** Ask directly: does this change anything not yet
+  built? If so, fold it in now, while it is still only a document change.
+- **In software: foundations first, one piece per pull request (PR).** The engine or API lands first (no
+  visible change), then the screens that use it, then the polish — each its own PR, in a numbered sequence
+  planned before coding. A structural change (a new menu bar, a new layer, a shared API) lands before the
+  features that depend on it. Never mix a refactor and a behavior change in one PR.
+- Build phases in the order the project's CLAUDE.md lists them; do not jump ahead without an explicit go.
+
+## P2 · Never guess — ground every value in the primary source, then verify it independently
+
+**What.** Calculate it, measure it, or pull it from a definitive source — then verify the result a second,
+independent way. This covers every number or fact that feeds code, hardware or a document: protocol bytes,
+file columns, units, scales, defaults, coordinates, dimensions, pinouts, component values, clock
+frequencies, API signatures, file paths. Where the specification is silent, ambiguous or garbled, say so —
+in a code comment **and** in the project's "Unverified" list. The bar is "checked against a source", not
+"seemed right" or "matched what I expected".
+
+**Why.** Guesses look exactly like facts. A protocol command was once written from memory instead of from
+the manual — it would never have worked on the real device — and even its first fix got a field's length
+wrong (3 bytes instead of 6), caught only by rendering the manual's diagram at high zoom and counting the
+bytes. A schematic generator computed wire-to-pin positions from an assumed layout formula instead of the
+real symbol library; the wires landed *near* the pins but not on them, the connections silently did not
+exist, and the tool's own electrical check had a blind spot for exactly that failure. An extraction script
+read a device's menu table from a PDF and silently dropped or mislabeled 28 entries, so the app would have
+sent a correct command to the *wrong* setting.
+
+**How.**
+- Read the real document. For a diagram or table, render the page and read it — never work from memory,
+  a remembered convention, or "how it usually works". Count the bytes.
+- **Two independent tools must agree.** For any mechanical extraction or verification of ground-truth
+  data, run two completely different tools (a different library *and* a different method, so their blind
+  spots differ) and diff their outputs. Where they disagree, a third source — a direct read of the
+  rendered page — breaks the tie. One tool's self-consistent output is not verification. (Standing rule
+  since 2026-12-10.)
+- **Tables in PDFs need the three controls in QA.md** ("Grounding data from documents") — never a flat
+  text dump.
+- A single automated check passing is not proof if it has a plausible blind spot for the error just made;
+  add a direct read-back of the real data.
+- Cite the source (document, version, page or sheet) next to the constant. Name every magic number and
+  command string as a constant.
 - When two sources disagree, record both and which one you followed.
 - A community library or forum post is evidence, not proof: label it "community" until confirmed.
+- Before citing a file path, command or API in code or a document, confirm it exists (list it, open it)
+  — never infer it from a similar path or from how it "should" be laid out.
 
 ## P3 · Only claim what you can test
 
@@ -155,6 +192,15 @@ and its end.
 half, for an unknown time — every check had searched for a keyword deep in the file, never its length or
 its first line.
 
+**How.**
+- Build and run the tests at the start of every session.
+- After a large write: line count or size against an independent estimate, and read the first and last lines.
+- **Before relying on a status claim** ("is this feature done?", "is this safe to build on?"), check it
+  against the code or `git log`. Documents drift; code and commits are the ground truth.
+- **A commit message is a claim too**: read it back against `git diff --cached --stat` before every commit.
+  (The same wrong, copy-pasted message was once committed twice in a row — the second time right after the
+  first was caught.)
+
 ## P12 · Write every decision down, with its reason and its trigger to revisit
 
 **What.** A decision that took research (which framework version, which library, which design) is recorded
@@ -169,10 +215,28 @@ exactly that.
 
 ## P13 · One source of truth for every generated file
 
-**What.** Every published document or generated file is built from exactly one source and is never edited
-by hand. A drift check in CI proves the published copy matches its source.
+**What.** Every generated deliverable — published documents built from doc sources, bundled or minified
+assets, code generated from schemas, API docs from comments, a README that restates a status — has
+**exactly one declared source** and is **never edited by hand**. Edit the source, then regenerate.
 
-**How.** Keep a source-of-truth manifest (WORKFLOW.md). Edit the source, then regenerate.
+**Why.** A project's published manual was built only from per-chapter files, while new chapters were
+written for months into a different file that nothing built from. The published manual silently fell
+months behind and nobody noticed, because regenerating depended on remembering. A written reminder is not
+enough; the only reliable fix is a mechanical check. (Standing rule since 2026-12-06.)
+
+**How.**
+- **Declare it:** each project's CLAUDE.md has a source-of-truth manifest — every generated deliverable,
+  its one source, its one rebuild command, marked "never hand-edit" (WORKFLOW.md §5).
+- **Bind regeneration to the edit:** a change to a source regenerates its outputs in the same commit, with
+  one project-level rebuild command (`templates/build_all.py`).
+- **Enforce it in CI:** rebuild from source on every push and pull request and fail if the committed output
+  differs. Compare the **deterministic text intermediate** (the generated Markdown), not byte-unstable
+  .docx/.pdf, and **ignore volatile lines such as a "Generated <date>" stamp** — a plain `git diff` would
+  fail every day. Optionally mark the check Required in branch protection so the Merge button stays grey
+  until it passes.
+- **Set it up when the artifact is created,** not "later".
+- **Link, do not restate.** A fact that lives in one place (a status, a version, a number) is referenced
+  everywhere else, never copied — every duplicate is one more place to go stale.
 
 ## P14 · Ask before redesigning; build in phase order
 

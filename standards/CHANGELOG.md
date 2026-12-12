@@ -5,6 +5,63 @@ why, and the pull request.
 
 ---
 
+## 1.1.1 — 2026-12-12
+
+### Sync script now copies DISTRIBUTION.md (patch: fix — no rule changed)
+
+1.1.0 added DISTRIBUTION.md, but `scripts/sync_standard.py` has a fixed list of files and was not
+updated, so projects syncing 1.1.0 did not get it (found on the first sync, SDS Studio, 2026-12-12).
+Fixed, and `scripts/check_standard.py` now fails when any document of the standard is missing from the
+sync script's list, so a new document can never be left behind again.
+
+## 1.1.0 — 2026-12-12
+
+### The owner's own standing rules folded in (minor: new rules and methods)
+
+Jim's user-level Claude file on his Windows laptop held standing rules written between 2026-08-30 and
+2026-12-11 that 1.0 did not have. They are now part of the standard, written for any project:
+
+- **P1 rewritten — "Rule #1" is about the order of work**: *"I do not want to have to redo work we have
+  already completed."* Most-constraining first, freeze interfaces, spokes before hubs, cheap before
+  expensive and irreversible last, validate the premise, re-sequence when new scope lands. 1.0's
+  "foundations first, one PR per piece" survives as the software case. Learned on **Kestrel** (a
+  multi-board hardware project, 2026-08-31), where two hub boards' schematics and layouts were discarded.
+  Confirmed by Jim 2026-12-12 — this settles the 1.0.0 "To confirm" note below.
+- **P2 extended** — verify every value a second, independent way (two tools must agree, 2026-12-10); PDF
+  tables are rendered or cropped, never read from a flat text dump; paths are confirmed to exist.
+  QA.md gains "Grounding data from documents" (three controls) — from **IcomRigControl** and Jim's file.
+- **P11** — status claims are checked against the code and `git log`; commit messages are read back.
+- **P13 expanded** — declare a source-of-truth manifest, regenerate in the same commit as the edit, a CI
+  drift guard with date stamps masked, set it up when the project is created, link instead of restating
+  (Jim's file, 2026-12-06). New **`templates/build_all.py`** — a generic rebuild-everything script with
+  `--check` (the drift guard), modeled on SDS Studio's.
+- **AUDIT-TRAIL.md §6 — project status currency**: a status line is updated in the same PR that changes it.
+- **DOCUMENTATION.md** — acronyms re-defined in every chapter and highlighted; math symbols and internal
+  reference codes highlighted; chapters grouped by subject with gap numbering (standing rule
+  2026-12-07); the standard `docs/` folder layout; a house style is copied from its source, never
+  reconstructed from a description.
+- **New DISTRIBUTION.md — code signing and distribution.** Corrects WORKFLOW.md: Windows (Azure Trusted
+  Signing) and macOS (Developer ID + notarization) signing are both set up (confirmed 2026-12-11); a
+  guard in a workflow does not mean "unsigned". Names and patterns only — the account, endpoint, profile
+  and signer folder stay in each computer's private user-level file (new private section in
+  `templates/user-CLAUDE.md`).
+
+### Promoted from SDS Studio's findings ledger (its three "Candidates for the standard")
+
+- QA.md "Testing against real hardware": **test every "undo" command on the device** (a resume command
+  did not release a hold, 2026-11-29); **map every port of a multi-port device** (a second USB port was a
+  helper processor, 2026-11-08); capture replies verbatim.
+- The drift guard **ignores date stamps** (a rebuild-only date change failed the guard, 2026-12-12).
+
+### This repository
+
+- New **`scripts/check_standard.py`** and CI (`.github/workflows/check.yml`): every version stamp matches
+  `VERSION`, ESSENTIALS.md summarizes every principle, relative links resolve, and rule documents name no
+  project or device (naming a project as a model or benchmark is allowed).
+- README lists DISTRIBUTION.md and notes what is still to fold in: the Mac's user-level file and its
+  `document-standard` skill. ADOPTION.md's register notes Kestrel as the origin of P1.
+- ESSENTIALS.md and the printable guide updated; guide PDF rebuilt.
+
 ## 1.0.1 — 2026-12-12
 
 ### Rules made project-neutral (patch: wording only — no rule changed)
