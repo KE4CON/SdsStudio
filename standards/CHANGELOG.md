@@ -5,6 +5,67 @@ why, and the pull request.
 
 ---
 
+## 1.2.2 — 2026-12-12
+
+### Every project registered under the standard (patch — no rule changed)
+
+- **Project register** (ADOPTION.md): the 13 remaining Full and Light projects are registered under the
+  standard ("Pass 1" — each gets the `standards/` copy, the CLAUDE.md import, a changelog, a findings ledger
+  and the weekly version check, in one pull request per project; no code or documents changed). Their
+  adoption audits ("Pass 2") follow one project at a time, starting with IcomRigControl. New status key ◐.
+- **`templates/CLAUDE-section.md`** now names `standards/DISTRIBUTION.md` (added in 1.1.0, missing from the
+  template) and marks STACK-DOTNET.md as .NET-only.
+
+## 1.2.1 — 2026-12-12
+
+### Setup confirmed on both of the owner's computers; adoption offers only in real projects (patch)
+
+- **Setup scripts confirmed on real machines** (WORKFLOW.md): the MacBook Pro (bash; the Claude desktop
+  app then answered "1.2.0") and the Windows 11 laptop (Windows PowerShell 5.1 — the one version not
+  tested before release; `settings.json` stayed valid with every earlier setting kept; Claude Code 2.1.332
+  answered "v1.2.0" with no hook error).
+- **Adopt only in a real project** (ESSENTIALS, ADOPTION.md, user template): the Mac check was run in a
+  new empty folder, the session offered to adopt the standard there, and it turned the empty folder into
+  a pretend project (deleted afterwards). The rule now says when not to offer; it is in ESSENTIALS so
+  both computers receive it through their start-up hook — the user-level CLAUDE.md files on existing
+  computers are not changed by the hook. The setup check is now run from the home folder.
+
+## 1.2.0 — 2026-12-12
+
+### The owner's Mac rules, the house visual style settled, and one setup script per computer (minor)
+
+- **Build tools for every computer** (WORKFLOW.md §7, ESSENTIALS): no hard-coded Windows-only or Mac-only
+  paths (detect the system → usual locations → `PATH` → environment override); a Python virtual
+  environment per computer with its setup line written down; a tool tested on one computer is reported as
+  that. From the user-level Claude file on Jim's Mac (written 2026-08-18).
+- **House visual style decided: "Look B"** (DOCUMENTATION.md, new decision record and value table).
+  The Mac also held a `document-standard` skill describing a navy-and-gold style measured in August from
+  an APRS-Command manual. Measured again 2026-12-12 (raw Word XML, and independently with python-docx):
+  APRS-Command has **two** looks — the skill had measured the *older* hand-made manual, now in its
+  `docs/archive/` (Look A: Calibri, `#0F2A4A`), while its current published manuals, built by
+  `docs/manual-build/style.py`, use Look B (Segoe UI, `#1F3A5F`, gold `#D9A521`). SDS Studio's
+  `style.py` has exactly Look B's values. Jim chose Look B. Look A is retired; the skill is taken out of
+  use by the setup script (moved, not deleted). Learned the hard way twice now: a style must be copied
+  from its source file, not from a description or an older copy.
+- **Every computer stays current automatically.** New `scripts/setup-computer.ps1` (Windows) and
+  `scripts/setup-computer.sh` (macOS/Linux): download or update the standard, write the user-level
+  CLAUDE.md if none imports the standard (old one backed up), add a Claude Code start-up hook that pulls
+  the standard at the start of every session (settings backed up), and retire a Look A skill. Tested on
+  temporary home folders here (bash; PowerShell 7.6): first run, second run (no changes), existing
+  settings and hooks kept. Not yet run on Windows PowerShell 5.1 or on a real Mac.
+- Template, README and ESSENTIALS updated; README's "still to fold in" note about the Mac is resolved.
+
+## 1.1.2 — 2026-12-12
+
+### Repository housekeeping (patch — no rule changed)
+
+A Python cache file (`scripts/__pycache__/…pyc`), created when the 1.1.1 self-check imported the sync
+script, was committed by mistake. Removed; `.gitignore` now excludes `__pycache__/` and `*.pyc`, and
+`check_standard.py` no longer writes the cache at all.
+
+`templates/user-CLAUDE.md`: the `~` import path is now confirmed to work on Windows (Windows 11,
+Claude Code 2.1.332, 2026-12-12), and the setup check is a one-line `claude -p` command.
+
 ## 1.1.1 — 2026-12-12
 
 ### Sync script now copies DISTRIBUTION.md (patch: fix — no rule changed)

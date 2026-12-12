@@ -8,6 +8,13 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-12
 
+### Standard updated to 1.2.2
+
+The copy of the KE4CON Engineering Standard in `standards/` is now 1.2.2. Nothing changes in the app.
+New for the project since 1.1.1: the house visual style is decided ("Look B" — exactly the values this
+project's `docs/docs_generators/style.py` already uses), tools must work on both Windows and Mac, every
+computer keeps the standard current by itself, and the CLAUDE.md template names DISTRIBUTION.md.
+
 ### Front USB port reminders in more places (PR #6)
 
 On the SDS200 only the USB port on the **front** of the radio controls the scanner (the back port is a

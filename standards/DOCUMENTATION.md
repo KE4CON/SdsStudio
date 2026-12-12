@@ -1,6 +1,6 @@
 # Documentation and Installer Standards
 
-*KE4CON Engineering Standard v1.1.1 — applies to **every** user-facing document (installation guide, user
+*KE4CON Engineering Standard v1.2.2 — applies to **every** user-facing document (installation guide, user
 manual, programming guide, README) and **every** installer or setup script, in every project.*
 
 > **In a nutshell.** Write for a busy, non-technical reader who copies commands literally. Spell out every
@@ -48,11 +48,41 @@ manual, programming guide, README) and **every** installer or setup script, in e
 ### Installers / setup
 - **Automate as much as possible**: a **one-command setup script** with **interactive prompts** whose defaults are accepted by pressing **Enter**. The fewer chances to fail installing, the better.
 
+### House visual style — "Look B" (DECIDED 2026-12-12 — do not revisit without new evidence)
+
+**Findings.** Two navy-and-gold looks existed. The *current* APRS-Command manuals (User Manual,
+Programming Guide, Quick Start Guide, Fact Sheet in its `docs/published/`) are built by its
+`docs/manual-build/style.py` pipeline; an *older* hand-made look (Calibri, navy `#0F2A4A`, a white cover
+with a navy title bar, Note/Tip/Caution/Important callouts) survives only in its `docs/archive/` and one
+primer. A copy of the older look had been recorded elsewhere as "the house style", while the projects'
+generators used the current one. Measured 2026-12-12 by reading the Word files' XML and, independently,
+with python-docx (both agree), and by comparing the style code (the values were identical).
+**Choice (the owner, 2026-12-12):** the current look, "Look B", is the house style for every document.
+**Reopen only if** the owner changes the look of the model documents.
+
+| Element | Look B value (from the model `style.py`) |
+|---|---|
+| Body font | Segoe UI 10.5 pt, ink `#222B38`, line spacing 1.15 |
+| Headings | Segoe UI Semibold — level 1: 19 pt navy `#1F3A5F`; level 2: 13.5 pt blue `#2E6DA4` |
+| Code | Consolas 9.5 pt |
+| Navy / deep navy / gold | `#1F3A5F` / `#17314F` / `#D9A521` (gold = rules and the cover kicker) |
+| Muted text | `#64748B`; on navy: `#C7D6E8` and `#9FB3CC` |
+| Cover | full navy page: gold kicker line, big white title, gold subtitle, gold rule, document kind, tagline, author, date |
+| Chapter opening | the chapter number in a navy box, title beside it on a pale panel `#EAF0F6`, gold rules, "In this chapter" list |
+| Running header / footer | centered title over a gold rule / navy rule, then attribution left and "Page X of Y" right |
+| Callouts (fill · border · label) | Note `#E7F0FA`·`#2E6DA4`·navy; Tip `#E8F5E9`·`#43A047`·`#2E7D32`; Important `#FFF4CC`·`#E0A800`·`#8A6D00`; Warning `#FDECEA`·`#D9534F`·`#A32A2A` |
+| Screenshot placeholder | fill `#F1F5F9`, border `#94A3B8` |
+
+- **Copy the model `style.py`; never retype it** — and never reconstruct the look from the words "navy and
+  gold". The model is APRS-Command's `docs/manual-build/style.py`; a project keeps one copy in
+  `docs/docs_generators/style.py`. Where this table and that file disagree, the file wins and this table
+  is corrected.
+- **Segoe UI is a Windows font.** Final .docx and PDF files are built on Windows (Word, as below). A PDF
+  made on macOS or Linux substitutes another font — fine for checking content, not for publishing.
+- **The older look ("Look A") is retired.** Any tool, template or Claude skill that still produces it is
+  updated to Look B or taken out of use.
 ### House doc pipeline
-- **Never reconstruct the house style from the words "navy and gold".** Take the measured values (fonts,
-  colors, the filled section-heading bar, the five callout kinds, cover layouts) from a real artifact or the
-  shared style code (`docs/docs_generators/style.py`), which carries them with comments citing their source.
-- Navy + gold python-docx house style (`style.py`). **Markdown is the living source of truth**; the styled `.docx` / PDF is generated from **per-chapter JSON** (`chapters/*.json` + a `build.py`) — the same pipeline as the APRS-Command manual and the OpenTrack guides.
+- The Look B python-docx house style (`style.py`, above). **Markdown is the living source of truth**; the styled `.docx` / PDF is generated from **per-chapter JSON** (`chapters/*.json` + a `build.py`) — the same pipeline as the APRS-Command manual and the OpenTrack guides.
 - Each project ships three core documents: **Installation Guide, User Manual, Programming Guide.**
 - **Every guide is published as both .docx and a printable .pdf** in `docs/published/` (Jim prints
   them — 2026-10-18). Each `build.py` writes the PDF automatically through

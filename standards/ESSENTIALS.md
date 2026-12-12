@@ -1,6 +1,6 @@
 # KE4CON Engineering Standard — Essentials
 
-*Version 1.1.1. The rules that apply in every session of every project. This file is what projects
+*Version 1.2.2. The rules that apply in every session of every project. This file is what projects
 import into CLAUDE.md; the full documents (same folder) give the reasons and details — read them when
 the task calls for it.*
 
@@ -64,13 +64,19 @@ the task calls for it.*
 - A behavior change updates the user manual, the test checklist and the changelog in the same PR.
 - Docs: edit `docs/<guide>/chapters/*.json`, rebuild with `python docs/build_all.py` (template in
   `templates/`); `--check` is the CI drift guard; PDFs on Windows with Word.
+- Tools must work on Windows and Mac: no hard-coded OS paths (detect OS → usual locations → `PATH` →
+  env override); per-computer Python venv with its setup line written down; say if tested on one only.
+- Each computer: run `scripts/setup-computer.*` once; its start-up hook keeps the standard current.
+- Offer to adopt the standard only in a real project (a git repository with code or documents) — never in an
+  empty, scratch or test folder, a home folder or downloads; never adopt without asking.
 - Hardware sessions: copy the device data first; record device/firmware/OS; capture replies verbatim.
 
 ## Documentation (full text: `DOCUMENTATION.md`)
 Write for a non-technical reader who copies literally: plain words, every click and what they will see,
 an "In a nutshell" first, acronyms spelled out, no literal placeholders, troubleshooting at the end of
 every chapter, American spelling. Acronyms are re-defined in every chapter and highlighted, as are math
-symbols and internal reference codes. Chapters are grouped by subject with gap numbering. Three guides
+symbols and internal reference codes. House style = **Look B** (Segoe UI, navy `#1F3A5F`, gold `#D9A521`):
+copy the model `style.py`, never retype or reconstruct it; final files are built on Windows. Chapters are grouped by subject with gap numbering. Three guides
 per project (Installation, User Manual, Programming), as .docx + printable .pdf, in the standard `docs/` layout.
 
 ## Distribution (full text: `DISTRIBUTION.md`)

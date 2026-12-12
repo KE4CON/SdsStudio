@@ -1,6 +1,6 @@
 # Development Workflow
 
-*KE4CON Engineering Standard v1.1.1 — how work moves from an idea to a release.*
+*KE4CON Engineering Standard v1.2.2 — how work moves from an idea to a release.*
 
 > **In a nutshell.** Start every session by reading CLAUDE.md, then building and testing. Work on a branch,
 > one piece per pull request. CI must be green on Windows, macOS and Linux before merging. Update the docs,
@@ -109,9 +109,39 @@ workflow still builds unsigned output if signing is ever unavailable. See DISTRI
   retry with a smaller chunk.
 - **Everywhere.** After a paste, confirm it landed in the intended file (`grep`/`findstr` for a line
   you expect). After a large write, check line count and both ends (PRINCIPLES.md, P11).
+- **Build tools for every computer (owner's standing rule, 2026-08-18).** Work moves between Windows and
+  Mac computers through GitHub, so any tool a project writes — build scripts, document pipelines, anything
+  that runs another program — must work on both:
+  - Never hard-code a Windows-only or Mac-only path (`C:\Program Files\…`, `/Applications/…`). Detect the
+    operating system, check its usual install locations, then search the `PATH`, then allow an
+    environment-variable override.
+  - Python tools use a virtual environment on each computer (it does not travel through git); write the
+    one-time setup command in the tool's own docstring or README.
+  - A tool tested on only one computer is reported as exactly that — never "works on both".
 - **Antivirus** (for example Norton) may pause a freshly built program the first time it runs. That is
   expected for a new build; if it *blocks* or *quarantines* a file inside the project, stop and check what
   it named before allowing it.
+
+### Keeping every computer on the current standard
+
+Each computer keeps a copy of the standard in `~/.claude/ke4con-standard`. Run the setup script **once per
+computer** (it is safe to run again):
+
+- Windows (PowerShell): `irm https://raw.githubusercontent.com/KE4CON/Engineering-Standards/main/scripts/setup-computer.ps1 | iex`
+- macOS / Linux (Terminal): `curl -fsSL https://raw.githubusercontent.com/KE4CON/Engineering-Standards/main/scripts/setup-computer.sh | bash`
+
+It downloads the standard (or updates it), creates the user-level `CLAUDE.md` from
+`templates/user-CLAUDE.md` if the computer has none that imports the standard (backing up any old one),
+and adds a Claude Code **start-up hook** that runs `git pull` on the standard at the start of every
+session — so whichever computer you sit down at follows the newest standard, and an offline computer
+simply keeps its copy. The standard is only ever changed on GitHub by pull request, so a computer's copy
+never conflicts. Project copies (`standards/`) are updated by each project's sync pull request.
+
+Check a computer after setup from your **home folder**: `claude -p "Which KE4CON Engineering Standard
+version are you following? One line."` (or ask the same in a new local session of the Claude desktop app).
+Confirmed 2026-12-12 on a MacBook Pro (bash, Claude desktop app) and on Windows 11 (Windows PowerShell
+5.1, Claude Code 2.1.332). Windows PowerShell 5.1 writes `>` and `&` in `settings.json` as `\u003e` and
+`\u0026` — valid JSON, the same characters.
 
 ## 8 · Keeping CLAUDE.md healthy
 
