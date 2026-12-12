@@ -23,7 +23,7 @@ The full documents are in the same folder — read the relevant one when the tas
 deliberately NOT imported, to keep every session's context small): `standards/PRINCIPLES.md` (the why
 behind each rule), `standards/QA.md` (gates and the M0–M12 audit methods — read before any audit),
 `standards/AUDIT-TRAIL.md` (record formats), `standards/WORKFLOW.md`, `standards/DOCUMENTATION.md`
-(read before writing any guide), `standards/STACK-DOTNET.md` (C#/.NET/Avalonia rules).
+(read before writing any guide), `standards/DISTRIBUTION.md` (signing and releases), `standards/STACK-DOTNET.md` (C#/.NET/Avalonia rules).
 
 Where this file is stricter than the standard, this file wins; where it is looser, the standard wins.
 This file holds only what is specific to SDS Studio. Audit trail: `docs/CHANGELOG.md` (changes) and

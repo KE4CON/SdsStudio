@@ -1,6 +1,6 @@
 # Adopting the Standard
 
-*KE4CON Engineering Standard v1.1.1 — how a project comes under the standard, and where every project stands.*
+*KE4CON Engineering Standard v1.2.2 — how a project comes under the standard, and where every project stands.*
 
 > **In a nutshell.** Each project adopts the standard in one pull request: copy the standard in, add the
 > CLAUDE.md section, start the changelog and findings ledger, add the CI checks, and write a short
@@ -18,6 +18,10 @@
 | **None** | Forks of other people's projects, archived repositories, practice repositories | Nothing. Listed here so the choice is on record. |
 
 ## The adoption pull request (one per project)
+
+**Only real projects.** Adopt the standard in a git repository that holds a project's code or documents —
+never in an empty, scratch or test folder, a home folder or a downloads folder, even if a session there
+offers to (one did, in an empty test folder, 2026-12-12).
 
 1. **Adoption audit first.** Compare the project with each document here and write the gaps into
    `docs/internal/audit/FINDINGS.md` as an entry headed "Adoption audit — KE4CON Engineering Standard
@@ -78,23 +82,24 @@ needs the reason written down (PRINCIPLES.md, P12).
 
 | Project | Visibility | Tier | Status | Notes |
 |---|---|---|---|---|
-| IcomRigControl | public | Full | ☐ To adopt | Source of most rules. Already follows nearly all of them; adoption is mostly referencing the standard. |
-| SdsStudio | private | Full | ☑ Adopted 1.0.1 (2026-12-12, PR #4) | First adopter. Open items from its adoption audit are in its `docs/internal/audit/FINDINGS.md`. |
-| FieldCommand-IMS | public | Full | ☐ To adopt | |
-| OpenTrack | public | Full | ☐ To adopt | Its Installation and Programming Guides are the house models. |
-| APRS-Command | public | Full | ☐ To adopt | Its User Manual is the depth benchmark; has transmit-safety gates (P8). |
-| ActivationPlanner | public | Full | ☐ To adopt | |
-| Kestrel | private | Full | ☐ To adopt | Multi-board hardware project; the incident behind P1 ("Rule #1", order of work). Hardware-heavy: P1 and P2 apply to schematics and layouts as much as code. |
-| WoodstockWx | private | Full | ☐ To adopt | |
-| AI-Server | private | Full | ☐ To adopt | |
-| ESV-IDSS-Briefing | private | Full | ☐ To adopt | |
-| HSEEP-Exercise-Planner | private | Full | ☐ To adopt | |
-| EMS-Guidelines | private | Light | ☐ To adopt | Document repository. |
-| ke4con-44net-technical-library | public | Light | ☐ To adopt | Reference library. |
-| IPEMA-IMT-ICS | private | Light | ☐ To adopt | |
+| IcomRigControl | public | Full | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit next | Source of most rules. CLAUDE.md is ~2,400 lines: trimming it to project-specific rules is the main audit task. |
+| SdsStudio | private | Full | ☑ Adopted 1.0.1 (2026-12-12, PR #4); synced 1.2.2 (2026-12-12) | First adopter. Open items from its adoption audit are in its `docs/internal/audit/FINDINGS.md`. |
+| FieldCommand-IMS | public | Full | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | |
+| OpenTrack | public | Full | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | Its Installation and Programming Guides are the house models. |
+| APRS-Command | public | Full | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | Its current User Manual is the depth benchmark and the source of the Look B house style; has transmit-safety gates (P8). |
+| ActivationPlanner | public | Full | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | |
+| Kestrel | private | Full | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | Multi-board hardware project; the incident behind P1 ("Rule #1", order of work). Hardware-heavy: P1 and P2 apply to schematics and layouts as much as code. Its build log is its existing audit trail. |
+| WoodstockWx | private | Full | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | Default branch is `master`. |
+| AI-Server | private | Full | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | Had no CLAUDE.md before. |
+| ESV-IDSS-Briefing | private | Full | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | Had no CLAUDE.md before. |
+| HSEEP-Exercise-Planner | private | Full | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | |
+| EMS-Guidelines | private | Light | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | Document repository. |
+| ke4con-44net-technical-library | public | Light | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | Reference library. |
+| IPEMA-IMT-ICS | private | Light | ◐ Registered 1.2.2 (2026-12-12, Pass 1) — adoption audit pending | Had no CLAUDE.md before. |
 | T41 | public (fork) | None | — | Fork of another project. |
 | CrossPlatformAPRS | public (archived) | None | — | Archived; superseded by APRS-Command. |
 | Learning-VS-Code-and-C-sharp | private | None | — | Practice repository. |
 | Engineering-Standards | public | — | — | This repository. |
 
+Status key: ☑ adopted (adoption audit done) · ◐ registered (Pass 1: `standards/` copy, CLAUDE.md import, changelog, findings ledger and version check added; adoption audit still to do) · ☐ not started.
 Tiers for the projects not yet examined are provisional; each adoption audit confirms or changes them.
