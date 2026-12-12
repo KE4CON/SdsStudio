@@ -2,6 +2,8 @@
 
 Cross-platform programming and live control for the Uniden **SDS100** and **SDS200**, written in C# / .NET 10 with an Avalonia desktop UI. Runs on Windows, macOS, Linux and Raspberry Pi.
 
+📖 **Manuals:** read every guide online at **https://ke4con.github.io/SdsStudio/** — always the current version, searchable, with PDFs to download. In the program: **Help ▾ → User Manual (online)**.
+
 It covers the two jobs that Sentinel and ARC536 split between them:
 
 * **Offline programming**: it edits the favorites lists on the scanner's microSD card directly.

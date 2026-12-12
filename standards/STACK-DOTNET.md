@@ -1,6 +1,6 @@
 # C# / .NET / Avalonia Rules
 
-*KE4CON Engineering Standard v1.2.2 — for projects on C# / .NET with an Avalonia desktop user interface
+*KE4CON Engineering Standard v1.3.0 — for projects on C# / .NET with an Avalonia desktop user interface
 (any KE4CON desktop app). Every rule here was learned on a real bug.*
 
 > **In a nutshell.** .NET 10 LTS, Avalonia 12.x, nullable on, async everywhere with cancellation tokens,
@@ -83,7 +83,12 @@ Windows-only test correctly skips on macOS).
 - `Environment.SpecialFolder.MyDocuments` may be redirected to OneDrive (Windows) or iCloud Drive (macOS).
   Verify the real output path when debugging file I/O.
 - User settings and secrets live in the per-user app-data folder (`settings.json`, `secrets.json`, in
-  `.gitignore`), never next to the program.
+  `.gitignore`), never next to the program. `Environment.SpecialFolder.ApplicationData` is, since .NET 8:
+  Windows `%APPDATA%`, macOS `~/Library/Application Support` (not `~/.config`), Linux `~/.config`
+  (Microsoft Learn, "GetFolderPath behavior on Unix"). Write the real per-OS path in user guides. On
+  macOS/Linux create `secrets.json` owner-only (`File.SetUnixFileMode`, 0600) before writing a secret to it.
+  Moving settings out of an older location (e.g. Documents) is automatic: write, read back, compare, then
+  delete the old file and leave a short note saying where they went.
 
 ## Packages
 

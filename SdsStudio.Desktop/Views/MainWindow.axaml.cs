@@ -14,6 +14,10 @@ public partial class MainWindow : Window
 
     public void SelectLiveTab() => Tabs.SelectedItem = LiveTab;
 
+    /// <summary>Help → About SDS Studio: the About section is at the bottom of the Preferences tab.</summary>
+    private void OnAboutClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        Tabs.SelectedItem = PreferencesTab;
+
     /// <summary>
     /// Window close (the X button, Alt+F4, Cmd+W): when favorites lists have unsaved changes, cancel
     /// the close, ask Save / Don't save / Cancel, and close again only when the answer allows it.

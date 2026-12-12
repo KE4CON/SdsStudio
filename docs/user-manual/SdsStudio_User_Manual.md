@@ -124,7 +124,7 @@ The biggest of these is the most basic one: the exact column layout of `.hpd` li
 
 *The parts of the SDS Studio window that every tab shares, and the conventions used everywhere.*
 
-> **In a nutshell** — The window has a row of eight tabs at the top: **Program, Database, Map, Scanner Settings, Live, Activity, Alerts, Preferences**. Click a tab to switch jobs. Each tab has its own buttons along its top and a **status line** at its bottom that tells you what just happened. Blue buttons are the main action. Toggle buttons say what they do and whether they are **ON** or **OFF** right on the button. Hover over any button to see a short tip.
+> **In a nutshell** — The window has a row of eight tabs at the top: **Program, Database, Map, Scanner Settings, Live, Activity, Alerts, Preferences**. Click a tab to switch jobs. Each tab has its own buttons along its top and a **status line** at its bottom that tells you what just happened. Blue buttons are the main action. Toggle buttons say what they do and whether they are **ON** or **OFF** right on the button. Hover over any button to see a short tip. The **Help** button at the right end of the tab row opens this manual in your web browser.
 
 
 ## Starting SDS Studio
@@ -169,6 +169,19 @@ The window can be resized and maximized like any other. It will not get smaller 
 | **Preferences** | SDS Studio's own options. | Nothing |
 
 Several tabs also have their own smaller row of tabs inside them. For example, **Activity** has **Hits**, **Reports** and **Unit names**, **Map** has **Sites and departments** and **Trip**, and **Live** has **Audio**, **Rig link**, **Waterfall** and **Site analysis**. They work the same way: click one to switch.
+
+
+## The Help Button
+
+At the right end of the row of tabs is a button labeled **Help ▾**. Click it and a short list drops down:
+
+| Choice | What happens |
+| --- | --- |
+| **User Manual (online)** | Your web browser opens the SDS Studio manuals at **ke4con.github.io/SdsStudio**: this User Manual, the Installation Guide and the Programming Guide in one page you can search, always the newest version. A **PDF** button beside each guide downloads a copy to print. |
+| **What's new** | Your web browser opens the Change Log: what changed in each version, newest first. |
+| **About SDS Studio** | Switches to the **Preferences** tab, whose last section shows the version, the copyright and the license (Chapter 18). |
+
+Reading the manual online needs an internet connection; the rest of SDS Studio does not. Once you have opened the online manual, your browser can usually show it again without a connection, and on a phone or tablet you can add it to the home screen.
 
 
 ## Buttons, Toggle Buttons and Drop-Down Lists
@@ -2709,6 +2722,8 @@ The last section of the tab says which version of SDS Studio you are running, wh
 | The paragraph that starts **SDS Studio is free software** | The license notice: SDS Studio is under the GNU General Public License version 3 (GPL v3) and comes with **absolutely no warranty**. Chapter 25 explains the license in plain words. |
 | **Read the license (GPL v3)** | Opens the full license text on the GNU website in your web browser. |
 | **Source code** | Opens SDS Studio's source code page on GitHub in your web browser. |
+
+Below the notice are three buttons: **User Manual (online)** opens these manuals in your web browser (the same as **Help ▾ → User Manual (online)**), **Read the license (GPL v3)** opens the license, and **Source code** opens SDS Studio's page on GitHub.
 
 You can select the text with the mouse and copy it, for example to paste the version into an email. The full license is also in the file named `LICENSE` in the folder where SDS Studio is installed. The commands `sds --version` and `sdsstudio-server --version` print the same notice in a terminal (Chapters 19 and 20).
 

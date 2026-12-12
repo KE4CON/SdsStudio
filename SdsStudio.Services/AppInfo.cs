@@ -23,6 +23,14 @@ public static class AppInfo
     /// <summary>Where the source code is published (GPL v3 section 6).</summary>
     public const string SourceUrl = "https://github.com/KE4CON/SdsStudio";
 
+    /// <summary>The always-current web manual (every guide, searchable, PDFs to download), published from
+    /// docs/ by .github/workflows/pages.yml on every push to main (KE4CON Engineering Standard 1.3.0,
+    /// "Manuals on the web"). Opened by Help → User Manual (online).</summary>
+    public const string ManualUrl = "https://ke4con.github.io/SdsStudio/";
+
+    /// <summary>The Change Log section of the web manual (its fixed anchor), for Help → What's new.</summary>
+    public const string WhatsNewUrl = ManualUrl + "#cl-1";
+
     /// <summary>The short warranty-and-license notice, without the name/version/copyright lines.</summary>
     public const string LicenseNotice =
         "SDS Studio is free software: you can redistribute it and/or modify it under the terms of " +

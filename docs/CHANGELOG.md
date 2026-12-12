@@ -8,6 +8,16 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-12
 
+### Read the manuals in your web browser; new Help button
+
+All the SDS Studio guides — the Installation Guide, the User Manual, the Programming Guide and this Change
+Log — are now published as one web page at **https://ke4con.github.io/SdsStudio/**. It is rebuilt every
+time a change is merged, so it is always the current version; you can search every guide at once, read it
+on a phone or tablet, and still download a PDF of any guide to print. In the program, a new **Help ▾** button
+at the right end of the tab row opens it (**User Manual (online)**), opens the Change Log (**What's new**), or
+shows the version and license (**About SDS Studio**). Preferences → About gained a **User Manual (online)**
+button too. Also: the engineering standard copy is updated to 1.3.0.
+
 ### Signing account details removed before the repository goes public
 
 Jim decided (2026-12-12) to make SDS Studio's repository public. Before that, the Windows signing shim

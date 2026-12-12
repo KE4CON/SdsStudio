@@ -50,6 +50,14 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-12 — Web manuals and the Help button (standard 1.3.0)
+- ☑ Manuals only as Word/PDF (hundreds of pages; DOCUMENTATION.md 1.3.0 asks for an always-current web
+  page). — `docs/build_reader.py` + `.github/workflows/pages.yml` from the standard's templates; checked
+  locally (3 guides + Change Log, 3 PDF links). Not yet seen live: needs the owner's one-time Pages setting.
+- ☑ No visible way from the program to its manual. — **Help ▾** button in the main window (User Manual
+  (online), What's new, About SDS Studio) and a User Manual button in Preferences → About. Test:
+  `HelpMenuTests` (4). Seen in the running app under Xvfb on Linux; the drop-down itself was not clicked.
+
 ### 2026-12-12 — Pre-publication history scan (before making the repository public)
 Scope: all 101 commits — every file ever added, blobs over 3 MB, secret patterns in every added line,
 password/token literals, signing specifics, emails and phone numbers. Not covered: image contents.

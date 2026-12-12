@@ -1,6 +1,6 @@
 # Documentation and Installer Standards
 
-*KE4CON Engineering Standard v1.2.2 — applies to **every** user-facing document (installation guide, user
+*KE4CON Engineering Standard v1.3.0 — applies to **every** user-facing document (installation guide, user
 manual, programming guide, README) and **every** installer or setup script, in every project.*
 
 > **In a nutshell.** Write for a busy, non-technical reader who copies commands literally. Spell out every
@@ -104,6 +104,36 @@ with python-docx (both agree), and by comparing the style code (the values were 
 - **Every guide is published as both .docx and a printable .pdf** — see WORKFLOW.md §5 for the one
   rebuild command (`python docs/build_all.py`, template in `templates/build_all.py`) and the drift guard.
 
+### Manuals on the web (every project whose manuals are public — DECIDED 2026-12-12)
+The guides run to hundreds of pages, so nobody should have to print them to read them. Every project whose
+manuals are public publishes them as **one web page that is always current**, readable on a computer, a
+phone or a tablet; the PDFs remain as an **optional download** for anyone who wants paper.
+
+- **How:** copy `templates/build_reader.py` to `docs/build_reader.py` and `templates/pages.yml` to
+  `.github/workflows/pages.yml`, and git-ignore `docs/reader/`. Nothing in either file is project-specific.
+  The reader is built from the same chapter JSON and `docs/CHANGELOG.md` as the Word/PDF guides (P13 — one
+  source), on every push to `main`, and published with GitHub Pages at `https://<owner>.github.io/<repo>/`.
+  It is never committed, so it can never drift.
+- **What the reader does by itself:** it finds every `docs/<guide>/chapters/` (no list to keep up to date —
+  projects differ in how many guides they have); orders them Installation Guide, User Manual, Programming
+  Guide, then any other guides alphabetically, Change Log last; offers each guide's PDF from
+  `docs/published/` as a download when it exists; searches every guide at once; prints one section at a
+  time; works offline once opened (it can be added to a phone's home screen); and uses Look B. An optional
+  `docs/reader.json` sets the display name (`{"project": "My App"}`) or a guide's title.
+- **One-time owner step per repository:** on github.com, **Settings → Pages → Source: GitHub Actions**.
+- **Which projects publish:**
+  - Public repository → publishes its own reader (above).
+  - Private code with public manuals → the reader is published from the owner's shared public manuals
+    repository, not from the private one (GitHub Pages from a private repository needs a paid plan, and the
+    site would be public anyway). The private repository's workflow builds the reader and pushes it there
+    with a deploy key kept in the repository's secrets; set this up with the owner per project.
+  - Private project (the owner's own use) → **nothing is published**. Build the reader locally
+    (`python docs/build_reader.py`, open `docs/reader/index.html`) if a browser copy is wanted.
+- **Help menu:** every program whose manuals are published has **Help → User Manual (online)**, which opens
+  the reader's address in the default browser, and the README links to it near the top. The address is one
+  named constant in the code. Opening it is the program's only reason to touch the internet for manuals;
+  everything else keeps working offline.
+
 ### Chapters grouped by subject, with gap numbering (every multi-chapter guide — standing rule, 2026-12-07)
 Chapters are grouped by **subject**, not by the order features were built, and the numbering is set up
 once so new chapters slot into their group with no renumbering.
@@ -135,6 +165,8 @@ once so new chapters slot into their group with no renumbering.
 - `docs/published/` — the finished `.docx`/`.pdf` deliverables, tracked in git.
 - `docs/CHANGELOG.md` — the change diary (AUDIT-TRAIL.md, §1).
 - `docs/build_all.py` — the one rebuild command and drift guard.
+- `docs/build_reader.py` — the web reader generator (template; public manuals only), with
+  `.github/workflows/pages.yml`; its output `docs/reader/` is git-ignored.
 - `docs/internal/` — engineering material users don't need: `audit/` (the findings ledger, `FINDINGS.md`),
   `reference/` (specification PDFs, a capabilities inventory), testing checklists, planning and design
   notes, and a short `docs/internal/README.md` saying "none of this ships to users".

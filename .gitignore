@@ -16,3 +16,6 @@ docs/tour/__pycache__/
 
 # Real SD-card copies (private data + Uniden HPDB files, never commit)
 SD Card Backups/
+
+# Web manuals reader — a build output (docs/build_reader.py), deployed by .github/workflows/pages.yml
+docs/reader/
