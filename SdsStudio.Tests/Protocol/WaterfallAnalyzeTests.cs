@@ -258,6 +258,7 @@ public class ScannerInfoPhase13Tests
     }
 }
 
+[Collection(SerialIoCollection.Name)]
 public class ScannerClientPhase13Tests
 {
     private static async Task<(ScannerClient, FakeTransport)> Connect(Func<string, string?> responder)

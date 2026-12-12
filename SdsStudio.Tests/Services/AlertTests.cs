@@ -60,6 +60,7 @@ public class AlertRuleTests
     }
 }
 
+[Collection(SerialIoCollection.Name)]
 public class AlertEngineTests
 {
     private sealed class FakeSink(string name, bool succeed = true) : IAlertSink
@@ -331,6 +332,7 @@ public class NtfySinkTests
     public void Topic_rules(string topic, bool ok) => Assert.Equal(ok, NtfySink.IsValidTopic(topic));
 }
 
+[Collection(SerialIoCollection.Name)]
 public class MqttTests
 {
     private static readonly MqttOptions Opts = new()

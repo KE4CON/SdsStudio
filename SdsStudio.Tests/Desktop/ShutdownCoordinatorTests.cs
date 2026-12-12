@@ -6,6 +6,7 @@ namespace SdsStudio.Tests.Desktop;
 
 // Regression: App wired ShutdownRequested to an async lambda that was never awaited, so the app
 // could exit before LiveSession/ActivityStore finished disposing.
+[Collection(SerialIoCollection.Name)]
 public class ShutdownCoordinatorTests
 {
     private static readonly TimeSpan Generous = TimeSpan.FromSeconds(10);

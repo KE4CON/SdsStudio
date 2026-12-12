@@ -35,6 +35,23 @@ jobs:
       - name: Test
         run: dotnet test SdsStudio.slnx -c Release --no-build -v minimal
 
+  # ── Docs drift guard (KE4CON Engineering Standard, WORKFLOW.md §5) ──────────
+  # Rebuilds each guide's Markdown mirror from its chapters/*.json and fails if the committed copy differs
+  # (generated docs are never hand-edited), and checks every ★ test-checklist item still quotes a real
+  # CLAUDE.md line. Writes no .docx/.pdf — those are built locally (Word on Windows) and committed.
+  docs-drift:
+    name: Docs drift guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Install doc builder dependency
+        run: python -m pip install python-docx
+      - name: Check docs are regenerated from source (no drift)
+        run: python docs/build_all.py --check
+
   # ── Installer scripts: lint + a real install of the Linux package ───────────
   linux-package-smoke:
     name: Linux package smoke test

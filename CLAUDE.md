@@ -11,6 +11,24 @@ Connections: microSD card (offline programming), USB serial (both models), Ether
 (SDS200 only).
 License: GNU GPL v3 (software). Copyright © 2026 James Rospopo, KE4CON.
 
+## KE4CON Engineering Standard (applies to this project)
+This project follows the **KE4CON Engineering Standard** — the copy in `standards/` (version in
+`standards/VERSION`; source: github.com/KE4CON/Engineering-Standards). It is part of these instructions;
+its rules apply to every change here. Do not edit files in `standards/` — change the standard upstream
+and re-sync with its `scripts/sync_standard.py`.
+
+@standards/ESSENTIALS.md
+
+The full documents are in the same folder — read the relevant one when the task calls for it (they are
+deliberately NOT imported, to keep every session's context small): `standards/PRINCIPLES.md` (the why
+behind each rule), `standards/QA.md` (gates and the M0–M12 audit methods — read before any audit),
+`standards/AUDIT-TRAIL.md` (record formats), `standards/WORKFLOW.md`, `standards/DOCUMENTATION.md`
+(read before writing any guide), `standards/STACK-DOTNET.md` (C#/.NET/Avalonia rules).
+
+Where this file is stricter than the standard, this file wins; where it is looser, the standard wins.
+This file holds only what is specific to SDS Studio. Audit trail: `docs/CHANGELOG.md` (changes) and
+`docs/internal/audit/FINDINGS.md` (audits, hardware sessions, findings, candidates for the standard).
+
 ## Supported Scanners — Scope Decision (LOCKED 2026-10-18)
 This project deliberately supports ONLY the Uniden SDS100 and SDS200. Jim owns both, so every
 supported model can be PROPERLY TESTED against real hardware — the same "only claim support for
@@ -48,60 +66,29 @@ Layer 3 — Hosts: SdsStudio.Desktop (Avalonia views + view-models), SdsStudio.C
 Tests — SdsStudio.Tests (xUnit). Every layer-1/2 class gets tests; fakes for transports/audio.
 
 ## Documentation Requirements
-Two documents must be kept current, together, as a single discipline:
-- CLAUDE.md (this file) — the developer/AI-facing project rules and phase status.
-- UserManual.md (project root) — the end-user manual covering everything a completed phase adds
-  or changes for the person using the app.
-Whenever a phase (or sub-phase) is marked COMPLETE in Feature Priorities below, UserManual.md MUST
-be updated in the same commit. The three core styled guides (Installation Guide, User Manual,
-Programming Guide) live under `docs/` and follow the Documentation & Installer Standards at the
-end of this file.
+- The standard's documentation rules apply (`standards/DOCUMENTATION.md`, `standards/WORKFLOW.md` §5).
+- Source-of-truth manifest: the User Manual, Programming Guide and Installation Guide are generated from
+  `docs/<guide>/chapters/*.json`; the test checklists from `docs/test-checklist/checklist_data.py`;
+  `docs/CHANGELOG.md` is hand-written (it is the source). Rebuild everything with
+  `python docs/build_all.py` (`--no-pdf` to skip PDFs); `python docs/build_all.py --check` is the CI
+  drift guard. Never hand-edit `docs/published/*` or the generated `docs/<guide>/SdsStudio_*.md`.
+- DECISION (2026-12-12, pending Jim): SDS Studio KEEPS its short hand-written root `UserManual.md`
+  alongside the generated User Manual (IcomRigControl retired its own; the standard does not require
+  one). Until Jim decides otherwise, a phase marked COMPLETE updates the chapters, `UserManual.md`, the
+  test checklist and `docs/CHANGELOG.md` in the same commit.
 
-## Coding Standards
-- C# 12+ features are fine (.NET 10 target). Nullable reference types enabled — no suppression
-  without a comment explaining why.
-- async/await everywhere I/O is involved — no blocking calls on the UI thread.
-- CancellationToken passed through all async paths.
-- Events raised off the UI thread are marshalled with Dispatcher.UIThread (Post/InvokeAsync).
-- Records for immutable data.
-- No magic numbers or magic command strings — Uniden command codes, ports, and file keywords are
-  named constants (e.g. `ScannerCommands`, `UdpScannerTransport.DefaultPort`, record `Keyword`s).
+## Coding Standards (beyond `standards/STACK-DOTNET.md`)
+- Named constants for every Uniden command code, port and file keyword (`ScannerCommands`,
+  `UdpScannerTransport.DefaultPort`, record `Keyword`s), each from the Uniden specifications (Key
+  References). Where a spec is silent: a comment AND a line under "Unverified on hardware" below.
 - All scanner I/O goes through `IScannerTransport` so it can be faked in tests.
-- Every protocol/file value comes from Uniden's published specifications (see Key References).
-  Where the spec is silent, say so in a comment AND in "Unverified on hardware" below — never
-  present a guess as fact.
-- For tabular UI: prefer ItemsControl/ListBox + DataTemplate over Avalonia.Controls.DataGrid.
-- AVOID Avalonia's CheckBox control — CONFIRMED BUG in Avalonia 12 (AvaloniaUI/Avalonia#20726,
-  found in IcomRigControl). Use a ToggleButton instead.
-- EVERY ToggleButton NEEDS THE FULL THREE-SELECTOR STYLE SET (:checked, :pointerover,
-  :checked:pointerover), and each new ToggleButton gets its own dedicated text converter.
-- FOR TOGGLEBUTTON BOUND TO BOTH IsChecked AND Command: IsChecked binding Mode=OneWay when the
-  Command's handler sets the underlying property.
-- FOR EVENLY-SPACED ITEMS: ItemsControl + UniformGrid (Rows="1"), not Canvas + converter.
-- FOR PER-ROW LOOKUPS AGAINST A VIEWMODEL COLLECTION: IMultiValueConverter + MultiBinding.
-- Custom-drawn controls (waterfall, map) may need InvalidateVisual() on the specific child element.
-- WHEN A SERVICE HAS PLATFORM-SPECIFIC IMPLEMENTATIONS (audio output!), construct it only through
-  its factory, and grep for every construction site before calling a platform port done.
-- REAL-SOCKET/BACKGROUND-TASK TESTS USE GENEROUS TIMEOUTS (5–10 s) OR POLLING with a clear
-  failure message — never a single tight fixed delay. (Confirmed here 2026-10-18: a 500 ms fake-
-  transport timeout flaked under full-suite load; fixed with 5 s.)
-- Network-calling services never throw back to the caller's polling/event loop — catch, record,
-  surface in status.
-- Microsoft.Data.Sqlite transitively pulls a vulnerable native SQLite (CVE-2025-6965). Pin
-  SQLitePCLRaw.lib.e_sqlite3 to 3.50.3+ in every project referencing Microsoft.Data.Sqlite.
-- Never store RadioReference credentials, MQTT passwords, web-remote tokens, or any other secret
-  in a source-controlled file. User settings live in the OS app-data folder (`settings.json`,
-  also in .gitignore).
-- Environment.SpecialFolder.MyDocuments may be OneDrive/iCloud-redirected — verify real output
-  paths when debugging file I/O.
-- Avalonia apps built OutputType=WinExe swallow Console output on Windows — use
-  AttachConsole(ATTACH_PARENT_PROCESS) if the desktop app ever needs console output.
-- Settings windows LOAD-then-modify the settings object (never build a fresh one), so settings
-  owned by other windows are not reset (IcomRigControl bug, 2026-08-15).
-- Read a git commit message back against the real staged diff (`git diff --cached --stat`)
-  before committing — every time.
-- WHEN VERIFYING A LARGE FILE WROTE COMPLETELY, check its size/line count against expectation and
-  spot-check both its start and end — not just a keyword search.
+- Custom-drawn controls here (waterfall, map) may need `InvalidateVisual()` on the specific child element.
+- Platform-specific audio output is constructed only through its factory (grep every construction site).
+- Timing/socket/background-loop test classes are tagged `[Collection(SerialIoCollection.Name)]`
+  (`SdsStudio.Tests/Support/SerialIoCollection.cs`); poll with `Wait.UntilAsync`, never a fixed delay.
+  (Confirmed here 2026-10-18: a 500 ms fake-transport timeout flaked under full-suite load.)
+- Never store RadioReference credentials, MQTT passwords, web-remote tokens, RepeaterBook tokens or any
+  other secret in a source-controlled file; they live in `secrets.json` in the OS app-data folder.
 
 ## Feature Priorities (build in this order)
 Phase 1: SD-card file layer — lossless .hpd/.cfg, favorites tree, f_list.cfg, validation, CSV,
@@ -352,27 +339,18 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
   used instead of IcomRigControl's hand-rolled TcpListener server for correct HTTP/WebSocket/TLS
   and SIGTERM handling; cost: the Pi needs aspnetcore-runtime-10.0 or a self-contained build.
 
-## What NOT to do
-- Do not implement features out of phase order without explicit instruction.
-- Do not add NuGet packages without listing them here first.
+## What NOT to do (SDS Studio specifics — the standard's general rules also apply)
 - Do not claim support for any scanner other than the SDS100 and SDS200.
 - Do not rebuild an `.hpd` line from typed fields — edit columns in place.
 - Do not write to a card without the backup and the `app_data.cfg` delete.
 - Do not redistribute Uniden's HPDB data files or bundle them in the repo or installers.
 - Do not put protocol or file-format logic in ViewModels, the CLI, or the server.
 - Do not put UI code in Core, Protocol, or Services.
-- Do not use Thread.Sleep — use Task.Delay with a CancellationToken.
-- Do not swallow exceptions silently — log and surface them.
 - Do not hardcode ports, hosts, or serial port names — read from settings/arguments.
-- Do not store credentials/tokens in plain text in source-controlled files.
 - Do not expose the SDS200 UDP control port or the web remote beyond a trusted LAN/VPN, and never
   run the web remote with an empty token.
-- Do not use Avalonia's CheckBox — use ToggleButton.
-- Do not write a ToggleButton style block with only some of the three required selectors.
-- Do not use a single tight fixed delay in a test that relays through background tasks/sockets.
-- Do not mark a phase COMPLETE without updating UserManual.md in the same commit.
-- Do not trust a large paste/write without checking size and both ends of the file.
-- Do not begin a UI redesign pass without first getting the user's input.
+- Do not assume one radio command undoes another — confirm it on the radio (JPM did not release HLD).
+- Do not commit real card copies (`SD Card Backups/` is git-ignored).
 
 ## Key References
 - Uniden SDS100/150/200 File Specification v2.00 (2025-11-27):
@@ -385,6 +363,9 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
 - SQLitePCLRaw CVE tracking: github.com/advisories/GHSA-2m69-gcr7-jv3q
 
 ## Related Projects
+- KE4CON Engineering Standard (github.com/KE4CON/Engineering-Standards) — the principles, QA process,
+  audit trail and workflow this project adopts (copy in `standards/`). SDS Studio was its first adopter
+  (2026-12-12); lessons learned here go to it via "Candidates for the standard" in the findings ledger.
 - IcomRigControl (KE4CON) — the template for this project's standards, layering, docs pipeline,
   and installers. Separate app; no shared code.
 - FieldCommand IMS (KE4CON) — incident management. Separate app. ICS-205 import/export here is a
@@ -392,15 +373,10 @@ Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, P
 - Uniden Sentinel and ARC536 — the programs SDS Studio improves on; feature-parity reference only.
 
 ## Session Start Checklist
-1. Read this file.
-2. Run `dotnet build SdsStudio.slnx` and `dotnet test SdsStudio.slnx` before changing anything.
-3. Confirm which Phase is active and that the layer being touched matches it.
-4. Do not refactor other layers unless the current Phase requires it.
-5. When completing a phase, update UserManual.md in the same commit.
-6. Never use CheckBox in new UI — ToggleButton with the full three-selector style set.
-7. For any platform-specific service, grep every construction site.
-8. For tests relaying through background tasks/sockets, use generous timeouts or polling.
-9. Before committing, read the message back against `git diff --cached --stat`.
+The standard's checklist applies (`standards/WORKFLOW.md` §1 and `standards/STACK-DOTNET.md`). For SDS
+Studio: `dotnet build SdsStudio.slnx` and `dotnet test SdsStudio.slnx` first; with a card copy at hand,
+also `SDSSTUDIO_REAL_CARD=<copy> dotnet test --filter RealCard`; on a hardware session, follow the printed
+test checklist for that operating system and record results in `docs/internal/audit/FINDINGS.md`.
 
 ## Deployment Targets
 Desktop: Windows 10/11 (primary dev machine), macOS (Apple Silicon + Intel), Linux x64.
@@ -410,63 +386,12 @@ Headless station server: Raspberry Pi 4/5, 2 GB minimum (4 GB with transcription
 ---
 
 ## Documentation & Installer Standards
-
-These apply to **every** user-facing document (installation guide, user manual, programming guide, README) and **every** installer / setup script in this repo. Locked house standards.
-
-### Audience & voice
-- Assume a **lazy, non-technical reader**: does the least effort, won't read ahead, copy-pastes literally.
-- **Plain, simple, layman's language**; short sentences. Detailed but easy to follow.
-- **Spell out every step and click**; name the exact button/menu/field label. Say **what the reader will see** after each action.
-- **Front-load a short "In a nutshell" / "Quick version" summary** at the top of each document and each chapter, so a skimmer still succeeds.
-- **Define every acronym in full on first use** — e.g. "Application Programming Interface (API)" — then use the short form.
-- **Never use a placeholder a reader might type literally** (e.g. `SERVER-IP`). Tell them to substitute their real value and give a concrete example.
-- **Anticipate common errors** and say exactly what to do about each.
-- **Length is not a concern — thoroughness is.** Never trade completeness for brevity.
-- **American English spelling** (color, center, meters).
-
-### User manuals — depth standard (the APRS-Command User Manual is the benchmark)
-- Roughly **1,500–1,800 words and ~33 content blocks per chapter**.
-- **Name every UI element exactly**; **tabulate every field / column / option** with a plain-language "what it means".
-- Use sub-sections for variations/edge cases; **end every feature chapter with a Troubleshooting section** (symptom → fix).
-- Include dedicated **reference chapters**: Troubleshooting & FAQ, Glossary, Keyboard Shortcuts, Menu/Navigation Reference (and Licenses & Credits where relevant).
-- **Ground every step in the real application UI / source** — read the actual screens; never guess a label.
-
-### Installation guides — standard (the OpenTrack Installation Guide is the model)
-- Lead with a short **"In a nutshell"** summary of the whole install (download → run → answer prompts → done).
-- **Spell out every click**, name exact buttons/menus, and say **what the reader will see** after each step.
-- **Automate first:** the primary path is a **one-command setup script** with **interactive prompts** (Enter accepts each default); keep by-hand steps only as a clearly-marked fallback.
-- Never use a literal placeholder (e.g. `SERVER-IP`) in a step — tell the reader to use their real value with a concrete example (`http://192.168.1.50:5035`).
-- Remove tricks that cause failures (e.g. "drag the folder into the window" instead of typing a path); use the real folder/file names.
-- Cover **every operating system** the product supports (e.g. Windows and macOS), each spelled out.
-- End with a **Troubleshooting** section (symptom → fix) and a backups / keeping-it-running note where relevant.
-
-### Programming guides — standard (the APRS-Command / OpenTrack Programming Guide is the model)
-- A developer / maintainer book that explains **how AND why** the code works — plain enough for a curious non-programmer to follow, deep enough for a maintainer.
-- Every section answers **What it does → Why it was built this way → How it works**.
-- **Define jargon inline** with a "Jargon, in plain words" callout; open each chapter with a "What This Is / What It Is For" and a one-sentence-version callout; close with "Why It Matters / Design Takeaways" and a **maintainer's rule** callout.
-- **Ground every claim in the real source** — read the actual files and quote exact code excerpts; never invent class names, methods, or paths.
-- Built on the same per-chapter-JSON pipeline (Markdown is the living source of truth). No screenshots — it is a code book.
-
-### Installers / setup
-- **Automate as much as possible**: a **one-command setup script** with **interactive prompts** whose defaults are accepted by pressing **Enter**. The fewer chances to fail installing, the better.
-
-### House doc pipeline
-- Navy + gold python-docx house style (`style.py`). **Markdown is the living source of truth**; the styled `.docx` / PDF is generated from **per-chapter JSON** (`chapters/*.json` + a `build.py`) — the same pipeline as the APRS-Command manual and the OpenTrack guides.
-- Each project ships three core documents: **Installation Guide, User Manual, Programming Guide.**
-- **Every guide is published as both .docx and a printable .pdf** in `docs/published/` (Jim prints
-  them — 2026-10-18). Each `build.py` writes the PDF automatically through
-  `docs/docs_generators/make_pdf.py`, which fills in the Contents page with real page numbers (a
-  plain `soffice --convert-to pdf` leaves it empty). Engine (2026-11-08): **Microsoft Word on
-  Windows** when installed (`word_pdf.ps1` — never saves the .docx; always `Quit([ref]0)`), else
-  LibreOffice over UNO; `PDF_ENGINE=word|libreoffice` overrides. Word's page breaks differ from
-  LibreOffice's, so rebuild all three guides with the same engine. Rebuild all PDFs with
-  `python docs/docs_generators/make_pdf.py`. Commit the .pdf with its .docx, always together.
-- **Hardware test checklist** (`docs/test-checklist/`): printable SDS100/SDS200 test sheets, one PDF
-  per OS (Windows, macOS, Linux, Raspberry Pi station) plus a combined one, in `docs/published/
-  SdsStudio_Test_Checklist_*.pdf`. The items live in `checklist_data.py`; `python
-  docs/test-checklist/build.py` prints them to PDF with headless Chromium via Playwright — on
-  Windows the installed Microsoft Edge, so only `pip install playwright` is needed (no browser
-  download); `CHECKLIST_BROWSER=msedge|chrome|chromium` overrides. **Update the
-  checklist in the same commit whenever a feature, UI label, message, command or install step
-  changes**, and keep its ★ items in step with "Unverified on hardware" above — the build fails if a
-  ★ item's quoted CLAUDE.md line no longer exists (move settled lines to "Verified", then drop the ★).
+See `standards/DOCUMENTATION.md` (audience and voice, depth of each guide, installers, the house
+pipeline). SDS Studio specifics:
+- PDFs: each guide's `build.py` writes the PDF through `docs/docs_generators/make_pdf.py` — Microsoft
+  Word on Windows when installed (`word_pdf.ps1`, never saves the .docx), else LibreOffice;
+  `PDF_ENGINE=word|libreoffice` overrides. Rebuild all three guides with the same engine.
+- Hardware test checklist: `docs/test-checklist/checklist_data.py` → `python docs/test-checklist/build.py`
+  (Playwright; Edge on Windows; `CHECKLIST_BROWSER` overrides). Its ★ items quote lines from "Unverified
+  on hardware" above; the build (and `build_all.py --check`) fails if a quoted line no longer exists.
+- The animated tour: `docs/tour/` → `python docs/tour/build.py` → `docs/published/SdsStudio_Tour.html`.

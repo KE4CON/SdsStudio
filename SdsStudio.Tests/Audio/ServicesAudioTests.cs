@@ -126,6 +126,7 @@ public class AudioDspTests
         Assert.Equal(new short[] { 200, short.MaxValue, short.MinValue }, AudioDsp.ApplyGain(new short[] { 100, 30000, -30000 }, 2.0));
 }
 
+[Collection(SerialIoCollection.Name)]
 public class HitRecorderTests
 {
     private static readonly DateTime T0 = new(2026, 10, 18, 14, 22, 33);
@@ -307,6 +308,7 @@ public class HitRecorderTests
     }
 }
 
+[Collection(SerialIoCollection.Name)]
 public class TranscriptionTests
 {
     private sealed class FakeTranscriber : ITranscriber
@@ -400,6 +402,7 @@ public class TranscriptionTests
     }
 }
 
+[Collection(SerialIoCollection.Name)]
 public class ScannerAudioPlayerTests
 {
     private static ScannerAudioPlayerOptions Options(FakeScannerAudioServer server, TimeSpan? reconnect = null) => new()

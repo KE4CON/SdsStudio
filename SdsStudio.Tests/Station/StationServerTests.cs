@@ -12,6 +12,7 @@ using SdsStudio.Services.Station;
 
 namespace SdsStudio.Tests.Station;
 
+[Collection(SerialIoCollection.Name)]
 public class ServerOptionsTests
 {
     private static string WriteConfig(string json)
@@ -140,6 +141,7 @@ public class ServerOptionsTests
 }
 
 /// <summary>Real Kestrel on a random loopback port, real HttpClient / ClientWebSocket, fake scanners.</summary>
+[Collection(SerialIoCollection.Name)]
 public sealed class StationServerTests : IAsyncLifetime
 {
     private const string Token = "test-token-0123456789";
@@ -332,6 +334,7 @@ public sealed class StationServerTests : IAsyncLifetime
     }
 }
 
+[Collection(SerialIoCollection.Name)]
 public class StationServerHttpsTests
 {
     [Fact]

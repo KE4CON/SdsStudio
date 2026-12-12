@@ -16,6 +16,7 @@ namespace SdsStudio.Tests.Desktop;
 /// <see cref="FakeScanner"/> (plus GST / PWF / AST answers for the waterfall and site analysis).
 /// UI-thread posting is replaced by a direct call, so no Avalonia dispatcher is needed.
 /// </summary>
+[Collection(SerialIoCollection.Name)]
 public sealed class LiveViewModelTests : IAsyncDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "sdslive_" + Guid.NewGuid().ToString("N"));

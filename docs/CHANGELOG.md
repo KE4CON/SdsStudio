@@ -1,0 +1,71 @@
+# SDS Studio — Change Log
+
+A running list of changes, newest first, so you can see at a glance what was done and when. Each entry
+notes the pull request (PR) it landed in, so it can always be traced back in the git history.
+(KE4CON Engineering Standard — `standards/AUDIT-TRAIL.md`, §1.)
+
+---
+
+## 2026-12-12
+
+### SDS Studio adopts the KE4CON Engineering Standard 1.0.0 (PR #4)
+
+SDS Studio now follows the same engineering principles, quality assurance process, audit trail and
+development workflow as every KE4CON project. Nothing changes for the person using the app. For the
+project:
+
+- A copy of the standard lives in `standards/`, and CLAUDE.md imports its one-page summary, so every
+  development session works by it.
+- This change log, and a findings ledger (`docs/internal/audit/FINDINGS.md`) recording every audit and
+  hardware test session, including the adoption audit itself.
+- `python docs/build_all.py` rebuilds every guide and checklist with one command; `--check` is a new CI
+  job that fails if a published guide was not rebuilt after its chapters changed.
+- The 17 test classes that use real sockets, timers or background loops now run on their own (the
+  `SerialIo` collection), so they cannot be starved of CPU and fail at random on CI.
+- A weekly CI check warns when the copy of the standard falls behind.
+
+## 2026-11-29
+
+### Hold release fixed; PSI and QSH confirmed on the SDS200 (PR #2)
+
+Tested on Jim's SDS200 (firmware 1.27.00) over the front USB port:
+- **Fixed:** Release, Resume scan, `sds scan` and the phone remote could never undo a hold. The radio
+  treats the hold command as an on/off switch, and "scan" does not release a hold. Release now sends the
+  hold command again (only when the radio reports that level held), and scan releases every hold first.
+  New command: `sds release`.
+- **Confirmed:** the status-push interval (PSI) is in milliseconds; Quick Search Hold frequencies are in
+  100 Hz steps; the radio accepts all four key-press modes.
+
+## 2026-11-08
+
+### The SDS200's two USB ports (PR #2)
+
+The SDS200 has two USB sockets; only the **front** one controls the scanner. The back one reaches a
+helper chip. SDS Studio now recognizes the helper chip's reply and says "move the USB cable … to the
+FRONT USB port" instead of a misleading "the scanner did not answer". The SDS200 card copy was refreshed
+after the firmware update to 1.27.00.
+
+### Phase 3 complete: house standards (PR #1)
+
+GPL v3 notice in every program (Preferences → About SDS Studio, `sds --version`,
+`sdsstudio-server --version`); the license file installed beside every program; shared assembly
+information; an unused reference between the bottom layers removed; README brought up to date.
+
+---
+
+## History before the change log
+
+Built between 2026-10-18 and 2026-10-20, one feature branch per phase (see `git log --first-parent main`):
+
+- **2026-10-18 — the foundation:** Phase 1 SD-card file layer (lossless `.hpd`/`.cfg`, favorites, validation,
+  CSV, diff, backups) and Phase 2 live control (serial and network, `sds` command line, Program and Live
+  tabs). Then, in phase order: Phase 8 scanner settings, Phase 13 waterfall and site analysis with Phase 15
+  rig link, Phase 10 activity history with Phase 11 alerts, Phase 9 map, Phase 14 station server and web
+  remote, Phase 12 SDS200 network audio, Phase 7 importers (CHIRP, ICS 205, RadioReference), Phase 16
+  installers and releases, Phase 5 HomePatrol database reader and Phase 6 editing tools; the desktop tabs
+  for all of them; the three guides (Installation, User Manual, Programming) with printable PDFs.
+- **2026-10-18 — real-card verification:** a copy of Jim's SDS200 card round-trips byte-for-byte; ZIP-code
+  search; card-to-card sync and the backup browser; the trip planner; ICS 214 export and the "what changed in
+  the database" report; discovery and card-log import; RepeaterBook import.
+- **2026-10-19 – 10-20:** all three guides updated for the new features; printable hardware test checklists
+  per operating system; the animated, narrated tour; a crash on a damaged ZIP table fixed.
