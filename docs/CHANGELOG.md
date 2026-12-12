@@ -13,7 +13,8 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 Twelve of the pictures in the manuals were retaken straight from the program, so they show what SDS Studio
 looks like today — including the **Help ▾** button and the newer toolbar buttons that the October pictures
 were missing. A new command, `python docs/screenshots/capture.py`, retakes them whenever a window changes,
-using a made-up test card (never your real one) and a throw-away settings folder. A list of every picture in
+using a made-up test card (never your real one) and a throw-away home folder, so your own activity history
+and settings can never appear in a picture. It runs on Linux (including WSL on Windows). A list of every picture in
 the manuals says which ones the command makes and which ones need a real scanner; the remaining pictures
 will be moved over to the command step by step. Also: the engineering standard copy is updated to 1.3.2.
 

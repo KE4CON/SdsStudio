@@ -12,8 +12,12 @@ The list of pictures is docs/internal/screenshots/shotlist.json (the one source)
 "scene" is made by starting the program in its developer-only screenshot mode
 (SdsStudio.Desktop/Preview/ScreenshotMode.cs) on a COPY of the synthetic test card
 (SdsStudio.Tests/Fixtures/CardFolders — no real card data) and a throw-away settings folder, so your own
-settings, cards and logs are never touched. On Linux without a display it runs under Xvfb (xvfb-run);
-on Windows and macOS it opens the window on screen for a few seconds per picture.
+settings, cards and logs are never touched.
+
+LINUX ONLY (this includes WSL on Windows and a Raspberry Pi): each picture runs with HOME and the XDG
+folders pointed at a throw-away folder, so the program cannot see your real activity history, recordings
+or settings — a picture can never contain your own data. Windows and macOS do not let a program's folders
+be redirected like that, so the command refuses to run there. Without a display it uses Xvfb (xvfb-run).
 
 Pictures keep the window size and scale in shotlist.json (1300x880 at 1) because the guides crop and
 blank parts of them by pixel position. Needs the .NET 10 SDK; pure Python standard library otherwise.
@@ -51,8 +55,6 @@ def load():
 
 def card_root():
     """A plainly named place for the card copy, because its path shows in some pictures."""
-    if platform.system() == "Windows":
-        return os.path.join(os.environ.get("SystemDrive", "C:") + os.sep, "SdsStudioShots")
     return os.path.join(tempfile.gettempdir(), "SdsStudioShots")
 
 
@@ -75,6 +77,21 @@ def build():
         sys.exit("Build failed — fix it, then run capture.py again.")
 
 
+def require_linux():
+    if platform.system() != "Linux":
+        sys.exit("capture.py runs on Linux only (WSL on Windows works), so that the program can be fully cut off "
+                 "from your own settings, activity history and recordings. See the comment at the top of this file.")
+
+
+def isolated_env(scene, home):
+    """The program sees an empty throw-away home: no real activity.db, recordings, settings or tile cache."""
+    env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=os.path.join(home, ".config"),
+               XDG_DATA_HOME=os.path.join(home, ".local", "share"), XDG_CACHE_HOME=os.path.join(home, ".cache"),
+               XDG_DOCUMENTS_DIR=os.path.join(home, "Documents"))
+    env.update(scene.get("env", {}))
+    return env
+
+
 def launcher():
     """How to start the program: under Xvfb on Linux without a display, directly elsewhere."""
     if platform.system() == "Linux" and not os.environ.get("DISPLAY"):
@@ -87,7 +104,8 @@ def launcher():
 def capture(doc, row, card):
     scene = row["scene"]
     out = os.path.join(SHOTS_DIR, row["file"])
-    with tempfile.TemporaryDirectory(prefix="sdsstudio-shot-") as settings:
+    with tempfile.TemporaryDirectory(prefix="sdsstudio-shot-") as home:
+        settings = os.path.join(home, "settings")
         args = launcher() + ["dotnet", DLL, "--screenshot", out, "--settings-folder", settings,
                              "--size", doc["window"], "--scale", str(doc["scale"])]
         if scene.get("tab"):
@@ -99,7 +117,7 @@ def capture(doc, row, card):
         if scene.get("fake_update"):
             args += ["--fake-update", scene["fake_update"]]
         args.append(card)
-        env = dict(os.environ, **scene.get("env", {}))
+        env = isolated_env(scene, home)
         r = subprocess.run(args, env=env, capture_output=True, text=True, timeout=120)
     ok = r.returncode == 0 and os.path.isfile(out)
     print(("  ✓ " if ok else "  ✗ ") + row["file"] + ("" if ok else "\n" + (r.stdout + r.stderr).strip()))
@@ -159,6 +177,7 @@ def main(argv):
     unknown = set(wanted) - {r["file"] for r in rows}
     if unknown:
         sys.exit("Not an AUTO picture with a scene: " + ", ".join(sorted(unknown)))
+    require_linux()
     build()
     card = prepare_card(doc)
     print(f"Card copy: {card}")

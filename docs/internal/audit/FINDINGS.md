@@ -60,6 +60,11 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
   network. `web-remote-preview.png` (a phone browser on the web remote) is referenced but has never existed.
 - ☑ The redaction boxes for the retaken pictures were measured on frame-included screen grabs; re-measured on
   the new window-only pictures and checked that every path is covered.
+- ☑ Privacy: the program reads its activity database, recordings and tile cache from the user's own
+  folders, so a capture on the owner's computer could have put his real hits into a picture. — capture.py
+  runs only on Linux with HOME/XDG pointed at a throw-away folder (checked: Preferences shows the temp path).
+- Candidate for the standard: "a capture command must isolate the program from the owner's data (Linux:
+  HOME/XDG; refuse where that is impossible)" — add to standard 1.3.3.
 - Not covered: Map tiles (this machine cannot download them, so the Map picture shows the offline grid —
   retake on a computer with internet); not run on Windows or macOS.
 
