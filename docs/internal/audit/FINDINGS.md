@@ -20,7 +20,7 @@ Status: ☑ fixed (names the regression test) · ◐ partial · ☐ open · ⏸ 
 | **Concurrency hot spots** (M5) | `ScannerClient` request/response matching; serial and UDP transports' receive events; `StationHost`/`StationScanner` polling loop; `LiveSession`; RTSP audio stream and recorder; alert engine (MQTT, ntfy); rig link; tile store |
 | **Security-sensitive surfaces** (M6) | Station server web remote (token auth, HTTPS, WebSocket); SDS200 UDP control port; `secrets.json`; RadioReference/RepeaterBook credentials; file paths from card contents |
 | **Real-world side effects** (P8) | Writes to the SD card (backup first, delete `app_data.cfg`); card sync and restore; radio commands that change state (hold, avoid, key presses, Quick Search Hold, jump, waterfall/analyze modes) |
-| **Canonical spec / docs** (M9) | The Uniden specifications; CLAUDE.md; the generated guides (`docs/*/chapters/*.json`); `UserManual.md`; the test checklist |
+| **Canonical spec / docs** (M9) | The Uniden specifications; CLAUDE.md; the generated guides (`docs/*/chapters/*.json`); the test checklist; `docs/CHANGELOG.md` |
 | **Known-latent list** | CLAUDE.md "Unverified on hardware" |
 
 ---
@@ -79,9 +79,13 @@ Baseline before changes: build 0 warnings, 0 errors; 1,261 tests pass. M0b: `dot
 - ☐ **PDF engine** — the User Manual and Programming Guide PDFs were last built with LibreOffice; the
   standard builds with Word on Windows. Rebuild all three guides on the Windows laptop
   (`python docs/build_all.py`) so their page breaks match.
-- ⏸ **Root `UserManual.md` kept** — the standard publishes the manual from the chapter pipeline only
-  (IcomRigControl retired its root file). SDS Studio keeps its short root manual until Jim decides;
-  recorded as a decision in CLAUDE.md.
+- ☑ **Two user manuals** (the short hand-written root `UserManual.md` beside the generated full manual —
+  every change written twice, the short one outside the drift guard) — Jim decided 2026-12-12 to retire
+  `UserManual.md`; the generated User Manual is the only manual. Decision recorded in CLAUDE.md.
+- ☑ **A stale copy of IcomRigControl's audit catalog** (`docs/internal/audit/AUDIT_METHODS.md`, copied in
+  Phase 3 with IcomRigControl's own hooks and findings ledger) — removed; replaced by `standards/QA.md`
+  and this ledger.
+- ☐ **A cheat-sheet chapter in the full User Manual** — Jim's idea (2026-12-12), not scheduled.
 
 ### 2026-11-29 — M12 Real-endpoint (Jim's SDS200, firmware 1.27.00, Windows laptop, front USB = COM6)
 Scope: the `KEY`, `PSI`, `QSH`, `HLD`, `JPM` commands and `sds status`.

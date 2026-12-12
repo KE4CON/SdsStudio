@@ -6,7 +6,7 @@ This file IS the checklist. build.py only lays it out. Edit an item here, run
 `python docs/test-checklist/build.py`, and every PDF is rebuilt.
 
 KEEP THIS IN STEP WITH THE PRODUCT. Every label, button, message, command and path below was
-taken from the real source of truth (UserManual.md, docs/user-manual/chapters, the .axaml views
+taken from the real source of truth (docs/user-manual/chapters, the .axaml views
 and view-models, the `sds` and `sdsstudio-server` help text, the Installation Guide chapters and
 scripts/). When a feature, label or command changes, change the item here in the same commit.
 

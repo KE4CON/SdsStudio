@@ -23,6 +23,9 @@ project:
 - The 17 test classes that use real sockets, timers or background loops now run on their own (the
   `SerialIo` collection), so they cannot be starved of CPU and fail at random on CI.
 - A weekly CI check warns when the copy of the standard falls behind.
+- **One user manual.** The short hand-written `UserManual.md` is retired; the full User Manual (PDF,
+  Word, and readable on GitHub — linked from the README) is the only manual. Every chapter already opens
+  with an "In a nutshell" summary. A stale copy of IcomRigControl's audit notes was removed as well.
 
 ## 2026-11-29
 

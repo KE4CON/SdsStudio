@@ -88,9 +88,12 @@ Both PDFs are published by Uniden on info.uniden.com.
 
 ## Documentation
 
-* [UserManual.md](UserManual.md) — the short user manual.
-* `docs/published/` — the Installation Guide, User Manual and Programming Guide (each as .docx and
-  printable .pdf), the hardware test checklists, and an animated tour (`SdsStudio_Tour.html`).
+* **User Manual** — [printable PDF](docs/published/SdsStudio_User_Manual.pdf) ·
+  [Word](docs/published/SdsStudio_User_Manual.docx) · [read on GitHub](docs/user-manual/SdsStudio_User_Manual.md).
+  Every chapter opens with an "In a nutshell" summary.
+* `docs/published/` — also the Installation Guide and Programming Guide (each as .docx and printable
+  .pdf), the hardware test checklists, and an animated tour (`SdsStudio_Tour.html`).
+* [docs/CHANGELOG.md](docs/CHANGELOG.md) — what changed, when, and why.
 
 ## Verified vs. still to confirm on real hardware
 

@@ -72,10 +72,14 @@ Tests — SdsStudio.Tests (xUnit). Every layer-1/2 class gets tests; fakes for t
   `docs/CHANGELOG.md` is hand-written (it is the source). Rebuild everything with
   `python docs/build_all.py` (`--no-pdf` to skip PDFs); `python docs/build_all.py --check` is the CI
   drift guard. Never hand-edit `docs/published/*` or the generated `docs/<guide>/SdsStudio_*.md`.
-- DECISION (2026-12-12, pending Jim): SDS Studio KEEPS its short hand-written root `UserManual.md`
-  alongside the generated User Manual (IcomRigControl retired its own; the standard does not require
-  one). Until Jim decides otherwise, a phase marked COMPLETE updates the chapters, `UserManual.md`, the
-  test checklist and `docs/CHANGELOG.md` in the same commit.
+- DECISION (2026-12-12, Jim): the hand-written root `UserManual.md` is RETIRED — the generated User
+  Manual (`docs/user-manual/chapters/*.json` → `docs/published/SdsStudio_User_Manual.pdf`) is the only
+  user manual. Reason: two manuals meant writing every change twice with nothing catching disagreement;
+  the full manual already covers everything in more depth. Do NOT recreate `UserManual.md`. (Same
+  decision as IcomRigControl, 2026-12-06.) A possible later addition: a cheat-sheet chapter inside the
+  full manual (Jim's idea, not scheduled).
+- A phase marked COMPLETE updates the User Manual chapters, the test checklist and `docs/CHANGELOG.md`
+  (and rebuilds with `python docs/build_all.py`) in the same commit.
 
 ## Coding Standards (beyond `standards/STACK-DOTNET.md`)
 - Named constants for every Uniden command code, port and file keyword (`ScannerCommands`,
@@ -136,8 +140,8 @@ Phase 15: Rig link — tune a rig to a hit via Hamlib rigctld (protocol-level on
   with IcomRigControl — the apps stay separate, as IcomRigControl's Phase 6 decision requires).
 Phase 16: Installers + releases — NSIS/DMG/.deb/.rpm, dormant signing, update check, one-command
   Pi setup script.
-Docs (continuous): UserManual.md every phase; Installation Guide, User Manual, Programming Guide
-  via the house pipeline.
+Docs (continuous): every phase updates the User Manual chapters and `docs/CHANGELOG.md`; Installation
+  Guide, User Manual, Programming Guide via the house pipeline.
 
 ## Verified on a real card (2026-10-18, copy of Jim's SDS200 card, firmware 1.26.01)
 - All 77 `.hpd`/`.cfg`/`.avd`/`.inf` files (favorites, profile, discovery, app_data, scanner.inf,
