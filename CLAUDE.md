@@ -78,6 +78,18 @@ Tests — SdsStudio.Tests (xUnit). Every layer-1/2 class gets tests; fakes for t
   (`AppInfo.ManualUrl`). `docs/reader/` is git-ignored. The main window's **Help ▾** button (User Manual
   (online), What's new, About SDS Studio) and Preferences → About open it; `HelpMenuTests` fails the build
   if the button or its entries disappear. One-time owner step: Settings → Pages → Source: GitHub Actions.
+- Guide pictures (standard 1.3.2, "Screenshots"): every picture is a row in
+  `docs/internal/screenshots/shotlist.json` (AUTO / LIVE / PHOTO; `docs/internal/SCREENSHOT_SHOTLIST.md` is
+  generated from it). `python docs/screenshots/capture.py [file …]` retakes the AUTO rows that have a
+  "scene" by running the real program in its developer-only screenshot mode
+  (`SdsStudio.Desktop/Preview/ScreenshotMode.cs`: `--screenshot`, `--settings-folder`, `--tab`, `--subtab`,
+  `--scroll-end`, `--fake-update`, `--size`, `--scale`) on a copy of the synthetic test card. LINUX ONLY
+  (WSL works): HOME and the XDG folders point at a throw-away folder so no picture can contain the owner's
+  activity history, recordings or settings; it refuses on Windows/macOS, where that is not possible. Xvfb
+  when there is no display. Window 1300x880 at scale 1 — the chapters crop and blank areas by pixel position measured on
+  these pictures; re-measure a box if a window's layout moves. A PR that changes a window retakes its
+  picture; a new window gets a shot-list row. `build_all.py` prints the report (missing / not scripted /
+  owner's) after building and after `--check`.
 - DECISION (2026-12-12, Jim): the hand-written root `UserManual.md` is RETIRED — the generated User
   Manual (`docs/user-manual/chapters/*.json` → `docs/published/SdsStudio_User_Manual.pdf`) is the only
   user manual. Reason: two manuals meant writing every change twice with nothing catching disagreement;

@@ -95,6 +95,14 @@ def check_drift():
                  "    python docs/build_all.py\n"
                  "and commit the regenerated .md, .docx and .pdf in the SAME commit as the source change.")
     print("\nNo docs drift: every generated Markdown mirror matches its chapters.")
+    screenshot_report()
+
+
+def screenshot_report():
+    """Lists missing, not-yet-scripted and owner (LIVE/PHOTO) pictures — information, never a failure
+    (KE4CON Engineering Standard 1.3.2, "Screenshots"). Retake pictures with docs/screenshots/capture.py."""
+    print()
+    run([sys.executable, os.path.join("screenshots", "capture.py"), "--report"], HERE)
 
 
 def main():
@@ -108,6 +116,7 @@ def main():
         build_guides(dict(os.environ))
         build_checklists()
         print("\nAll documents built.")
+        screenshot_report()
 
 
 if __name__ == "__main__":

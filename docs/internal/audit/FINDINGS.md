@@ -50,6 +50,24 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-12 — Guide pictures made by the program (standard 1.3.2)
+- ☑ Guide pictures were hand-kept screenshots from October and already stale (no Help button; Copy to
+  another card, Backups, Check against database and Discovery missing from the toolbar). — Shot list
+  (51 rows) + `docs/screenshots/capture.py` + the program's screenshot mode; 12 pictures retaken from the
+  real program on the synthetic card. Test: `ScreenshotModeTests` (4).
+- ◐ 35 AUTO pictures still need a scene (dialog windows and states such as "after an import"); they keep
+  their October pictures and are listed by `capture.py --report`. 4 LIVE pictures need an SDS200 on the
+  network. `web-remote-preview.png` (a phone browser on the web remote) is referenced but has never existed.
+- ☑ The redaction boxes for the retaken pictures were measured on frame-included screen grabs; re-measured on
+  the new window-only pictures and checked that every path is covered.
+- ☑ Privacy: the program reads its activity database, recordings and tile cache from the user's own
+  folders, so a capture on the owner's computer could have put his real hits into a picture. — capture.py
+  runs only on Linux with HOME/XDG pointed at a throw-away folder (checked: Preferences shows the temp path).
+- Candidate for the standard: "a capture command must isolate the program from the owner's data (Linux:
+  HOME/XDG; refuse where that is impossible)" — add to standard 1.3.3.
+- Not covered: Map tiles (this machine cannot download them, so the Map picture shows the offline grid —
+  retake on a computer with internet); not run on Windows or macOS.
+
 ### 2026-12-12 — Web manuals and the Help button (standard 1.3.0)
 - ☑ Manuals only as Word/PDF (hundreds of pages; DOCUMENTATION.md 1.3.0 asks for an always-current web
   page). — `docs/build_reader.py` + `.github/workflows/pages.yml` from the standard's templates; checked

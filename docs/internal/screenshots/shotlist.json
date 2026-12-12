@@ -1,0 +1,501 @@
+{
+ "about": "Every picture in the SDS Studio guides (KE4CON Engineering Standard 1.3.2, DOCUMENTATION.md \"Screenshots\"). kind: AUTO = made by python docs/screenshots/capture.py from the real program on the synthetic test card; LIVE = needs a real scanner, captured by the owner; PHOTO = hardware or another program's window. A row with \"scene\" is retaken by the capture command; \"retake\": true marks a LIVE/PHOTO picture the owner must redo.",
+ "window": "1300x880",
+ "scale": 1,
+ "card": "SdsStudio.Tests/Fixtures/CardFolders",
+ "card_extra_files": {
+  "BCDx36HP/profile.cfg": "SdsStudio.Tests/Fixtures/profile.cfg",
+  "BCDx36HP/discvery.cfg": "SdsStudio.Tests/Fixtures/discvery.cfg"
+ },
+ "shots": [
+  {
+   "file": "activity-export-ics214-button.png",
+   "used_by": [
+    "user-manual/16-reports-ics214-db-changes.json"
+   ],
+   "shows": "The Activity tab's toolbar: Show, System and the search box choose the hits; Export ICS 214… is beside Refresh.",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Activity"
+   }
+  },
+  {
+   "file": "activity-hits.png",
+   "used_by": [
+    "user-manual/14-activity-tab.json"
+   ],
+   "shows": "The Hits list for the last 7 days, with one hit selected and its details, recording and transcript on the right.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "activity-import-from-card-report.png",
+   "used_by": [
+    "user-manual/15-discovery-card-logs.json"
+   ],
+   "shows": "The Import from card report: counts at the top, then every skipped line or file and every note, with its place on the card. The recordings folder path has been blanked out.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "activity-units.png",
+   "used_by": [
+    "user-manual/14-activity-tab.json"
+   ],
+   "shows": "Unit names, with the Export unit names box open.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "activity.png",
+   "used_by": [
+    "user-manual/14-activity-tab.json"
+   ],
+   "shows": "Reports for the last 7 days, measured by number of transmissions.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "alerts-mqtt.png",
+   "used_by": [
+    "user-manual/17-alerts-tab.json"
+   ],
+   "shows": "The Home Assistant (MQTT) tab.",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Alerts",
+    "subtab": "Home Assistant (MQTT)"
+   }
+  },
+  {
+   "file": "alerts-ntfy.png",
+   "used_by": [
+    "user-manual/17-alerts-tab.json"
+   ],
+   "shows": "The Phone alerts (ntfy) tab, with a suggested topic and the Try it, then save box.",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Alerts",
+    "subtab": "Phone alerts (ntfy)"
+   }
+  },
+  {
+   "file": "alerts.png",
+   "used_by": [
+    "user-manual/17-alerts-tab.json"
+   ],
+   "shows": "The Rules tab: three rules on the left with their On/Off buttons, and the selected rule's editor on the right.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "backups-compare.png",
+   "used_by": [
+    "user-manual/05-copy-to-card-backups.json"
+   ],
+   "shows": "The Backups window: backups on the left, newest first; on the right, the selected backup compared with the card now. One list has changed since; restoring it would remove two channels. Folder paths have been blanked out.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "backups-restore-confirm.png",
+   "used_by": [],
+   "shows": "",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture). Not used by any guide."
+  },
+  {
+   "file": "backups-restore-report.png",
+   "used_by": [
+    "user-manual/05-copy-to-card-backups.json"
+   ],
+   "shows": "After Restore just this list: a new safety backup (top) was made first, and the Report says where the card's previous state was saved. Paths have been blanked out.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "bulk-edit.png",
+   "used_by": [
+    "user-manual/04-program-editing-tools.json"
+   ],
+   "shows": "Bulk Edit after setting Modulation to NFM: one channel changed, two already had NFM, and the two talkgroups were skipped.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "copy-to-card-preview.png",
+   "used_by": [
+    "user-manual/05-copy-to-card-backups.json"
+   ],
+   "shows": "Copy to another card, before Apply: from an SDS100 card to an SDS200 card. One list will be updated (its changes are opened), one is new, and one that is only on the SDS200 card is kept. Folder paths have been blanked out.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "copy-to-card-report.png",
+   "used_by": [
+    "user-manual/05-copy-to-card-backups.json"
+   ],
+   "shows": "After Apply: every row reads Unchanged (or Keep), and the Report names the backup folder and the files written. Folder paths have been blanked out.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "database-added.png",
+   "used_by": [
+    "user-manual/06-database-tab.json"
+   ],
+   "shows": "A Location search for a 20-mile radius, after Add to favorites list: the report under the button lists each system added.",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Database",
+    "env": {
+     "SDSSTUDIO_DEV_DATABASE_DEMO": "added"
+    }
+   }
+  },
+  {
+   "file": "database-header-freshness.png",
+   "used_by": [
+    "user-manual/06-database-tab.json"
+   ],
+   "shows": "The freshness line and the amber warning for a database 59 days old, with the reminder to update it with Uniden Sentinel.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "database-zip-search.png",
+   "used_by": [
+    "user-manual/06-database-tab.json"
+   ],
+   "shows": "A Location search from a ZIP code on a test card: Use ZIP code filled in the latitude and longitude and chose the state; the results include Two-State Interop Net, a system that covers two states.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "database.png",
+   "used_by": [
+    "user-manual/06-database-tab.json"
+   ],
+   "shows": "The Database tab: Find systems on the left (State / county search), Results in the middle with Whole system and Pick buttons, and Channels / talkgroups with the Add to favorites list box on the right.",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Database",
+    "env": {
+     "SDSSTUDIO_DEV_DATABASE_DEMO": "search"
+    }
+   }
+  },
+  {
+   "file": "db-changes-applied.png",
+   "used_by": [
+    "user-manual/16-reports-ics214-db-changes.json"
+   ],
+   "shows": "The Program tab after Apply all safe changes: the renamed channel, the renamed department and site, and the new site and frequencies are in the list, waiting for Save to card. The card path has been blanked out.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "db-changes.png",
+   "used_by": [
+    "user-manual/16-reports-ics214-db-changes.json"
+   ],
+   "shows": "What changed in the database, for a list with two systems: each row is tagged Renamed, Gone, New, Note or Service type, with Apply (for safe changes) and Ignore buttons. The second system lives in the database's multi-state file.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "discovery-window-read-report.png",
+   "used_by": [
+    "user-manual/15-discovery-card-logs.json"
+   ],
+   "shows": "The What was read from the card bar opened: each skipped line or folder is listed with its line number and the reason.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "discovery-window.png",
+   "used_by": [
+    "user-manual/15-discovery-card-logs.json"
+   ],
+   "shows": "The Discovery results window: a conventional run with five channels found. Two rows are selected and have been added to the Fire department; the right-hand side shows the details and recordings of the 225.0000 MHz channel.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "export-ics205.png",
+   "used_by": [
+    "user-manual/07-import-export.json"
+   ],
+   "shows": "The Export ICS 205 window, with the form details filled in.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "export-ics214.png",
+   "used_by": [
+    "user-manual/16-reports-ics214-db-changes.json"
+   ],
+   "shows": "The Export ICS 214 Activity Log window, filled in, with five-minute collapsing on: 26 hits become 22 activity rows on 2 pages. Block 7's preview is at the bottom.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "import-chirp.png",
+   "used_by": [
+    "user-manual/07-import-export.json"
+   ],
+   "shows": "The Import from CHIRP window after an import, with its options and the Import report.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "import-ics205.png",
+   "used_by": [
+    "user-manual/07-import-export.json"
+   ],
+   "shows": "The Import ICS 205 window. One row was skipped because it is a trunked talkgroup with no frequency.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "import-menu-repeaterbook.png",
+   "used_by": [
+    "user-manual/07-import-export.json"
+   ],
+   "shows": "The Import ▾ menu on the Program tab, with its four choices. The card path has been blanked out.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "import-radioreference-report.png",
+   "used_by": [],
+   "shows": "",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture). Not used by any guide."
+  },
+  {
+   "file": "import-radioreference.png",
+   "used_by": [
+    "user-manual/07-import-export.json"
+   ],
+   "shows": "The Import from RadioReference window: 1. Sign in, 2. Find your county, and 3. Choose what to import.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "import-repeaterbook-report.png",
+   "used_by": [
+    "user-manual/07-import-export.json"
+   ],
+   "shows": "After Import: the Import report starts with the credit line and lists the D-STAR-only repeater as skipped, with a note for each guess (here, an FM bandwidth RepeaterBook did not give).",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "import-repeaterbook-results.png",
+   "used_by": [
+    "user-manual/07-import-export.json"
+   ],
+   "shows": "Import from RepeaterBook after a search, using test data: the token box, the search, the filters and placement options, and the list of repeaters with Selected / Select buttons. The required credit line Data courtesy of RepeaterBook.com. is above the Import button.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "import-repeaterbook.png",
+   "used_by": [],
+   "shows": "",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture). Not used by any guide."
+  },
+  {
+   "file": "live-analysis.png",
+   "used_by": [
+    "user-manual/13-waterfall-analysis-riglink.json"
+   ],
+   "shows": "Site analysis running in Current Activity mode on site index 1.",
+   "kind": "LIVE",
+   "note": "Needs an SDS200 running Site analysis."
+  },
+  {
+   "file": "live-audio.png",
+   "used_by": [
+    "user-manual/12-live-audio.json"
+   ],
+   "shows": "The Audio panel on the Live tab, before listening: SDS200 address, Listen and Mute, the Volume slider, Record each transmission, and the recordings folder.",
+   "kind": "LIVE",
+   "note": "Needs an SDS200 on the network (the Audio panel)."
+  },
+  {
+   "file": "live-riglink.png",
+   "used_by": [
+    "user-manual/11-live-tab.json"
+   ],
+   "shows": "The Live tab, connected to an SDS200: the connection bar, the dark status card with Control and Scanner keys under it, Recent hits on the right, and the panel tabs (here Rig link) underneath.",
+   "kind": "LIVE",
+   "note": "Needs an SDS200 connected over the network (the Live tab with status, keys and Recent hits)."
+  },
+  {
+   "file": "live-waterfall.png",
+   "used_by": [
+    "user-manual/13-waterfall-analysis-riglink.json"
+   ],
+   "shows": "The Waterfall panel running: the buttons along the top, the line count, and the band edges under the picture.",
+   "kind": "LIVE",
+   "note": "Needs an SDS200 running the waterfall."
+  },
+  {
+   "file": "live.png",
+   "used_by": [],
+   "shows": "",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture). Not used by any guide."
+  },
+  {
+   "file": "map-preview.png",
+   "used_by": [
+    "user-manual/08-map-tab.json"
+   ],
+   "shows": "The Map tab: the Sites and departments list on the left with the selected item's controls underneath, and the map with range circles, a dashed rectangle, the zoom buttons at top right, the scale bar at bottom left, and the OpenStreetMap credit at bottom right.",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Map"
+   }
+  },
+  {
+   "file": "preferences-2.png",
+   "used_by": [
+    "user-manual/18-preferences-updates.json"
+   ],
+   "shows": "The lower half of Preferences: Map tiles, Updates, RadioReference, and Where SDS Studio keeps its settings.",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Preferences",
+    "scroll_end": true
+   }
+  },
+  {
+   "file": "preferences.png",
+   "used_by": [
+    "user-manual/18-preferences-updates.json"
+   ],
+   "shows": "The top of the Preferences tab: Activity database, Recordings and transcription, and Map tiles. When the folder boxes are left empty, they show the standard locations in faint text.",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Preferences"
+   }
+  },
+  {
+   "file": "program-editing.png",
+   "used_by": [
+    "installation-guide/07-first-launch.json",
+    "user-manual/03-program-tab.json",
+    "user-manual/04-program-editing-tools.json"
+   ],
+   "shows": "The Program tab with a card open: Favorites lists on the left, the Systems and departments tree in the middle, and the Channels / talkgroups list with the channel editor (Name, Freq / TGID, Mode, Tone / NAC, Service, Delay, Avoid, Priority, Number tag) on the right. The second row of buttons holds the editing tools.",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Program"
+   }
+  },
+  {
+   "file": "quick-key-planner.png",
+   "used_by": [
+    "user-manual/04-program-editing-tools.json"
+   ],
+   "shows": "The Quick Keys tab for the systems in My Local: keys 1 and 2 are in use (blue). The grid, the Move / Next free key / Turn key off buttons, both lists and the “Items selected in the tree” buttons all fit in the window without scrolling.",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Program",
+    "subtab": "Quick Keys"
+   }
+  },
+  {
+   "file": "scanner-settings-custom-search.png",
+   "used_by": [
+    "user-manual/10-scanner-settings.json"
+   ],
+   "shows": "Custom search ranges: one row per range, with + Add range and the count underneath.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "scanner-settings-tone-out.png",
+   "used_by": [
+    "user-manual/10-scanner-settings.json"
+   ],
+   "shows": "Fire tone-out channels. Scroll the table sideways to reach the last columns.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "scanner-settings.png",
+   "used_by": [
+    "user-manual/10-scanner-settings.json"
+   ],
+   "shows": "The Scanner Settings tab on the General section, with the section list on the left and a yellow note under Search with scan.",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Scanner Settings"
+   }
+  },
+  {
+   "file": "trip-1-results.png",
+   "used_by": [
+    "user-manual/09-trip-planner.json"
+   ],
+   "shows": "Results for a four-stop trip on a test card with made-up states and ZIP codes, after Pick all. Systems are grouped under the state where you first reach them; clicking one (Prairie Regional P25) draws its departments and sites in reach on the map.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "trip-2-create-travel-list.png",
+   "used_by": [
+    "user-manual/09-trip-planner.json"
+   ],
+   "shows": "The Create travel list window, with the suggested name selected so you can type over it.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "trip-3-list-created.png",
+   "used_by": [
+    "user-manual/09-trip-planner.json"
+   ],
+   "shows": "After Create: the status line under the results names the new list, its file and the backup, and reminds you that location-based scanning needs GPS or a location set on the scanner.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "trip-4-click-map-stops.png",
+   "used_by": [
+    "user-manual/09-trip-planner.json"
+   ],
+   "shows": "Adding stops by clicking the map: Click the map… (Done) is on, three stops have been clicked, and the shaded band around the purple route is the 10-mile corridor.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  },
+  {
+   "file": "update-banner.png",
+   "used_by": [
+    "user-manual/01-introduction.json",
+    "user-manual/02-tour-of-the-window.json"
+   ],
+   "shows": "The SDS Studio window, showing the Program tab with a favorites list open. (This picture also shows the yellow “new version available” bar that appears above the tabs when an update has been released.)",
+   "kind": "AUTO",
+   "scene": {
+    "tab": "Program",
+    "fake_update": "1.1.0"
+   }
+  },
+  {
+   "file": "web-remote-preview.png",
+   "used_by": [
+    "user-manual/20-station-server-web-remote.json"
+   ],
+   "shows": "The web remote on a phone: two scanner cards (the first is receiving and held on its channel), and the start of Recent hits with a confirmation message at the bottom.",
+   "kind": "AUTO",
+   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+  }
+ ]
+}

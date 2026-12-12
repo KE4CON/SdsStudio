@@ -28,7 +28,7 @@
     {"p": "Besides favorites lists, the card holds two settings files: `profile.cfg` (the scanner's own settings) and `discvery.cfg` (Discovery sessions). The scanner writes `profile.cfg` the first time it starts with a card. This tab edits both. When you save, the old copies go into `SdsStudio_backups` with the date and time in their names, and `app_data.cfg` is deleted so the scanner rebuilds it. Every change touches only the one setting you changed."},
 
     {"h1": "The Layout, Save to Card and Revert"},
-    {"image": {"path": "../internal/screenshots/scanner-settings.png", "caption": "The Scanner Settings tab on the General section, with the section list on the left and a yellow note under Search with scan.", "width": 6.2, "redact": [[452, 70, 1260, 96], [15, 802, 1100, 826]]}},
+    {"image": {"path": "../internal/screenshots/scanner-settings.png", "caption": "The Scanner Settings tab on the General section, with the section list on the left and a yellow note under Search with scan.", "width": 6.2, "redact": [[440, 62, 1290, 84], [5, 852, 1100, 876]]}},
     {"table": {
       "headers": ["Control", "What it does"],
       "widths": [2.0, 4.5],

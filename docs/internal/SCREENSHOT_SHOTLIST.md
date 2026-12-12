@@ -1,0 +1,66 @@
+# SDS Studio — screenshot shot list
+
+*Generated from `docs/internal/screenshots/shotlist.json` by `python docs/screenshots/capture.py --list`. Do not edit by hand.*
+
+**AUTO** pictures are retaken by `python docs/screenshots/capture.py`. **LIVE** and **PHOTO** pictures are taken by the owner.
+
+## For the owner (LIVE / PHOTO)
+
+| File | What to show | Used by |
+|---|---|---|
+| `live-analysis.png` | Site analysis running in Current Activity mode on site index 1. | user-manual/13-waterfall-analysis-riglink.json |
+| `live-audio.png` | The Audio panel on the Live tab, before listening: SDS200 address, Listen and Mute, the Volume slider, Record each transmission, and the recordings folder. | user-manual/12-live-audio.json |
+| `live-riglink.png` | The Live tab, connected to an SDS200: the connection bar, the dark status card with Control and Scanner keys under it, Recent hits on the right, and the panel tabs (here Rig link) underneath. | user-manual/11-live-tab.json |
+| `live-waterfall.png` | The Waterfall panel running: the buttons along the top, the line count, and the band edges under the picture. | user-manual/13-waterfall-analysis-riglink.json |
+
+## Made by capture.py (AUTO)
+
+| File | Scene | Used by |
+|---|---|---|
+| `activity-export-ics214-button.png` | tab=Activity | user-manual/16-reports-ics214-db-changes.json |
+| `activity-hits.png` | not scripted yet | user-manual/14-activity-tab.json |
+| `activity-import-from-card-report.png` | not scripted yet | user-manual/15-discovery-card-logs.json |
+| `activity-units.png` | not scripted yet | user-manual/14-activity-tab.json |
+| `activity.png` | not scripted yet | user-manual/14-activity-tab.json |
+| `alerts-mqtt.png` | tab=Alerts, subtab=Home Assistant (MQTT) | user-manual/17-alerts-tab.json |
+| `alerts-ntfy.png` | tab=Alerts, subtab=Phone alerts (ntfy) | user-manual/17-alerts-tab.json |
+| `alerts.png` | not scripted yet | user-manual/17-alerts-tab.json |
+| `backups-compare.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
+| `backups-restore-confirm.png` | not scripted yet | (not used) |
+| `backups-restore-report.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
+| `bulk-edit.png` | not scripted yet | user-manual/04-program-editing-tools.json |
+| `copy-to-card-preview.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
+| `copy-to-card-report.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
+| `database-added.png` | tab=Database, env={'SDSSTUDIO_DEV_DATABASE_DEMO': 'added'} | user-manual/06-database-tab.json |
+| `database-header-freshness.png` | not scripted yet | user-manual/06-database-tab.json |
+| `database-zip-search.png` | not scripted yet | user-manual/06-database-tab.json |
+| `database.png` | tab=Database, env={'SDSSTUDIO_DEV_DATABASE_DEMO': 'search'} | user-manual/06-database-tab.json |
+| `db-changes-applied.png` | not scripted yet | user-manual/16-reports-ics214-db-changes.json |
+| `db-changes.png` | not scripted yet | user-manual/16-reports-ics214-db-changes.json |
+| `discovery-window-read-report.png` | not scripted yet | user-manual/15-discovery-card-logs.json |
+| `discovery-window.png` | not scripted yet | user-manual/15-discovery-card-logs.json |
+| `export-ics205.png` | not scripted yet | user-manual/07-import-export.json |
+| `export-ics214.png` | not scripted yet | user-manual/16-reports-ics214-db-changes.json |
+| `import-chirp.png` | not scripted yet | user-manual/07-import-export.json |
+| `import-ics205.png` | not scripted yet | user-manual/07-import-export.json |
+| `import-menu-repeaterbook.png` | not scripted yet | user-manual/07-import-export.json |
+| `import-radioreference-report.png` | not scripted yet | (not used) |
+| `import-radioreference.png` | not scripted yet | user-manual/07-import-export.json |
+| `import-repeaterbook-report.png` | not scripted yet | user-manual/07-import-export.json |
+| `import-repeaterbook-results.png` | not scripted yet | user-manual/07-import-export.json |
+| `import-repeaterbook.png` | not scripted yet | (not used) |
+| `live.png` | not scripted yet | (not used) |
+| `map-preview.png` | tab=Map | user-manual/08-map-tab.json |
+| `preferences-2.png` | tab=Preferences, scroll_end=True | user-manual/18-preferences-updates.json |
+| `preferences.png` | tab=Preferences | user-manual/18-preferences-updates.json |
+| `program-editing.png` | tab=Program | installation-guide/07-first-launch.json, user-manual/03-program-tab.json, user-manual/04-program-editing-tools.json |
+| `quick-key-planner.png` | tab=Program, subtab=Quick Keys | user-manual/04-program-editing-tools.json |
+| `scanner-settings-custom-search.png` | not scripted yet | user-manual/10-scanner-settings.json |
+| `scanner-settings-tone-out.png` | not scripted yet | user-manual/10-scanner-settings.json |
+| `scanner-settings.png` | tab=Scanner Settings | user-manual/10-scanner-settings.json |
+| `trip-1-results.png` | not scripted yet | user-manual/09-trip-planner.json |
+| `trip-2-create-travel-list.png` | not scripted yet | user-manual/09-trip-planner.json |
+| `trip-3-list-created.png` | not scripted yet | user-manual/09-trip-planner.json |
+| `trip-4-click-map-stops.png` | not scripted yet | user-manual/09-trip-planner.json |
+| `update-banner.png` | tab=Program, fake_update=1.1.0 | user-manual/01-introduction.json, user-manual/02-tour-of-the-window.json |
+| `web-remote-preview.png` | not scripted yet | user-manual/20-station-server-web-remote.json |
