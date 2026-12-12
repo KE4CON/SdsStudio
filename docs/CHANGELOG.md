@@ -8,7 +8,7 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-12
 
-### Front USB port reminders in more places (PR #7)
+### Front USB port reminders in more places (PR #6)
 
 On the SDS200 only the USB port on the **front** of the radio controls the scanner (the back port is a
 helper processor — see CLAUDE.md "Verified on a real radio", 2026-11-08). The guides already said so in
