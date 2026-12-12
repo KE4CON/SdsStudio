@@ -17,18 +17,26 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var services = new AppServices();
+            var args = desktop.Args ?? System.Array.Empty<string>();
+            // DEV-ONLY (guide pictures): --screenshot <out.png> --settings-folder <temp> — see Preview/ScreenshotMode.cs.
+            var shot = Preview.ScreenshotMode.FromArgs(args);
+            var services = new AppServices(shot?.CreateSettings());
             _ = services.Live.LoadAlertRulesAsync();
             var vm = new MainViewModel(services);
             var window = new MainWindow { DataContext = vm };
             desktop.MainWindow = window;
-            _ = vm.CheckForUpdatesOnStartupAsync(); // background; shows the banner only if a newer release exists
+            if (shot is null)
+                _ = vm.CheckForUpdatesOnStartupAsync(); // background; shows the banner only if a newer release exists
+            else
+                shot.Attach(window, desktop);
 
             // sdsstudio [card-path] [--live <SDS200 address>]
-            var args = desktop.Args ?? System.Array.Empty<string>();
             var live = System.Array.IndexOf(args, "--live");
             var tab = System.Array.IndexOf(args, "--tab"); // DEV-ONLY, see below
-            var card = args.Where((a, i) => !a.StartsWith("--") && (live < 0 || i != live + 1) && (tab < 0 || i != tab + 1)).FirstOrDefault();
+            var valueIndexes = Preview.ScreenshotMode.SwitchesWithValues
+                .Select(sw => System.Array.IndexOf(args, sw) + 1).Where(i => i > 0).ToHashSet();
+            var card = args.Where((a, i) => !a.StartsWith("--") && (live < 0 || i != live + 1) && (tab < 0 || i != tab + 1)
+                                            && !valueIndexes.Contains(i)).FirstOrDefault();
             card ??= services.Settings.Load().LastCardPath is { Length: > 0 } last && Directory.Exists(last) ? last : null;
             if (card is not null) vm.Program.LoadCard(card);
             // Cancel the first shutdown request, ask about unsaved favorites-list changes (Cancel keeps
