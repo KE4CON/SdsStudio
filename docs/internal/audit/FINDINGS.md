@@ -47,7 +47,7 @@ Lessons from this project that may belong in the KE4CON Engineering Standard for
 
 ## Sessions
 
-### 2026-12-12 — Adoption audit: KE4CON Engineering Standard 1.0.0 (M0, M0b, M9 against the standard)
+### 2026-12-12 — Adoption audit: KE4CON Engineering Standard 1.0.0 (synced to 1.0.1 in the same PR) (M0, M0b, M9 against the standard)
 Scope: the whole repository against every document of the standard. Not covered: a full M1 multi-lens
 code audit (not run in this session).
 
@@ -66,7 +66,7 @@ Baseline before changes: build 0 warnings, 0 errors; 1,261 tests pass. M0b: `dot
   project-specific rules kept.
 - ☑ **No check that the standard copy is current** — `.github/workflows/standard-check.yml`.
 - ☐ **The change log is not yet published as .docx/.pdf** (WORKFLOW §5 manifest) — needs a changelog
-  builder like IcomRigControl's `docs/changelog/build.py`.
+  builder (`docs/changelog/build.py`) on the house pipeline.
 - ☐ **The desktop app does not label unconfirmed controls** (PRINCIPLES P5, the honesty gate) — the
   manuals and CLAUDE.md say what is unverified, but the screens do not (e.g. waterfall/analyze modes, key
   long-press/hold, the audio stream on Windows/macOS). Needs a UI decision with Jim (P14) before changing
@@ -85,6 +85,12 @@ Baseline before changes: build 0 warnings, 0 errors; 1,261 tests pass. M0b: `dot
 - ☑ **A stale copy of IcomRigControl's audit catalog** (`docs/internal/audit/AUDIT_METHODS.md`, copied in
   Phase 3 with IcomRigControl's own hooks and findings ledger) — removed; replaced by `standards/QA.md`
   and this ledger.
+- ☑ **Cross-project content** (Jim: "keep the projects separate") — sweep of all tracked files: no
+  IcomRigControl files remain; ~25 comments and Programming Guide passages that cited IcomRigControl were
+  reworded to cite the standard; `docs_generators/style.py` no longer says to keep it in sync with
+  IcomRigControl. Kept on purpose: the rule that the rig link shares no code with IcomRigControl, and the
+  Related Projects entry saying the apps are separate. History entries (this ledger, the changelog) keep
+  their wording.
 - ☐ **A cheat-sheet chapter in the full User Manual** — Jim's idea (2026-12-12), not scheduled.
 
 ### 2026-11-29 — M12 Real-endpoint (Jim's SDS200, firmware 1.27.00, Windows laptop, front USB = COM6)

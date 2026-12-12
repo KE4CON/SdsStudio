@@ -189,7 +189,7 @@
    "p": "**What it does.** `UpdateChecker.CheckAsync` calls GitHub's \"get the latest release\" API for `KE4CON/SdsStudio` and returns an `UpdateInfo` (version, release page link, release notes) if that release is newer than this build, or `null` if not."
   },
   {
-   "p": "**Why it was built this way.** The policy, shared with IcomRigControl, is that the app only **tells** the user — it never downloads or installs anything; the user runs the installer. The check is opt-out (`UpdateCheckOptions.Enabled`), uses a five-second timeout so a slow network never delays start-up, and never throws: any failure returns `null` and is recorded in `LastError` for the status bar. GitHub's API rejects requests without a User-Agent, so one is sent. Drafts and pre-releases are ignored."
+   "p": "**Why it was built this way.** The policy is that the app only **tells** the user — it never downloads or installs anything; the user runs the installer. The check is opt-out (`UpdateCheckOptions.Enabled`), uses a five-second timeout so a slow network never delays start-up, and never throws: any failure returns `null` and is recorded in `LastError` for the status bar. GitHub's API rejects requests without a User-Agent, so one is sent. Drafts and pre-releases are ignored."
   },
   {
    "p": "**How it works.** The link shown to the user is accepted only if it is an HTTPS URL on `github.com` under this project's own path; anything else is replaced with the project's releases page. That means a compromised or spoofed API response cannot send the user to some other download site:"

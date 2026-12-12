@@ -5,6 +5,22 @@ why, and the pull request.
 
 ---
 
+## 1.0.1 — 2026-12-12
+
+### Rules made project-neutral (patch: wording only — no rule changed)
+
+Jim asked that nothing specific to one project travel to others through the standard. Every rule's
+reason and examples are now written in general terms; the rules themselves are unchanged. Removed from
+inside the rules: IcomRigControl's scope-span command, QSO log, `NAudioPlayer`, Concentus/PdfPig and
+Whisper.net package names; SDS Studio's SD card, SDS200 and hold/scan specifics (in PRINCIPLES.md,
+STACK-DOTNET.md, QA.md, AUDIT-TRAIL.md's examples, and the printable guide's sample line).
+
+For the record (provenance lives here, not in the rules): P1, P2, P11, P12, the version decisions, the
+settings-window and platform-construction lessons, and the test-reliability rules were learned on
+**IcomRigControl** (2026-08 to 2026-12); P5's "resume did not release a hold", the second
+test-reliability case, and P3/P4's scope and backup examples on **SDS Studio** (2026-10 to 2026-11).
+CLAUDE.md's "General rules only" rule now says exactly this. Printable guide rebuilt.
+
 ## 1.0.0 — 2026-12-12
 
 ### First version

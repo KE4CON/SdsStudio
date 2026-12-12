@@ -203,7 +203,7 @@
    "p": "**What it does.** `SdsStudio.Server` (the `sdsstudio-server` program) runs a `StationHost` for every scanner in a JSON config file, stores every hit in the SQLite activity database, and serves a phone/tablet web remote. It is designed for a Raspberry Pi under systemd: no prompts, logs to the console (and so to journald), and a clean stop on SIGTERM."
   },
   {
-   "p": "**Why it was built this way.** `CLAUDE.md` records the decision to use ASP.NET Core rather than the hand-rolled `TcpListener` server in IcomRigControl, for correct HTTP, WebSocket and TLS handling and proper shutdown. The cost is that the Pi needs the ASP.NET Core runtime or a self-contained build; it is a shared-framework reference, not a NuGet package."
+   "p": "**Why it was built this way.** `CLAUDE.md` records the decision to use ASP.NET Core rather than a hand-rolled `TcpListener` server, for correct HTTP, WebSocket and TLS handling and proper shutdown. The cost is that the Pi needs the ASP.NET Core runtime or a self-contained build; it is a shared-framework reference, not a NuGet package."
   },
   {
    "h2": "Options and the token"
@@ -320,7 +320,7 @@
    "p": "**What it does.** `SettingsStore` (in `SdsStudio.Services/Settings/AppSettings.cs`) loads and saves `settings.json` (everything the app remembers) and `secrets.json` (MQTT, ntfy and RadioReference passwords and keys) in the OS application-data folder. Neither file is ever in the repository."
   },
   {
-   "p": "**Why it was built this way.** IcomRigControl once had a bug where a settings window built a fresh settings object and saved it, resetting settings owned by other windows. `SettingsStore.Update` makes the safe pattern the only easy one: load the current file, apply a change function, save:"
+   "p": "**Why it was built this way.** A known bug pattern (recorded in the KE4CON Engineering Standard's `STACK-DOTNET.md`): a settings window builds a fresh settings object and saves it, resetting settings owned by other windows. `SettingsStore.Update` makes the safe pattern the only easy one: load the current file, apply a change function, save:"
   },
   {
    "code": [

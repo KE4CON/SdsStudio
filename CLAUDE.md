@@ -5,7 +5,7 @@ Name: SDS Studio (repository `KE4CON/SdsStudio`)
 Author: Jim, KE4CON
 Language: C# (.NET 10)
 UI Framework: Avalonia 12.x (cross-platform desktop — Windows, macOS, Linux, Raspberry Pi).
-Same version line and the same known-bug workarounds as IcomRigControl (see Coding Standards).
+Version decisions and known Avalonia bug workarounds: `standards/STACK-DOTNET.md`.
 Target Scanners: Uniden SDS100 and SDS200 — the only two supported. See "Supported Scanners".
 Connections: microSD card (offline programming), USB serial (both models), Ethernet/UDP
 (SDS200 only).
@@ -31,8 +31,8 @@ This file holds only what is specific to SDS Studio. Audit trail: `docs/CHANGELO
 
 ## Supported Scanners — Scope Decision (LOCKED 2026-10-18)
 This project deliberately supports ONLY the Uniden SDS100 and SDS200. Jim owns both, so every
-supported model can be PROPERLY TESTED against real hardware — the same "only claim support for
-what you can test" principle as IcomRigControl. Uniden's v2.00 file specification also covers the
+supported model can be PROPERLY TESTED against real hardware — the standard's principle P3, "only claim
+what you can test". Uniden's v2.00 file specification also covers the
 SDS150; DO NOT claim SDS150 support (or BCD436HP/BCD536HP, which share the file format) until
 someone can test it on real hardware. Code may stay tolerant of those files (the parser is
 lossless), but no document, UI label, or release note may claim support.
@@ -75,8 +75,7 @@ Tests — SdsStudio.Tests (xUnit). Every layer-1/2 class gets tests; fakes for t
 - DECISION (2026-12-12, Jim): the hand-written root `UserManual.md` is RETIRED — the generated User
   Manual (`docs/user-manual/chapters/*.json` → `docs/published/SdsStudio_User_Manual.pdf`) is the only
   user manual. Reason: two manuals meant writing every change twice with nothing catching disagreement;
-  the full manual already covers everything in more depth. Do NOT recreate `UserManual.md`. (Same
-  decision as IcomRigControl, 2026-12-06.) A possible later addition: a cheat-sheet chapter inside the
+  the full manual already covers everything in more depth. Do NOT recreate `UserManual.md`. A possible later addition: a cheat-sheet chapter inside the
   full manual (Jim's idea, not scheduled).
 - A phase marked COMPLETE updates the User Manual chapters, the test checklist and `docs/CHANGELOG.md`
   (and rebuilds with `python docs/build_all.py`) in the same commit.
@@ -340,7 +339,7 @@ Docs (continuous): every phase updates the User Manual chapters and `docs/CHANGE
   transitive packages. OSM tiles follow the OSM tile usage policy (identifying User-Agent, cache
   headers honored with a 7-day floor, ETag revalidation, no prefetch, attribution always drawn).
 - ASP.NET Core (Phase 14) is a shared-framework reference, not a NuGet package. DECIDED 2026-10-18:
-  used instead of IcomRigControl's hand-rolled TcpListener server for correct HTTP/WebSocket/TLS
+  used instead of a hand-rolled TcpListener server for correct HTTP/WebSocket/TLS
   and SIGTERM handling; cost: the Pi needs aspnetcore-runtime-10.0 or a self-contained build.
 
 ## What NOT to do (SDS Studio specifics — the standard's general rules also apply)
@@ -370,8 +369,8 @@ Docs (continuous): every phase updates the User Manual chapters and `docs/CHANGE
 - KE4CON Engineering Standard (github.com/KE4CON/Engineering-Standards) — the principles, QA process,
   audit trail and workflow this project adopts (copy in `standards/`). SDS Studio was its first adopter
   (2026-12-12); lessons learned here go to it via "Candidates for the standard" in the findings ledger.
-- IcomRigControl (KE4CON) — the template for this project's standards, layering, docs pipeline,
-  and installers. Separate app; no shared code.
+- IcomRigControl (KE4CON) — a separate app. No shared code or files; nothing from it lives in this
+  repository. General lessons reach SDS Studio only through the KE4CON Engineering Standard.
 - FieldCommand IMS (KE4CON) — incident management. Separate app. ICS-205 import/export here is a
   file-format exchange only, not an integration.
 - Uniden Sentinel and ARC536 — the programs SDS Studio improves on; feature-parity reference only.

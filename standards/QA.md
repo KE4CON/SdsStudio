@@ -1,6 +1,6 @@
 # Quality Assurance (QA) Process
 
-*KE4CON Engineering Standard v1.0.0 — how bugs are found, fixed and kept from coming back.*
+*KE4CON Engineering Standard v1.0.1 — how bugs are found, fixed and kept from coming back.*
 
 > **In a nutshell.** Nothing merges unless it builds with zero warnings and every test passes on Windows,
 > macOS and Linux. Every bug gets a regression test before you move on. Audits use named methods
@@ -64,8 +64,9 @@ hardware test checklist on every supported platform the release claims.
 
 ## Keeping tests trustworthy
 
-Flaky tests teach everyone to ignore red. These rules come from IcomRigControl's CI false-failures
-(2026-12-05) and SDS Studio's fake-transport timeout (2026-10-18):
+Flaky tests teach everyone to ignore red. These rules come from two real cases: CI false-failures where
+socket tests timed out under full-suite load (2026-12-05), and a 500 ms fake-transport timeout that flaked
+the same way (2026-10-18):
 
 - **Timing and socket tests run alone.** Any test that binds a real socket, runs a background reader or
   relay loop, or asserts on something a timer or background task produces, goes in one non-parallel test

@@ -1,6 +1,6 @@
 # Audit Trail
 
-*KE4CON Engineering Standard v1.0.0 — the written record every project keeps.*
+*KE4CON Engineering Standard v1.0.1 — the written record every project keeps.*
 
 > **In a nutshell.** Five records, kept current in the same pull request as the work: a **changelog**
 > (what changed, when, which PR), a **findings ledger** (what audits and testing found, and what happened
@@ -18,11 +18,11 @@ A running diary of changes, **newest first**, in plain language a user can follo
 ```markdown
 ## 2026-11-29
 
-### Hold release fixed — "scan" never released a hold (PR #2)
+### Release button fixed — it never actually released (PR #2)
 
-On the real SDS200, sending "scan" left the system and department held. Release now
-re-sends the hold command (the radio treats it as an on/off switch), and Resume scan
-releases every held level first. Confirmed on the radio the same night.
+On the real device, the command assumed to undo a hold did nothing. Release now
+sends the command the device actually uses, and Resume releases every hold first.
+Confirmed on the device the same night.
 ```
 
 Rules:
@@ -39,10 +39,10 @@ commands, parsers, reference oracles, concurrency hot spots, side-effect paths) 
 be run without rediscovering them. Then one entry per session, newest first:
 
 ```markdown
-### 2026-11-29 — M12 Real-endpoint (Jim's SDS200, firmware 1.27.00, front USB = COM6)
-Scope: the KEY, PSI, QSH, HLD and JPM commands only.
-- ☑ "scan" (JPM) did not release holds — fixed: release re-sends HLD (PR #2). Test: StationHostTests.Scan_releases_every_held_level…
-- ☐ How long press (L) and hold (H) differ from press (P) — open; Func looks the same for all three.
+### 2026-11-29 — M12 Real-endpoint (the real device, firmware 1.27.00, on USB)
+Scope: five remote commands only.
+- ☑ The "resume" command did not release holds — fixed: release re-sends the hold command (PR #2). Test: DeviceTests.Resume_releases_every_hold…
+- ☐ How a long press differs from a press — open; the key tried looks the same for both.
 ```
 
 Status marks: ☑ fixed · ◐ partial · ☐ open · ⏸ won't-fix (with the reason). Every ☑ names its regression

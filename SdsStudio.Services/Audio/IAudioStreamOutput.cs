@@ -2,7 +2,7 @@ namespace SdsStudio.Services.Audio;
 
 /// <summary>
 /// Continuous audio OUTPUT for a live stream: fed 16-bit mono PCM frames as they arrive and plays
-/// them back gaplessly. Same design as IcomRigControl's remote-audio output: Windows uses NAudio,
+/// them back gaplessly. Windows uses NAudio,
 /// Linux/Raspberry Pi pipes raw PCM to <c>aplay</c>, macOS pipes it to SoX <c>play</c>.
 /// Construct only through <see cref="AudioDevices.CreateStreamOutput"/> (CLAUDE.md: platform
 /// services are built only via their factory).

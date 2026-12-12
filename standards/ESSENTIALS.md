@@ -1,6 +1,6 @@
 # KE4CON Engineering Standard — Essentials
 
-*Version 1.0.0. The rules that apply in every session of every project. This file is what projects
+*Version 1.0.1. The rules that apply in every session of every project. This file is what projects
 import into CLAUDE.md; the full documents (same folder) give the reasons and details — read them when
 the task calls for it.*
 

@@ -1,7 +1,7 @@
 # C# / .NET / Avalonia Rules
 
-*KE4CON Engineering Standard v1.0.0 — for projects on C# / .NET with an Avalonia desktop user interface
-(IcomRigControl, SDS Studio, and any new desktop app). Every rule here was learned on a real bug.*
+*KE4CON Engineering Standard v1.0.1 — for projects on C# / .NET with an Avalonia desktop user interface
+(any KE4CON desktop app). Every rule here was learned on a real bug.*
 
 > **In a nutshell.** .NET 10 LTS, Avalonia 12.x, nullable on, async everywhere with cancellation tokens,
 > zero warnings. Never use Avalonia's CheckBox — use a ToggleButton with all three style selectors and its
@@ -12,7 +12,7 @@
 
 ## Version decisions (DECIDED — do not revisit without new evidence)
 
-### .NET: stay on .NET 10 LTS, then jump to .NET 12 LTS (DECIDED 2026-12-02, IcomRigControl)
+### .NET: stay on .NET 10 LTS, then jump to .NET 12 LTS (DECIDED 2026-12-02)
 - FINDINGS: .NET 11 (shipped 2026-11-10) is a short-term-support release; its support ends Nov 2028 — the
   same month as .NET 10 LTS — so it adds features (C# 15) but no support runway.
 - DECISION: stay on .NET 10 LTS (supported to about Nov 2028). Next move is straight to .NET 12 LTS
@@ -22,10 +22,10 @@
   pass the whole suite, re-check the Avalonia rendering workarounds, update the pinned `10.0.x` in
   `ci.yml`/`release.yml` and the installer scripts, and re-test packaging on all four platforms.
 
-### Avalonia: stay on 12.x (DECIDED 2026-08, IcomRigControl)
+### Avalonia: stay on 12.x (DECIDED 2026-08)
 - FINDINGS: the "control invisible until interaction" symptom is a filed upstream bug new to the 12.x
   line (AvaloniaUI/Avalonia#20726). Working, tested workarounds exist for every known rendering bug
-  (DataGrid, a waterfall Image repaint, CheckBox).
+  (DataGrid, an Image that stopped repainting, CheckBox).
 - DECISION: stay on 12.x; do not downgrade to 11.x.
 - REVISIT WHEN: a new, genuinely unexplainable rendering bug appears.
 
@@ -64,15 +64,15 @@
 - **Console output from a `WinExe` app is swallowed on Windows** — use `AttachConsole(ATTACH_PARENT_PROCESS)`
   when console output is needed.
 - **Settings windows load, then modify, the settings object** — never build a fresh one — so settings
-  owned by other windows are not reset (IcomRigControl bug, 2026-08-15).
+  owned by other windows are not reset (a confirmed bug, 2026-08-15: saving one window wiped another's settings).
 
-## Platform-specific services: every construction site (IcomRigControl, Phase 10)
+## Platform-specific services: every construction site
 
-When a service has platform-specific implementations behind one interface (audio output: NAudio on
-Windows, SoX/afplay on macOS, aplay on Linux), **every** place that constructs it must go through the
-platform-aware factory. Confirmed bug: a settings window had its own hardcoded `new NAudioPlayer()`; the
-whole app crashed on macOS the moment a user opened Settings. Tests did not catch it (the Windows test
-correctly skips on macOS).
+When a service has platform-specific implementations behind one interface (for example audio output,
+which differs on Windows, macOS and Linux), **every** place that constructs it must go through the
+platform-aware factory. Confirmed bug: one window constructed the Windows-only implementation directly;
+the whole app crashed on macOS the moment a user opened that window. Tests did not catch it (the
+Windows-only test correctly skips on macOS).
 
 - Grep the whole codebase for the old concrete type's name and fix every hit.
 - A port is not done until the real app has been run on the other platform and every window that might
@@ -88,13 +88,14 @@ correctly skips on macOS).
 ## Packages
 
 - List a NuGet package in CLAUDE.md (version and reason) **before** adding it (PRINCIPLES.md, P15).
-- Prefer fully managed packages (they run on the Raspberry Pi/ARM64 without native builds). Examples in
-  use: Concentus (Opus), PdfPig, MQTTnet, CommunityToolkit.Mvvm.
+- Prefer fully managed packages (they run on the Raspberry Pi/ARM64 without native builds). Check a
+  package's supported runtimes before adding it.
 - **Microsoft.Data.Sqlite** pulls a vulnerable native SQLite (CVE-2025-6965). Pin
   `SQLitePCLRaw.lib.e_sqlite3` to **3.50.3 or later** in every project that references it, keep a test that
   asserts the loaded native version, and do not remove the pin until the fix is confirmed upstream.
-- Whisper.net: use the CPU `Whisper.net.Runtime`, not `AllRuntimes` (GPU bloat, x64-only). The user
-  supplies or downloads the model; it is never bundled.
+- Packages that ship native runtimes for many targets: reference only the runtime you need (for example
+  a CPU-only runtime rather than an "all runtimes" bundle that drags in GPU libraries for x64 only). Large
+  model or data files are downloaded or supplied by the user, never bundled.
 
 ## .NET session start additions
 

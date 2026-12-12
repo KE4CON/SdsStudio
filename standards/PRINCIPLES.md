@@ -1,6 +1,6 @@
 # Engineering and Design Principles
 
-*KE4CON Engineering Standard v1.0.0 — the standing rules every decision follows.*
+*KE4CON Engineering Standard v1.0.1 — the standing rules every decision follows.*
 
 > **In a nutshell.** Foundations first, one piece at a time. Never guess. Only claim what you can test.
 > Protect the user's data. Be honest about what is not yet confirmed. Fail safe. Keep the layers apart.
@@ -18,8 +18,8 @@ pull request (PR), in order: the engine or API first (no visible change), then t
 then the polish.
 
 **Why.** Building on an unvalidated core means reworking it twice. Small, ordered PRs are each reviewable,
-each testable, and each easy to undo. (IcomRigControl cites this as "Rule #1" for every multi-part feature:
-the front-panel redesign, the menu bar, the satellite tracker, the Winlink integration.)
+each testable, and each easy to undo. It is called "Rule #1" because every multi-part feature — a
+redesigned main window, a new menu structure, a new integration — has followed it.
 
 **How.**
 - Plan a large feature as a numbered sequence of PRs before writing code. Say which PR is which.
@@ -34,9 +34,10 @@ the front-panel redesign, the menu bar, the satellite tracker, the Winlink integ
 specification (the manufacturer's manual, the published file format, the RFC). Where the specification
 is silent, ambiguous or garbled, say so — in a code comment **and** in the project's "Unverified" list.
 
-**Why.** Guesses look exactly like facts in code. IcomRigControl shipped a made-up one-byte scope-span
-command that would never have worked on a real radio, and an interim fix with a 3-byte field that was
-really 6 bytes — caught only by rendering the manual's diagram at high zoom and counting the bytes.
+**Why.** Guesses look exactly like facts in code. A protocol command was once written from memory
+instead of from the manual — it would never have worked on the real device — and even its first fix got
+a field's length wrong (3 bytes instead of 6), caught only by rendering the manual's diagram at high zoom
+and counting the bytes.
 
 **How.**
 - Read the real document. For a diagram or table, render the page and read it — do not work from memory
@@ -51,8 +52,8 @@ really 6 bytes — caught only by rendering the manual's diagram at high zoom an
 **What.** Support only the hardware, platforms and integrations you can actually test. Code may *tolerate*
 more, but no document, screen or release note may *claim* it.
 
-**Why.** An untested claim becomes a support promise you cannot keep. (IcomRigControl: three radios, all
-owned. SDS Studio: SDS100 and SDS200 only, though the file format also covers the SDS150.)
+**Why.** An untested claim becomes a support promise you cannot keep. Supporting only the devices you
+own — even when a file format or protocol also covers a sibling model — keeps every claim honest.
 
 **How.** Write the scope decision into CLAUDE.md, mark it LOCKED with the date, and list what is
 deliberately excluded and why.
@@ -63,8 +64,8 @@ deliberately excluded and why.
 program keeps its own local record first; everything else is a best-effort extra.
 
 **Why.** EMCOMM discipline: when the network, the cloud service or the other program fails, the operator
-still has a complete record. (IcomRigControl: a QSO is always in the local log. SDS Studio: the SD card is
-backed up before every write, and the local hit log never depends on MQTT or the web.)
+still has a complete record — the local log is written first, a device's storage is backed up before every
+write, and no upload, alert or bridge can stop either.
 
 **How.**
 - Back up before every write to user data. Keep the backup outside the folder the device reads.
@@ -81,8 +82,8 @@ confirmed). Anything on the Unverified list is never presented as fact — not i
 manual, not in the user interface.
 
 **Why.** A feature that *sends* the right bytes is not the same as one that *works*. The gap between them
-is where field failures live. (SDS Studio: "scan" was assumed to release a hold; on the real radio it
-did not.)
+is where field failures live. (A "resume" command was assumed, from the specification, to release a hold;
+on the real device it did not.)
 
 **How.**
 - A control or feature that is not hardware-confirmed says so where the user sees it.
@@ -150,8 +151,9 @@ and stay down. (See QA.md, "The one rule".)
 After any large write, check the file's size and line count against expectation and read both its start
 and its end.
 
-**Why.** IcomRigControl's UserManual.md was found on GitHub silently truncated to 86 lines, missing its
-whole first half, for an unknown time — every check had grepped for a keyword deep in the file.
+**Why.** A user manual was once found on GitHub silently truncated to 86 lines, missing its whole first
+half, for an unknown time — every check had searched for a keyword deep in the file, never its length or
+its first line.
 
 ## P12 · Write every decision down, with its reason and its trigger to revisit
 
@@ -160,7 +162,7 @@ in CLAUDE.md as **DECIDED (date)**, with the findings, the choice, and the speci
 reopen it.
 
 **Why.** Without the reason, the same question is researched again every few months, and sometimes
-answered differently. (IcomRigControl: "stay on Avalonia 12.x"; "stay on .NET 10 LTS, skip 11".)
+answered differently. (Examples: the framework-version decisions in STACK-DOTNET.md.)
 
 **How.** Use the decision-record format in AUDIT-TRAIL.md. "Do not revisit without new evidence" means
 exactly that.

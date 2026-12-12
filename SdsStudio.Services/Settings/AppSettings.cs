@@ -50,7 +50,7 @@ public sealed record RepeaterBookSettings
 /// folder (never in the repository). Secrets are NOT here — see <see cref="AppSecrets"/>.
 /// Windows that own a section change it through <see cref="SettingsStore.Update"/>, which loads the
 /// current file, applies the change, and saves — so one window can never reset another window's
-/// settings (the IcomRigControl "fresh settings object" bug, CLAUDE.md).
+/// settings (KE4CON Engineering Standard, STACK-DOTNET.md: settings windows load, then modify).
 /// </summary>
 public sealed record AppSettings
 {
@@ -74,7 +74,7 @@ public sealed record AppSettings
 /// <summary>
 /// Passwords and tokens the user chose to remember on this computer. Stored in secrets.json in the
 /// OS app-data folder with owner-only permissions on Linux/macOS — never in the repository and never
-/// in settings.json. Same posture as IcomRigControl's app-data settings (gitignored, per-user).
+/// in settings.json (gitignored, per-user — KE4CON Engineering Standard, PRINCIPLES.md P9).
 /// </summary>
 public sealed record AppSecrets
 {

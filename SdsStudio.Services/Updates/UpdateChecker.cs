@@ -19,7 +19,7 @@ public sealed record UpdateCheckOptions(bool Enabled = true)
 
 /// <summary>
 /// Asks GitHub whether a newer SDS Studio release exists. It only TELLS the user — it never
-/// downloads or installs anything (same policy as IcomRigControl: the user runs the installer).
+/// downloads or installs anything (the user runs the installer).
 /// </summary>
 /// <remarks>
 /// Never throws: any failure (offline, timeout, rate limit, bad JSON) returns <c>null</c> and is

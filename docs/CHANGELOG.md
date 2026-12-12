@@ -8,7 +8,7 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-12
 
-### SDS Studio adopts the KE4CON Engineering Standard 1.0.0 (PR #4)
+### SDS Studio adopts the KE4CON Engineering Standard 1.0.1 (PR #4)
 
 SDS Studio now follows the same engineering principles, quality assurance process, audit trail and
 development workflow as every KE4CON project. Nothing changes for the person using the app. For the
@@ -26,6 +26,9 @@ project:
 - **One user manual.** The short hand-written `UserManual.md` is retired; the full User Manual (PDF,
   Word, and readable on GitHub — linked from the README) is the only manual. Every chapter already opens
   with an "In a nutshell" summary. A stale copy of IcomRigControl's audit notes was removed as well.
+- **Nothing from another project.** A sweep found no IcomRigControl files left; code comments and guide
+  passages that cited IcomRigControl now cite the KE4CON Engineering Standard instead (only the rule
+  that the rig link shares no code with IcomRigControl still names it, because it protects that line).
 
 ## 2026-11-29
 
