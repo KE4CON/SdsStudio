@@ -314,6 +314,7 @@ public class RtspParsingTests
         Assert.Equal(expected, RtspClient.BuildUrl(host, port, ScannerAudio.DefaultMediaPath));
 }
 
+[Collection(SerialIoCollection.Name)]
 public class RtspAudioStreamTests
 {
     private static async Task<(RtspAudioStream Stream, ConcurrentQueue<AudioFrame> Frames)> StartAsync(FakeScannerAudioServer server, RtspAudioStreamOptions options)

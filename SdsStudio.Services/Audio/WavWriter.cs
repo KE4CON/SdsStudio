@@ -6,7 +6,7 @@ namespace SdsStudio.Services.Audio;
 /// <summary>
 /// Streams 16-bit mono PCM to a WAV (RIFF) file in pure managed code — works on every platform with
 /// no audio library. Writes a placeholder header, appends samples as they arrive, and patches the
-/// RIFF/data sizes on <see cref="Close"/>. (Same design as IcomRigControl's WavWriter.)
+/// RIFF/data sizes on <see cref="Close"/>.
 /// </summary>
 public sealed class WavWriter : IDisposable
 {

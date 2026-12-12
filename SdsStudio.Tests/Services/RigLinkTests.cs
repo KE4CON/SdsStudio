@@ -78,6 +78,7 @@ internal sealed class FakeRigctld : IAsyncDisposable
     }
 }
 
+[Collection(SerialIoCollection.Name)]
 public class RigctldClientTests
 {
     private static RigctldClient Client(FakeRigctld s) =>
@@ -217,6 +218,7 @@ public class HamlibModesTests
     public void Parses_scanner_frequency(string text, long? hz) => Assert.Equal(hz, HamlibModes.ParseScannerFrequencyHz(text));
 }
 
+[Collection(SerialIoCollection.Name)]
 public class RigLinkServiceTests
 {
     private sealed class FakeRig : IRigControl

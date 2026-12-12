@@ -22,7 +22,7 @@
 # The one-command Pi/Linux setup (scripts/sdsstudio-setup.sh) installs this package, writes
 # /etc/sdsstudio/server.json, and enables the service.
 #
-# Launchers go in /usr/bin (not /usr/local/bin as in IcomRigControl): Debian policy reserves
+# Launchers go in /usr/bin (not /usr/local/bin): Debian policy reserves
 # /usr/local for the local administrator, never for packages.
 # ============================================================
 set -euo pipefail

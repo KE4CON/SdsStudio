@@ -1,0 +1,129 @@
+# SDS Studio — Findings Ledger
+
+Every audit and test session, newest first, and what happened to each finding.
+(KE4CON Engineering Standard — `standards/QA.md` and `standards/AUDIT-TRAIL.md`, §2.)
+
+Status: ☑ fixed (names the regression test) · ◐ partial · ☐ open · ⏸ won't-fix (gives the reason).
+
+## Audit hooks
+
+| Hook | SDS Studio |
+|---|---|
+| **Languages / stack** | C# .NET 10 + Avalonia 12. Layers: Core (SD-card files, HPDB) and Protocol (remote commands) → Services → Hosts (Desktop, `sds` CLI, station Server). Uniden SDS100 and SDS200 only. |
+| **Build command** | `dotnet build SdsStudio.slnx` (zero warnings) |
+| **Test command** | `dotnet test SdsStudio.slnx` (1,261 tests on 2026-12-12). Real-card tests: set `SDSSTUDIO_REAL_CARD` to a card copy. |
+| **Coverage command** | `dotnet test SdsStudio.slnx --collect:"XPlat Code Coverage"` (coverlet.collector is referenced) |
+| **Static analysis / lint** | .NET analyzers, nullable enabled; `shellcheck` on `scripts/*.sh` in CI |
+| **Run / launch the app** | `dotnet run --project SdsStudio.Desktop`; `dotnet run --project SdsStudio.Cli -- help`; `dotnet run --project SdsStudio.Server -- --help` |
+| **Input-parsing surfaces** (M3) | `.hpd`/`.cfg` favorites and profile files; HPDB state files and `ZipTable_*.dat`; `scanner.inf`; discovery logs, activity logs, recording folder names; remote-command response framing (`ResponseFramer`), GSI/PSI XML, waterfall/AST pushes; RTSP/SDP/RTP audio; CSV, CHIRP, ICS 205, RadioReference and RepeaterBook imports; GPX |
+| **Reference oracle** (M2) | Uniden File Specification v2.00 and Remote Command Specification v1.02 (CLAUDE.md "Key References"); Uniden's RTSP.pdf trace; Sentinel-written files; real replies captured from Jim's SDS200 (CLAUDE.md "Verified on a real radio") |
+| **Concurrency hot spots** (M5) | `ScannerClient` request/response matching; serial and UDP transports' receive events; `StationHost`/`StationScanner` polling loop; `LiveSession`; RTSP audio stream and recorder; alert engine (MQTT, ntfy); rig link; tile store |
+| **Security-sensitive surfaces** (M6) | Station server web remote (token auth, HTTPS, WebSocket); SDS200 UDP control port; `secrets.json`; RadioReference/RepeaterBook credentials; file paths from card contents |
+| **Real-world side effects** (P8) | Writes to the SD card (backup first, delete `app_data.cfg`); card sync and restore; radio commands that change state (hold, avoid, key presses, Quick Search Hold, jump, waterfall/analyze modes) |
+| **Canonical spec / docs** (M9) | The Uniden specifications; CLAUDE.md; the generated guides (`docs/*/chapters/*.json`); the test checklist; `docs/CHANGELOG.md` |
+| **Known-latent list** | CLAUDE.md "Unverified on hardware" |
+
+---
+
+## Candidates for the standard
+
+Lessons from this project that may belong in the KE4CON Engineering Standard for every project
+(`standards/ADOPTION.md`, "How the standard grows").
+
+- ☐ **Test every "undo" command on the real device** — never assume from the specification that one
+  command reverses another. Evidence: 2026-11-29, "scan" (JPM) did not release holds on the SDS200; the
+  hold command itself was the on/off switch. General because: any program that controls hardware has
+  undo-type commands (release, stop, unmute, restore).
+- ☐ **A device with more than one port: probe every port and recognize the wrong one by its reply.**
+  Evidence: 2026-11-08, the SDS200's back USB port answered `SDS100-SUB`, and the app reported a
+  misleading timeout until it learned to recognize that reply. General because: radios, GPS units and
+  modems often expose a second (helper/debug) port that enumerates just like the real one.
+- ☐ **A drift guard must ignore date stamps.** Evidence: 2026-12-12, the guides' Markdown mirrors carry a
+  "Generated <date>" line, so a plain diff (as in the standard's description) would fail every day; SDS
+  Studio's `build_all.py --check` normalizes that line. General because: every project using the house
+  pipeline has the same line.
+
+---
+
+## Sessions
+
+### 2026-12-12 — Adoption audit: KE4CON Engineering Standard 1.0.0 (synced to 1.0.1 in the same PR) (M0, M0b, M9 against the standard)
+Scope: the whole repository against every document of the standard. Not covered: a full M1 multi-lens
+code audit (not run in this session).
+
+Baseline before changes: build 0 warnings, 0 errors; 1,261 tests pass. M0b: `dotnet list package
+--vulnerable --include-transitive` — no vulnerable packages in any of the 7 projects.
+
+- ☑ **No changelog** (AUDIT-TRAIL §1) — `docs/CHANGELOG.md` added, with the history so far.
+- ☑ **No findings ledger** (AUDIT-TRAIL §2) — this file.
+- ☑ **No single docs rebuild command and no drift guard** (WORKFLOW §5) — `docs/build_all.py` (`--no-pdf`,
+  `--check`) and the CI job `docs-drift`. Proven to catch drift: a deliberate edit to a chapter made
+  `--check` fail (exit 1, naming the User Manual mirror); reverted.
+- ☑ **Timing/socket tests ran in the parallel pool** (QA "Keeping tests trustworthy") — the `SerialIo`
+  collection (`SdsStudio.Tests/Support/SerialIoCollection.cs`) now holds the 17 test classes that use real
+  sockets, background loops or timed waits. Three consecutive full runs: 1,261/1,261 each (13 s, was 6 s).
+- ☑ **CLAUDE.md did not reference the standard** — section added and duplicated general rules trimmed;
+  project-specific rules kept.
+- ☑ **No check that the standard copy is current** — `.github/workflows/standard-check.yml`.
+- ☐ **The change log is not yet published as .docx/.pdf** (WORKFLOW §5 manifest) — needs a changelog
+  builder (`docs/changelog/build.py`) on the house pipeline.
+- ☐ **The desktop app does not label unconfirmed controls** (PRINCIPLES P5, the honesty gate) — the
+  manuals and CLAUDE.md say what is unverified, but the screens do not (e.g. waterfall/analyze modes, key
+  long-press/hold, the audio stream on Windows/macOS). Needs a UI decision with Jim (P14) before changing
+  screens.
+- ☐ **No in-CI fuzzer** (QA M3) over the input-parsing surfaces listed above — the `.hpd` parser and
+  `ResponseFramer` first.
+- ☐ **No coverage report has been run** (QA M8) — coverlet is referenced; run once and attack the
+  uncovered error paths.
+- ☐ **No secret scan over the history** (QA M0b) — `gitleaks` was not available in this session.
+- ☐ **PDF engine** — the User Manual and Programming Guide PDFs were last built with LibreOffice; the
+  standard builds with Word on Windows. Rebuild all three guides on the Windows laptop
+  (`python docs/build_all.py`) so their page breaks match.
+- ☑ **Two user manuals** (the short hand-written root `UserManual.md` beside the generated full manual —
+  every change written twice, the short one outside the drift guard) — Jim decided 2026-12-12 to retire
+  `UserManual.md`; the generated User Manual is the only manual. Decision recorded in CLAUDE.md.
+- ☑ **A stale copy of IcomRigControl's audit catalog** (`docs/internal/audit/AUDIT_METHODS.md`, copied in
+  Phase 3 with IcomRigControl's own hooks and findings ledger) — removed; replaced by `standards/QA.md`
+  and this ledger.
+- ☑ **Cross-project content** (Jim: "keep the projects separate") — sweep of all tracked files: no
+  IcomRigControl files remain; ~25 comments and Programming Guide passages that cited IcomRigControl were
+  reworded to cite the standard; `docs_generators/style.py` no longer says to keep it in sync with
+  IcomRigControl. Kept on purpose: the rule that the rig link shares no code with IcomRigControl, and the
+  Related Projects entry saying the apps are separate. History entries (this ledger, the changelog) keep
+  their wording.
+- ☑ **Flaky test found by this PR's CI** — `LiveViewModelTests.A_replaced_live_session_is_resubscribed`
+  failed on the macOS runner (timed out waiting for a hit): it held the fake transmission for a bare
+  300 ms, racing the 100 ms status poll. Fixed: it now waits until the card shows RX before ending the
+  transmission (the same pattern its sibling test already used). All other fake-transmission tests
+  checked — they already wait for the observed state. Live tests 5/5 and the full suite pass locally.
+- ☐ **A cheat-sheet chapter in the full User Manual** — Jim's idea (2026-12-12), not scheduled.
+
+### 2026-11-29 — M12 Real-endpoint (Jim's SDS200, firmware 1.27.00, Windows laptop, front USB = COM6)
+Scope: the `KEY`, `PSI`, `QSH`, `HLD`, `JPM` commands and `sds status`.
+- ☑ **"scan" (JPM) did not release holds** — fixed: station action `release` re-sends HLD for a held
+  level; `scan` releases held levels before JPM (PR #2). Tests:
+  `StationHostTests.Release_sends_hld_again_only_for_a_held_level`,
+  `StationHostTests.Scan_releases_every_held_level_before_jumping_to_scan`. Confirmed on the radio.
+- ☑ `PSI,<ms>` is milliseconds; QSH is 100 Hz units — confirmed, moved to CLAUDE.md "Verified".
+- ☐ How long press (L) and hold (H) differ from press (P) — Func behaves the same for all three; needs a
+  key whose long press has its own action.
+
+### 2026-11-08 — M12 Real-endpoint (Jim's SDS200, firmware 1.27.00, Windows 11)
+Scope: USB connection on both of the SDS200's USB ports; card re-copied after the firmware update.
+- ☑ **The back USB port gave a misleading "did not answer" error** — it reaches a helper chip answering
+  `SDS100-SUB`. `ScannerClient` now raises `HelperProcessorPortException` ("move the USB cable … to the
+  FRONT USB port") and `StationScanner` stops polling (PR #2). Tests:
+  `ProtocolTests.Helper_processor_port_is_recognized_not_timed_out`,
+  `StationHostTests.Helper_processor_port_reports_the_front_port_and_never_polls`.
+- ☑ Real-card tests updated for firmware 1.27.00; all 21 pass on the new copy.
+
+### 2026-10-18 — M2 Oracle against a real SDS200 card (copy, firmware 1.26.01)
+Scope: every `.hpd`/`.cfg`/`.avd`/`.inf` file on the card (77 files, ~57 MB).
+- ☑ All 77 files round-trip byte-for-byte (`RealCardTests`).
+- ☑ Not in the specification, found on the card and handled: StateId 0 `_MultipleStates`, `CountyId=0` for
+  statewide systems, the ZIP table record layout. Details in CLAUDE.md "Verified on a real card".
+
+### 2026-10-18 — M1 review and flaky-test fix (before the standard existed)
+- ☑ Review findings across core, services, protocol and hosts — fixed in `feat/fix-bugs` (see that merge).
+- ☑ Flaky LCN monitor/finder test — now polls for push events and is order-independent.
+- ☑ A 500 ms fake-transport timeout flaked under full-suite load — raised to 5 s (CLAUDE.md coding standards).

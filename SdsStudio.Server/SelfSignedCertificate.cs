@@ -8,7 +8,7 @@ namespace SdsStudio.Server;
 
 /// <summary>
 /// A self-signed certificate made in memory at startup — no external tools, no files, nothing
-/// to keep secret on disk (same approach as IcomRigControl's web remote). It encrypts the link;
+/// to keep secret on disk. It encrypts the link;
 /// the browser still warns once because no authority vouches for it.
 /// </summary>
 internal static class SelfSignedCertificate

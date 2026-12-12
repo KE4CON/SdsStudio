@@ -83,6 +83,7 @@ public sealed class SettingsStoreTests : IDisposable
     }
 }
 
+[Collection(SerialIoCollection.Name)]
 public sealed class LiveSessionTests : IAsyncDisposable
 {
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"live_{Guid.NewGuid():N}.db");

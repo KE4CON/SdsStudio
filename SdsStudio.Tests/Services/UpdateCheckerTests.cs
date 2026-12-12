@@ -51,6 +51,7 @@ public class SemanticVersionTests
     public void Rejects_non_versions(string? text) => Assert.False(SemanticVersion.TryParse(text, out _));
 }
 
+[Collection(SerialIoCollection.Name)]
 public class UpdateCheckerTests
 {
     private const string ReleaseUrl = "https://github.com/KE4CON/SdsStudio/releases/tag/v1.2.0";

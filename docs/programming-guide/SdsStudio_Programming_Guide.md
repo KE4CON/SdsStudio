@@ -2,7 +2,7 @@
 
 *How SDS Studio works inside, and why it was built that way — the maintainer's book.*
 
-*Generated November 29, 2026 · Markdown is the living source of truth.*
+*Generated December 12, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -148,7 +148,7 @@ Command codes, ports and file keywords are named constants: `ScannerCommands.Get
 
 ### No CheckBox, and other UI rules
 
-Avalonia 12's `CheckBox` control has a confirmed rendering bug (found in the author's IcomRigControl project), so the desktop app uses `ToggleButton` with a full three-selector style set instead. The same section of `CLAUDE.md` has rules for tabular lists, evenly spaced items and per-row lookups. They matter only to the desktop app, which Chapter 13 covers, with examples of each rule.
+Avalonia 12's `CheckBox` control has a confirmed rendering bug (AvaloniaUI/Avalonia#20726; see the KE4CON Engineering Standard's `STACK-DOTNET.md`), so the desktop app uses `ToggleButton` with a full three-selector style set instead. The same section of `CLAUDE.md` has rules for tabular lists, evenly spaced items and per-row lookups. They matter only to the desktop app, which Chapter 13 covers, with examples of each rule.
 
 
 ### Never throw into someone else's loop
@@ -2533,8 +2533,8 @@ The outer loop catches everything, sets a status (`Connecting`, `Playing`, `Reco
 ```
 /// <summary>
 /// The single place that picks the platform audio implementation, so every construction site
-/// stays platform-correct (IcomRigControl lesson: a hard-coded <c>new NAudioPlayer()</c> once
-/// crashed macOS). Windows → NAudio (WASAPI); Linux and Raspberry Pi → <c>aplay</c>;
+/// stays platform-correct (KE4CON Engineering Standard, STACK-DOTNET.md "every construction site": a
+/// directly constructed Windows-only player is the bug this prevents). Windows → NAudio (WASAPI); Linux and Raspberry Pi → <c>aplay</c>;
 /// macOS → SoX <c>play</c> (needs <c>brew install sox</c>).
 /// </summary>
 public static class AudioDevices
@@ -2548,7 +2548,7 @@ public static class AudioDevices
 }
 ```
 
-**Why it was built this way.** This is the **IcomRigControl construction-site lesson**. In that project a hard-coded `new NAudioPlayer()` in one place crashed the app on macOS, because NAudio only works on Windows. `CLAUDE.md` now requires every platform-specific service to be constructed **only** through its factory, and asks you to grep for every construction site before calling a port done. In SDS Studio the player's constructor defaults to the factory, and only tests pass anything else:
+**Why it was built this way.** This is the **every-construction-site rule** from the KE4CON Engineering Standard (`STACK-DOTNET.md`). It exists because a Windows-only audio player constructed directly in one window once crashed a whole app on macOS, where that player cannot work. The standard requires every platform-specific service to be constructed **only** through its factory, and asks you to grep for every construction site before calling a port done. In SDS Studio the player's constructor defaults to the factory, and only tests pass anything else:
 
 ```
 /// <param name="outputFactory">Defaults to <see cref="AudioDevices.CreateStreamOutput"/> — the only
@@ -2626,7 +2626,7 @@ Whisper expects 16 kHz floating-point samples; `AudioDsp.ResampleToFloat` does a
 - Only Uniden's own trace is treated as fact; everything else is a named default, labeled as community or unverified.
 - Ordering and concealment keep audio and recordings in real time even when packets are lost.
 - The speaker and the transcriber each have their own drop-oldest queue, so neither can stall the network; the recorder only appends to an already-open file.
-- Platform outputs are built only through `AudioDevices`; that single factory is the lesson learned from IcomRigControl.
+- Platform outputs are built only through `AudioDevices`; that single factory is how SDS Studio follows the standard's every-construction-site rule.
 - Recording disk use is bounded by length, age and total size.
 
 > **Maintainer's rule** — Never construct a platform audio output anywhere but `AudioDevices.CreateStreamOutput`, never let audio work block the receive loop, and always send TEARDOWN on the way out.
@@ -3156,7 +3156,7 @@ When audio recording is on, `StartAudioAsync` connects the pieces from Chapter 9
 
 **What it does.** `SdsStudio.Server` (the `sdsstudio-server` program) runs a `StationHost` for every scanner in a JSON config file, stores every hit in the SQLite activity database, and serves a phone/tablet web remote. It is designed for a Raspberry Pi under systemd: no prompts, logs to the console (and so to journald), and a clean stop on SIGTERM.
 
-**Why it was built this way.** `CLAUDE.md` records the decision to use ASP.NET Core rather than the hand-rolled `TcpListener` server in IcomRigControl, for correct HTTP, WebSocket and TLS handling and proper shutdown. The cost is that the Pi needs the ASP.NET Core runtime or a self-contained build; it is a shared-framework reference, not a NuGet package.
+**Why it was built this way.** `CLAUDE.md` records the decision to use ASP.NET Core rather than a hand-rolled `TcpListener` server, for correct HTTP, WebSocket and TLS handling and proper shutdown. The cost is that the Pi needs the ASP.NET Core runtime or a self-contained build; it is a shared-framework reference, not a NuGet package.
 
 
 ### Options and the token
@@ -3254,7 +3254,7 @@ return X509CertificateLoader.LoadPkcs12(cert.Export(X509ContentType.Pfx), null, 
 
 **What it does.** `SettingsStore` (in `SdsStudio.Services/Settings/AppSettings.cs`) loads and saves `settings.json` (everything the app remembers) and `secrets.json` (MQTT, ntfy and RadioReference passwords and keys) in the OS application-data folder. Neither file is ever in the repository.
 
-**Why it was built this way.** IcomRigControl once had a bug where a settings window built a fresh settings object and saved it, resetting settings owned by other windows. `SettingsStore.Update` makes the safe pattern the only easy one: load the current file, apply a change function, save:
+**Why it was built this way.** A known bug pattern (recorded in the KE4CON Engineering Standard's `STACK-DOTNET.md`): a settings window builds a fresh settings object and saves it, resetting settings owned by other windows. `SettingsStore.Update` makes the safe pattern the only easy one: load the current file, apply a change function, save:
 
 ```
 public AppSettings Update(Func<AppSettings, AppSettings> change)
@@ -3469,7 +3469,7 @@ if (RigLink is { FollowScanner: true } rig)
 
 **What it does.** `UpdateChecker.CheckAsync` calls GitHub's "get the latest release" API for `KE4CON/SdsStudio` and returns an `UpdateInfo` (version, release page link, release notes) if that release is newer than this build, or `null` if not.
 
-**Why it was built this way.** The policy, shared with IcomRigControl, is that the app only **tells** the user — it never downloads or installs anything; the user runs the installer. The check is opt-out (`UpdateCheckOptions.Enabled`), uses a five-second timeout so a slow network never delays start-up, and never throws: any failure returns `null` and is recorded in `LastError` for the status bar. GitHub's API rejects requests without a User-Agent, so one is sent. Drafts and pre-releases are ignored.
+**Why it was built this way.** The policy is that the app only **tells** the user — it never downloads or installs anything; the user runs the installer. The check is opt-out (`UpdateCheckOptions.Enabled`), uses a five-second timeout so a slow network never delays start-up, and never throws: any failure returns `null` and is recorded in `LastError` for the status bar. GitHub's API rejects requests without a User-Agent, so one is sent. Drafts and pre-releases are ignored.
 
 **How it works.** The link shown to the user is accepted only if it is an HTTPS URL on `github.com` under this project's own path; anything else is replaced with the project's releases page. That means a compromised or spoofed API response cannot send the user to some other download site:
 
@@ -3847,7 +3847,7 @@ public static Task OpenChirpAsync(Control from) =>
 
 ## The House UI Rules
 
-These rules come from `CLAUDE.md` and from bugs found in the author's IcomRigControl project. Every view in this project follows them.
+These rules come from the KE4CON Engineering Standard (`standards/STACK-DOTNET.md`), where each is backed by a real Avalonia bug. Every view in this project follows them.
 
 
 ### ToggleButton with its own converter — never CheckBox

@@ -8,7 +8,7 @@ calls build_guide() with its titles. This module writes:
   * the styled navy + gold .docx in ../published/ via style.py, and
   * a printable .pdf beside it via make_pdf.py (Word on Windows, else LibreOffice; Contents page filled in).
 
-It is the same block format as IcomRigControl's installation-guide/build.py
+It is the KE4CON house block format
 (h1/h2/p/steps/bullets/callout/screenshot/code/table), plus `image` (a real picture, with optional
 build-time crop/redact — see style.image), factored into one place so the three
 guides cannot drift apart (FieldCommand's copy-pasted generators are the cautionary tale).

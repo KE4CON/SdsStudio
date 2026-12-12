@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Shared styling + building blocks for the SDS Studio guides (house navy + gold style,
-copied from IcomRigControl docs/docs_generators/style.py — keep the two in sync by hand).
+Shared styling + building blocks for the SDS Studio guides (the KE4CON house navy + gold style —
+KE4CON Engineering Standard, DOCUMENTATION.md). This is SDS Studio's own copy; it is not kept in sync
+with any other project.
 
 The manual's *source of truth* is this build pipeline (style.py + build.py + the
 chapter modules). Running build.py regenerates docs/published/USER_MANUAL.docx from scratch.

@@ -65,6 +65,7 @@ internal sealed class ThrowingSink : IHitSink
     public void OnHitEnded(Hit hit) { Interlocked.Increment(ref Calls); throw new IOException("disk full"); }
 }
 
+[Collection(SerialIoCollection.Name)]
 public class StationHostTests
 {
     internal static StationHostOptions FastOptions(Dictionary<string, FakeScanner> fakes) => new()

@@ -16,6 +16,7 @@ namespace SdsStudio.Tests.Desktop;
 /// <see cref="FakeScanner"/> (plus GST / PWF / AST answers for the waterfall and site analysis).
 /// UI-thread posting is replaced by a direct call, so no Avalonia dispatcher is needed.
 /// </summary>
+[Collection(SerialIoCollection.Name)]
 public sealed class LiveViewModelTests : IAsyncDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "sdslive_" + Guid.NewGuid().ToString("N"));
@@ -239,7 +240,9 @@ public sealed class LiveViewModelTests : IAsyncDisposable
 
         await ConnectAsync();                             // events from the NEW session reach the card
         _fake.Mute = "Unmute";
-        await Task.Delay(300);
+        // Keep transmitting until the card has SEEN it. A bare fixed delay raced the 100 ms status poll and
+        // failed on a slow macOS CI runner (2026-12-12) — standard QA.md: wait for the observed state.
+        await Wait.UntilAsync(() => _vm.IsReceiving, "RX on the card from the new session");
         _fake.Mute = "Mute";
         await Wait.UntilAsync(() => { lock (_uiLock) return _vm.Hits.Count > 0; }, "a hit from the new session");
     }
