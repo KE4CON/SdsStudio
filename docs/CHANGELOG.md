@@ -8,6 +8,14 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-13
 
+### Eight more manual pictures taken by the program (PR #14)
+
+The program now also retakes Bulk Edit, the open **Import ▾** menu, the database "days old" warning, the
+three **Backups** pictures (compare, the restore question, and the report after a restore) and the two
+**Copy to another card** pictures. They use made-up cards with made-up backups and a second made-up
+radio card, all in a throw-away folder. Folder paths are blanked out as before. 12 pictures are left:
+RadioReference, RepeaterBook, Live, the Trip planner, the ZIP-code search and the web remote.
+
 ### Nine more manual pictures taken by the program (PR #13)
 
 The program now also retakes the pictures of its pop-up windows: Export ICS 205 and ICS 214, Import from
