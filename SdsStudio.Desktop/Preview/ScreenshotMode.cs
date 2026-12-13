@@ -158,6 +158,9 @@ public sealed class ScreenshotMode
     public void Attach(Window window, IClassicDesktopStyleApplicationLifetime desktop)
     {
         if (Size is { } size) { window.Width = size.Width; window.Height = size.Height; }
+        // Pop-ups are drawn inside the window in screenshot mode (Program.cs), so a tooltip under the resting
+        // mouse pointer would land in the picture: no tooltips.
+        ToolTip.SetServiceEnabled(window, false);
         window.Opened += (_, _) => DispatcherTimer.RunOnce(() =>
         {
             try { Arrange(window); }
