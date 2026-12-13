@@ -55,8 +55,8 @@
 | `preferences.png` | tab=Preferences | user-manual/18-preferences-updates.json |
 | `program-editing.png` | tab=Program | installation-guide/07-first-launch.json, user-manual/03-program-tab.json, user-manual/04-program-editing-tools.json |
 | `quick-key-planner.png` | tab=Program, subtab=Quick Keys | user-manual/04-program-editing-tools.json |
-| `scanner-settings-custom-search.png` | not scripted yet | user-manual/10-scanner-settings.json |
-| `scanner-settings-tone-out.png` | not scripted yet | user-manual/10-scanner-settings.json |
+| `scanner-settings-custom-search.png` | tab=Scanner Settings, section=Custom search ranges | user-manual/10-scanner-settings.json |
+| `scanner-settings-tone-out.png` | tab=Scanner Settings, section=Fire tone-out | user-manual/10-scanner-settings.json |
 | `scanner-settings.png` | tab=Scanner Settings | user-manual/10-scanner-settings.json |
 | `trip-1-results.png` | not scripted yet | user-manual/09-trip-planner.json |
 | `trip-2-create-travel-list.png` | not scripted yet | user-manual/09-trip-planner.json |

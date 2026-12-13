@@ -417,7 +417,10 @@
    ],
    "shows": "Custom search ranges: one row per range, with + Add range and the count underneath.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Scanner Settings",
+    "section": "Custom search ranges"
+   }
   },
   {
    "file": "scanner-settings-tone-out.png",
@@ -426,7 +429,10 @@
    ],
    "shows": "Fire tone-out channels. Scroll the table sideways to reach the last columns.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Scanner Settings",
+    "section": "Fire tone-out"
+   }
   },
   {
    "file": "scanner-settings.png",

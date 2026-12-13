@@ -87,7 +87,7 @@
     }},
 
     {"h1": "Custom Search Ranges"},
-    {"image": {"path": "../internal/screenshots/scanner-settings-custom-search.png", "caption": "Custom search ranges: one row per range, with + Add range and the count underneath.", "width": 6.2, "redact": [[452, 70, 1260, 96], [15, 802, 1100, 826]]}},
+    {"image": {"path": "../internal/screenshots/scanner-settings-custom-search.png", "caption": "Custom search ranges: one row per range, with + Add range and the count underneath.", "width": 6.2, "redact": [[440, 62, 1290, 84], [5, 852, 1100, 876]]}},
     {"p": "Your own frequency ranges for the scanner's Custom 0–9 search banks, as a table. Up to 10 ranges. **+ Add range** adds a copy of the last range (with **Bank** off) so every hidden setting stays valid; change its name and edges. **Remove** deletes a row when you save. The count shows, for example, **2 of 10 ranges**."},
     {"table": {
       "headers": ["Column", "What it means"],
@@ -125,7 +125,7 @@
     }},
 
     {"h1": "Fire Tone-Out"},
-    {"image": {"path": "../internal/screenshots/scanner-settings-tone-out.png", "caption": "Fire tone-out channels. Scroll the table sideways to reach the last columns.", "width": 6.2, "redact": [[452, 70, 1260, 96], [15, 802, 1100, 826]]}},
+    {"image": {"path": "../internal/screenshots/scanner-settings-tone-out.png", "caption": "Fire tone-out channels. Scroll the table sideways to reach the last columns.", "width": 6.2, "redact": [[440, 62, 1290, 84], [5, 852, 1100, 876]]}},
     {"p": "Tone-out watches a fire or EMS paging channel for a two-tone page (Tone A then Tone B) and alerts you when your station's tones are sent. Up to 32 channels; **+ Add channel** copies the last one with its tones cleared."},
     {"table": {
       "headers": ["Column", "What it means"],

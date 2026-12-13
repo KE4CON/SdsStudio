@@ -19,7 +19,7 @@ public class ScreenshotModeTests
         var m = ScreenshotMode.FromArgs(new[]
         {
             "--screenshot", "out.png", "--settings-folder", "/tmp/s", "--size", "1300x880", "--scale", "2",
-            "--subtab", "Quick Keys", "--scroll-end", "--fake-update", "1.1.0", "/cards/x",
+            "--subtab", "Quick Keys", "--scroll-end", "--fake-update", "1.1.0", "--section", "Fire tone-out", "/cards/x",
         })!;
         Assert.Equal(Path.GetFullPath("out.png"), m.OutputPath);
         Assert.Equal("/tmp/s", m.SettingsFolder);
@@ -28,6 +28,7 @@ public class ScreenshotModeTests
         Assert.Equal("Quick Keys", m.SubTab);
         Assert.True(m.ScrollEnd);
         Assert.Equal("1.1.0", m.FakeUpdate);
+        Assert.Equal("Fire tone-out", m.Section);
     }
 
     [Fact]

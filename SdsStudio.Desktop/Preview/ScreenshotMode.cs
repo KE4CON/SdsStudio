@@ -12,7 +12,8 @@ namespace SdsStudio.Desktop.Preview;
 
 /// <summary>
 /// DEVELOPER-ONLY screenshot mode for the guides (KE4CON Engineering Standard 1.3.2, "Screenshots"):
-///   SdsStudio --screenshot &lt;out.png&gt; --settings-folder &lt;empty temp folder&gt; [--tab &lt;header&gt;] [--size WxH] [--scale N] [card-path]
+///   SdsStudio --screenshot &lt;out.png&gt; --settings-folder &lt;empty temp folder&gt; [--tab &lt;header&gt;] [--subtab &lt;header&gt;]
+///     [--section &lt;title&gt;] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
 /// Runs the real main window on a throw-away settings folder (never the user's), with the update check
 /// and online map tiles off, waits until the window has drawn, renders it at the scale chosen by --scale (default 1), saves the PNG and exits. Driven by docs/screenshots/capture.py and
 /// docs/internal/screenshots/shotlist.json — not shown in any user-facing help.
@@ -26,6 +27,7 @@ public sealed class ScreenshotMode
     public const string SubTabSwitch = "--subtab";
     public const string ScrollEndSwitch = "--scroll-end";
     public const string FakeUpdateSwitch = "--fake-update";
+    public const string SectionSwitch = "--section";
 
     /// <summary>Longest wait for the window to settle before the picture is taken anyway.</summary>
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
@@ -46,6 +48,10 @@ public sealed class ScreenshotMode
 
     /// <summary>Show the "new version available" bar as if this version had been released (no network).</summary>
     public string? FakeUpdate { get; init; }
+
+    /// <summary>An entry to select in the open page's section list, by its title — e.g. Scanner Settings'
+    /// "Fire tone-out". Matches the first visible list whose items have a <c>Title</c> equal to it.</summary>
+    public string? Section { get; init; }
 
     /// <summary>The screenshot options when <see cref="Switch"/> is present; null for a normal start.</summary>
     public static ScreenshotMode? FromArgs(IReadOnlyList<string> args)
@@ -68,11 +74,12 @@ public sealed class ScreenshotMode
         {
             OutputPath = Path.GetFullPath(output), SettingsFolder = folder, Size = size, Scale = scale,
             SubTab = Arg(SubTabSwitch), ScrollEnd = args.Contains(ScrollEndSwitch), FakeUpdate = Arg(FakeUpdateSwitch),
+            Section = Arg(SectionSwitch),
         };
     }
 
     /// <summary>Arguments this mode consumes (with their values), so the card path is found among the rest.</summary>
-    public static readonly string[] SwitchesWithValues = { Switch, SettingsSwitch, SizeSwitch, ScaleSwitch, SubTabSwitch, FakeUpdateSwitch };
+    public static readonly string[] SwitchesWithValues = { Switch, SettingsSwitch, SizeSwitch, ScaleSwitch, SubTabSwitch, FakeUpdateSwitch, SectionSwitch };
 
     /// <summary>A settings store in the throw-away folder, with network-touching features off.</summary>
     public SettingsStore CreateSettings()
@@ -115,12 +122,28 @@ public sealed class ScreenshotMode
                 ?? throw new InvalidOperationException($"No visible tab named '{header}'.");
             tab.IsSelected = true;
         }
+        if (Section is { } title) SelectSection(window, title);
         if (ScrollEnd)
         {
             var scroller = window.GetVisualDescendants().OfType<ScrollViewer>()
                 .Where(v => v.IsEffectivelyVisible).OrderByDescending(v => v.Extent.Height).FirstOrDefault();
             scroller?.ScrollToEnd();
         }
+    }
+
+    /// <summary>Selects the list entry whose <c>Title</c> property equals <paramref name="title"/>.</summary>
+    private static void SelectSection(Window window, string title)
+    {
+        foreach (var list in window.GetVisualDescendants().OfType<ListBox>().Where(l => l.IsEffectivelyVisible))
+        {
+            var match = list.Items.Cast<object?>().FirstOrDefault(item =>
+                item?.GetType().GetProperty("Title")?.GetValue(item) is string t
+                && string.Equals(t, title, StringComparison.OrdinalIgnoreCase));
+            if (match is null) continue;
+            list.SelectedItem = match;
+            return;
+        }
+        throw new InvalidOperationException($"No visible section named '{title}'.");
     }
 
     private void Save(Window window, IClassicDesktopStyleApplicationLifetime desktop)
