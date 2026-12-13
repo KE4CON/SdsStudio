@@ -8,6 +8,14 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-13
 
+### More manual pictures taken by the program (PR #12)
+
+Six more pictures in the User Manual are now retaken straight from the program: Scanner Settings' **Custom
+search ranges** and **Fire tone-out**, the **Alerts** Rules tab, and the **Activity** tab's Hits, Reports
+and Unit names. The Alerts and Activity pictures use made-up example rules and a made-up week of activity,
+created fresh in a throw-away folder each time, so they never show anyone's real history. The capture
+command can now open a section, select a row and click a button before taking the picture.
+
 ### Engineering standard 1.4.0 (PR #11)
 
 - The project's copy of the KE4CON Engineering Standard moves to 1.4.0: one shared PDF maker for every project's

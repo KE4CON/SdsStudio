@@ -18,13 +18,13 @@
 | File | Scene | Used by |
 |---|---|---|
 | `activity-export-ics214-button.png` | tab=Activity | user-manual/16-reports-ics214-db-changes.json |
-| `activity-hits.png` | not scripted yet | user-manual/14-activity-tab.json |
+| `activity-hits.png` | tab=Activity, subtab=Hits, example_activity=True, select_row=0 | user-manual/14-activity-tab.json |
 | `activity-import-from-card-report.png` | not scripted yet | user-manual/15-discovery-card-logs.json |
-| `activity-units.png` | not scripted yet | user-manual/14-activity-tab.json |
-| `activity.png` | not scripted yet | user-manual/14-activity-tab.json |
+| `activity-units.png` | tab=Activity, subtab=Unit names, example_activity=True, click=Export names to favorites list… | user-manual/14-activity-tab.json |
+| `activity.png` | tab=Activity, subtab=Reports, example_activity=True | user-manual/14-activity-tab.json |
 | `alerts-mqtt.png` | tab=Alerts, subtab=Home Assistant (MQTT) | user-manual/17-alerts-tab.json |
 | `alerts-ntfy.png` | tab=Alerts, subtab=Phone alerts (ntfy) | user-manual/17-alerts-tab.json |
-| `alerts.png` | not scripted yet | user-manual/17-alerts-tab.json |
+| `alerts.png` | tab=Alerts, subtab=Rules, files={'.config/SdsStudio/alert-rules.json': 'alert-rules.json'} | user-manual/17-alerts-tab.json |
 | `backups-compare.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
 | `backups-restore-confirm.png` | not scripted yet | (not used) |
 | `backups-restore-report.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
@@ -55,8 +55,8 @@
 | `preferences.png` | tab=Preferences | user-manual/18-preferences-updates.json |
 | `program-editing.png` | tab=Program | installation-guide/07-first-launch.json, user-manual/03-program-tab.json, user-manual/04-program-editing-tools.json |
 | `quick-key-planner.png` | tab=Program, subtab=Quick Keys | user-manual/04-program-editing-tools.json |
-| `scanner-settings-custom-search.png` | not scripted yet | user-manual/10-scanner-settings.json |
-| `scanner-settings-tone-out.png` | not scripted yet | user-manual/10-scanner-settings.json |
+| `scanner-settings-custom-search.png` | tab=Scanner Settings, section=Custom search ranges | user-manual/10-scanner-settings.json |
+| `scanner-settings-tone-out.png` | tab=Scanner Settings, section=Fire tone-out | user-manual/10-scanner-settings.json |
 | `scanner-settings.png` | tab=Scanner Settings | user-manual/10-scanner-settings.json |
 | `trip-1-results.png` | not scripted yet | user-manual/09-trip-planner.json |
 | `trip-2-create-travel-list.png` | not scripted yet | user-manual/09-trip-planner.json |

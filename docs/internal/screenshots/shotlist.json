@@ -26,7 +26,12 @@
    ],
    "shows": "The Hits list for the last 7 days, with one hit selected and its details, recording and transcript on the right.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Activity",
+    "subtab": "Hits",
+    "example_activity": true,
+    "select_row": 0
+   }
   },
   {
    "file": "activity-import-from-card-report.png",
@@ -44,7 +49,12 @@
    ],
    "shows": "Unit names, with the Export unit names box open.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Activity",
+    "subtab": "Unit names",
+    "example_activity": true,
+    "click": "Export names to favorites list…"
+   }
   },
   {
    "file": "activity.png",
@@ -53,7 +63,11 @@
    ],
    "shows": "Reports for the last 7 days, measured by number of transmissions.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Activity",
+    "subtab": "Reports",
+    "example_activity": true
+   }
   },
   {
    "file": "alerts-mqtt.png",
@@ -86,7 +100,13 @@
    ],
    "shows": "The Rules tab: three rules on the left with their On/Off buttons, and the selected rule's editor on the right.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Alerts",
+    "subtab": "Rules",
+    "files": {
+     ".config/SdsStudio/alert-rules.json": "alert-rules.json"
+    }
+   }
   },
   {
    "file": "backups-compare.png",
@@ -417,7 +437,10 @@
    ],
    "shows": "Custom search ranges: one row per range, with + Add range and the count underneath.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Scanner Settings",
+    "section": "Custom search ranges"
+   }
   },
   {
    "file": "scanner-settings-tone-out.png",
@@ -426,7 +449,10 @@
    ],
    "shows": "Fire tone-out channels. Scroll the table sideways to reach the last columns.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Scanner Settings",
+    "section": "Fire tone-out"
+   }
   },
   {
    "file": "scanner-settings.png",

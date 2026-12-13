@@ -1,0 +1,35 @@
+[
+  {
+    "id": "example-structure-fire",
+    "name": "Structure fire",
+    "enabled": true,
+    "trigger": "HitStart",
+    "system": "Sample P25",
+    "channel": "Fire Dispatch|Fire Tac*",
+    "cooldownSeconds": 300,
+    "priority": 4,
+    "tags": [ "fire" ],
+    "sinks": [ "ntfy", "mqtt" ]
+  },
+  {
+    "id": "example-medic-calls",
+    "name": "Medic calls",
+    "enabled": true,
+    "trigger": "HitEnd",
+    "tgid": "1300-1399",
+    "cooldownSeconds": 60,
+    "priority": 3,
+    "tags": [ "ambulance" ],
+    "sinks": [ "ntfy" ]
+  },
+  {
+    "id": "example-deputy-12",
+    "name": "Deputy 12 talking",
+    "enabled": false,
+    "trigger": "HitEnd",
+    "unitId": "7112",
+    "cooldownSeconds": 60,
+    "priority": 3,
+    "sinks": [ "mqtt" ]
+  }
+]

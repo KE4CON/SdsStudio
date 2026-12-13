@@ -22,7 +22,7 @@
     {"p": "The Alerts tab has three inner tabs: **Rules**, **Phone alerts (ntfy)** and **Home Assistant (MQTT)**. Rules are saved separately from the two connection settings."},
 
     {"h1": "Rules"},
-    {"image": {"path": "../internal/screenshots/alerts.png", "caption": "The Rules tab: three rules on the left with their On/Off buttons, and the selected rule's editor on the right.", "width": 6.2, "redact": [[5, 752, 390, 785]]}},
+    {"image": {"path": "../internal/screenshots/alerts.png", "caption": "The Rules tab: three rules on the left with their On/Off buttons, and the selected rule's editor on the right.", "width": 6.2, "redact": [[5, 812, 390, 845]]}},
     {"table": {
       "headers": ["Control", "What it does"],
       "widths": [2.0, 4.5],
