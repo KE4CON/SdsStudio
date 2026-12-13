@@ -8,7 +8,7 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-13
 
-### Eleven more manual pictures taken by the program
+### Nine more manual pictures taken by the program (PR #13)
 
 The program now also retakes the pictures of its pop-up windows: Export ICS 205 and ICS 214, Import from
 CHIRP and from an ICS 205 plan (after an import, with the report), the Discovery results window (with its

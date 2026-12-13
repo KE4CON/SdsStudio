@@ -50,7 +50,7 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
-### 2026-12-13 — Guide pictures of pop-up windows (batch 3)
+### 2026-12-13 — Guide pictures of pop-up windows (batch 3, PR #13)
 - ◐ 20 AUTO pictures still need a scene (was 29). Scripted now: export-ics205, export-ics214, import-chirp,
   import-ics205, discovery-window, discovery-window-read-report, activity-import-from-card-report,
   db-changes, db-changes-applied. New screenshot-mode steps on the pop-up: `--click` on a drop-down menu
