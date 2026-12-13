@@ -13,7 +13,7 @@ namespace SdsStudio.Desktop.Preview;
 /// <summary>
 /// DEVELOPER-ONLY screenshot mode for the guides (KE4CON Engineering Standard 1.3.2, "Screenshots"):
 ///   SdsStudio --screenshot &lt;out.png&gt; --settings-folder &lt;empty temp folder&gt; [--tab &lt;header&gt;] [--subtab &lt;header&gt;]
-///     [--section &lt;title&gt;] [--select-row &lt;n&gt;] [--click &lt;button or menu text&gt;] [--set Name=Value …] [--run CommandName] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
+///     [--section &lt;title&gt;] [--select-row &lt;n[,n…]&gt;] [--expand] [--close-popup] [--click &lt;button or menu text&gt;] [--set Name=Value …] [--run CommandName] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
 /// Runs the real main window on a throw-away settings folder (never the user's), with the update check
 /// and online map tiles off, waits until the window has drawn, renders it at the scale chosen by --scale (default 1), saves the PNG and exits. Driven by docs/screenshots/capture.py and
 /// docs/internal/screenshots/shotlist.json — not shown in any user-facing help.
@@ -33,6 +33,8 @@ public sealed class ScreenshotMode
     public const string SelectRowSwitch = "--select-row";
     public const string SetSwitch = "--set";
     public const string RunSwitch = "--run";
+    public const string ExpandSwitch = "--expand";
+    public const string ClosePopupSwitch = "--close-popup";
 
     /// <summary>Longest wait for the window to settle before the picture is taken anyway.</summary>
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
@@ -64,8 +66,16 @@ public sealed class ScreenshotMode
     /// <summary>A visible button to click once the page is open, by its text, e.g. "Export names to favorites list…".</summary>
     public string? Click { get; init; }
 
-    /// <summary>Row (counting from 0) to select in the longest visible list, e.g. one hit on the Hits tab.</summary>
-    public int? SelectRow { get; init; }
+    /// <summary>Rows (counting from 0) to select in the longest visible list of the window being pictured,
+    /// e.g. "0" (one hit on the Hits tab) or "2,4" (two rows of a list that allows several).</summary>
+    public IReadOnlyList<int> SelectRows { get; init; } = Array.Empty<int>();
+
+    /// <summary>Close the pop-up window after <see cref="Run"/>, so the picture shows the main window with
+    /// the result (e.g. the Program tab after "Apply all safe changes").</summary>
+    public bool ClosePopup { get; init; }
+
+    /// <summary>Open every visible fold-out section (Expander) of the window being pictured.</summary>
+    public bool Expand { get; init; }
 
     /// <summary>Example values for the open pop-up window's fields, as view-model property = value
     /// (each from one <c>--set Name=Value</c>), e.g. IncidentName=Fox River Flood. Applied once the window is open.</summary>
@@ -97,7 +107,10 @@ public sealed class ScreenshotMode
             OutputPath = Path.GetFullPath(output), SettingsFolder = folder, Size = size, Scale = scale,
             SubTab = Arg(SubTabSwitch), ScrollEnd = args.Contains(ScrollEndSwitch), FakeUpdate = Arg(FakeUpdateSwitch),
             Section = Arg(SectionSwitch), ExampleActivity = args.Contains(ExampleActivitySwitch), Click = Arg(ClickSwitch),
-            SelectRow = int.TryParse(Arg(SelectRowSwitch), out var row) && row >= 0 ? row : null,
+            SelectRows = (Arg(SelectRowSwitch) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(r => int.TryParse(r, out var row) && row >= 0 ? row : throw new ArgumentException($"{SelectRowSwitch} takes row numbers such as 0 or 2,4."))
+                .ToList(),
+            Expand = args.Contains(ExpandSwitch), ClosePopup = args.Contains(ClosePopupSwitch),
             Sets = args.Select((a, i) => (a, i)).Where(x => x.a == SetSwitch && x.i + 1 < args.Count)
                 .Select(x => args[x.i + 1].Split('=', 2)).Where(kv => kv.Length == 2)
                 .Select(kv => new KeyValuePair<string, string>(kv[0], kv[1])).ToList(),
@@ -108,6 +121,7 @@ public sealed class ScreenshotMode
     /// <summary>Arguments this mode consumes (with their values), so the card path is found among the rest.</summary>
     public static readonly string[] SwitchesWithValues = { Switch, SettingsSwitch, SizeSwitch, ScaleSwitch, SubTabSwitch, FakeUpdateSwitch, SectionSwitch,
         ClickSwitch, SelectRowSwitch, SetSwitch, RunSwitch };
+    // (--expand, --close-popup, --example-activity and --scroll-end take no value.)
 
     /// <summary>A settings store in the throw-away folder, with network-touching features off.</summary>
     public SettingsStore CreateSettings()
@@ -135,10 +149,14 @@ public sealed class ScreenshotMode
             // then let it draw before the picture.
             DispatcherTimer.RunOnce(() =>
             {
-                try { ApplySets(Target(window, desktop)); }
+                try { Finish(Target(window, desktop)); }
                 catch (Exception ex) { Console.Error.WriteLine($"Screenshot scene setup failed: {ex.Message}"); }
-                DispatcherTimer.RunOnce(() => Save(Target(window, desktop), desktop), SettleTime);
-            }, Sets.Count > 0 || Run is not null ? SettleTime : TimeSpan.FromMilliseconds(1));
+                DispatcherTimer.RunOnce(() =>
+                {
+                    if (ClosePopup && Target(window, desktop) is { } popup && popup != window) popup.Close();
+                    DispatcherTimer.RunOnce(() => Save(Target(window, desktop), desktop), ClosePopup ? SettleTime : TimeSpan.FromMilliseconds(1));
+                }, SettleTime);
+            }, Sets.Count > 0 || Run is not null || SelectRows.Count > 0 || Expand ? SettleTime : TimeSpan.FromMilliseconds(1));
         }, SettleTime);
     }
 
@@ -159,15 +177,6 @@ public sealed class ScreenshotMode
             tab.IsSelected = true;
         }
         if (Section is { } title) SelectSection(window, title);
-        if (SelectRow is { } index)
-        {
-            var list = window.GetVisualDescendants().OfType<ListBox>().Where(l => l.IsEffectivelyVisible)
-                .OrderByDescending(l => l.ItemCount).FirstOrDefault()
-                ?? throw new InvalidOperationException("No visible list to select a row in.");
-            if (index >= list.ItemCount) throw new InvalidOperationException($"The list has only {list.ItemCount} rows.");
-            list.SelectedIndex = index;
-            list.ScrollIntoView(index);
-        }
         if (Click is { } text) ClickNamed(window, text);
         if (ScrollEnd)
         {
@@ -214,6 +223,26 @@ public sealed class ScreenshotMode
     /// <summary>The window the picture is of: the newest open pop-up window, else the main window.</summary>
     private static Window Target(Window main, IClassicDesktopStyleApplicationLifetime desktop) =>
         desktop.Windows.LastOrDefault(w => w != main && w.IsVisible) ?? main;
+
+    /// <summary>The steps done on the window being pictured (the pop-up, if one opened): rows, fold-outs,
+    /// example values and a command.</summary>
+    private void Finish(Window window)
+    {
+        if (SelectRows.Count > 0)
+        {
+            var list = window.GetVisualDescendants().OfType<ListBox>().Where(l => l.IsEffectivelyVisible)
+                .OrderByDescending(l => l.ItemCount).FirstOrDefault()
+                ?? throw new InvalidOperationException("No visible list to select a row in.");
+            if (SelectRows.Max() >= list.ItemCount) throw new InvalidOperationException($"The list has only {list.ItemCount} rows.");
+            if (SelectRows.Count == 1) list.SelectedIndex = SelectRows[0];
+            else foreach (var index in SelectRows) list.Selection.Select(index);
+            list.ScrollIntoView(SelectRows[0]);
+        }
+        if (Expand)
+            foreach (var expander in window.GetVisualDescendants().OfType<Expander>().Where(e => e.IsEffectivelyVisible))
+                expander.IsExpanded = true;
+        ApplySets(window);
+    }
 
     /// <summary>Sets each <see cref="Sets"/> value on the window's view-model (text, number or true/false),
     /// then runs <see cref="Run"/>.</summary>

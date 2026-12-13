@@ -40,7 +40,10 @@
    ],
    "shows": "The Import from card report: counts at the top, then every skipped line or file and every note, with its place on the card. The recordings folder path has been blanked out.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Activity",
+    "click": "Import from card…"
+   }
   },
   {
    "file": "activity-units.png",
@@ -213,7 +216,18 @@
    ],
    "shows": "The Program tab after Apply all safe changes: the renamed channel, the renamed department and site, and the new site and frequencies are in the list, waiting for Save to card. The card path has been blanked out.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "Check against database…",
+    "card_folders": {
+     "BCDx36HP/HPDB": "docs/screenshots/scene-data/db-changes-card/BCDx36HP/HPDB"
+    },
+    "card_files": {
+     "BCDx36HP/favorites_lists/f_000001.hpd": "docs/screenshots/scene-data/db-changes-card/BCDx36HP/favorites_lists/f_000001.hpd"
+    },
+    "run": "ApplyAllCommand",
+    "close_popup": true
+   }
   },
   {
    "file": "db-changes.png",
@@ -222,7 +236,16 @@
    ],
    "shows": "What changed in the database, for a list with two systems: each row is tagged Renamed, Gone, New, Note or Service type, with Apply (for safe changes) and Ignore buttons. The second system lives in the database's multi-state file.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "Check against database…",
+    "card_folders": {
+     "BCDx36HP/HPDB": "docs/screenshots/scene-data/db-changes-card/BCDx36HP/HPDB"
+    },
+    "card_files": {
+     "BCDx36HP/favorites_lists/f_000001.hpd": "docs/screenshots/scene-data/db-changes-card/BCDx36HP/favorites_lists/f_000001.hpd"
+    }
+   }
   },
   {
    "file": "discovery-window-read-report.png",
@@ -231,7 +254,11 @@
    ],
    "shows": "The What was read from the card bar opened: each skipped line or folder is listed with its line number and the reason.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "Discovery…",
+    "expand": true
+   }
   },
   {
    "file": "discovery-window.png",
@@ -240,7 +267,12 @@
    ],
    "shows": "The Discovery results window: a conventional run with five channels found. Two rows are selected and have been added to the Fire department; the right-hand side shows the details and recordings of the 225.0000 MHz channel.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "Discovery…",
+    "select_row": "4,2",
+    "run": "AddToFavoritesCommand"
+   }
   },
   {
    "file": "export-ics205.png",

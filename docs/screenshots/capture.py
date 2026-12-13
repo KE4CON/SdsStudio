@@ -62,7 +62,10 @@ def card_root():
     return os.path.join(tempfile.gettempdir(), "SdsStudioShots")
 
 
-def prepare_card(doc):
+def prepare_card(doc, scene=None):
+    """A fresh copy of the synthetic card for one picture. A scene can replace whole card folders
+    ("card_folders": card-relative folder -> repository folder) and single files ("card_files")."""
+    scene = scene or {}
     root = os.path.join(card_root(), "Scanner card")
     if os.path.isdir(root):
         shutil.rmtree(root)
@@ -71,6 +74,12 @@ def prepare_card(doc):
         os.makedirs(os.path.join(root, "BCDx36HP", *rel.split("/")), exist_ok=True)
     for target, source in doc.get("card_extra_files", {}).items():   # files the fixture card lacks (profile.cfg …)
         shutil.copyfile(os.path.join(REPO, source), os.path.join(root, *target.split("/")))
+    for target, source in scene.get("card_folders", {}).items():
+        dest = os.path.join(root, *target.split("/"))
+        shutil.rmtree(dest, ignore_errors=True)
+        shutil.copytree(os.path.join(REPO, *source.split("/")), dest)
+    for target, source in scene.get("card_files", {}).items():
+        shutil.copyfile(os.path.join(REPO, *source.split("/")), os.path.join(root, *target.split("/")))
     return root
 
 
@@ -115,8 +124,9 @@ def place_scene_files(scene, home):
         shutil.copyfile(os.path.join(REPO, *source.split("/")), target)
 
 
-def capture(doc, row, card):
+def capture(doc, row):
     scene = row["scene"]
+    card = prepare_card(doc, scene)
     out = os.path.join(SHOTS_DIR, row["file"])
     with tempfile.TemporaryDirectory(prefix="sdsstudio-shot-") as home:
         settings = os.path.join(home, "settings")
@@ -138,12 +148,16 @@ def capture(doc, row, card):
             args += ["--example-activity"]
         if "select_row" in scene:
             args += ["--select-row", str(scene["select_row"])]
+        if scene.get("expand"):
+            args += ["--expand"]
         if scene.get("click"):
             args += ["--click", scene["click"]]
         for name, value in scene.get("set", {}).items():
             args += ["--set", f"{name}={value.replace('{home}', home)}"]
         if scene.get("run"):
             args += ["--run", scene["run"]]
+        if scene.get("close_popup"):
+            args += ["--close-popup"]
         if scene.get("scroll_end"):
             args += ["--scroll-end"]
         if scene.get("fake_update"):
@@ -211,10 +225,9 @@ def main(argv):
         sys.exit("Not an AUTO picture with a scene: " + ", ".join(sorted(unknown)))
     require_linux()
     build()
-    card = prepare_card(doc)
-    print(f"Card copy: {card}")
-    failed = [r["file"] for r in rows if not capture(doc, r, card)]
-    shutil.rmtree(card, ignore_errors=True)
+    print(f"Card copies (one per picture): {os.path.join(card_root(), 'Scanner card')}")
+    failed = [r["file"] for r in rows if not capture(doc, r)]
+    shutil.rmtree(os.path.join(card_root(), "Scanner card"), ignore_errors=True)
     write_markdown(doc)
     report(doc)
     if failed:
