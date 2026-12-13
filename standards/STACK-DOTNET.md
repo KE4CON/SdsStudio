@@ -1,6 +1,6 @@
 # C# / .NET / Avalonia Rules
 
-*KE4CON Engineering Standard v1.3.2 — for projects on C# / .NET with an Avalonia desktop user interface
+*KE4CON Engineering Standard v1.4.0 — for projects on C# / .NET with an Avalonia desktop user interface
 (any KE4CON desktop app). Every rule here was learned on a real bug.*
 
 > **In a nutshell.** .NET 10 LTS, Avalonia 12.x, nullable on, async everywhere with cancellation tokens,
@@ -100,6 +100,15 @@ Windows-only test correctly skips on macOS).
 - Scale: new projects render at 2 (sharp on high-resolution screens and in print). A project whose guides
   already crop or blank parts of pictures by pixel position keeps the scale and window size those
   positions were measured at, set once in its shot list — changing it would move every crop.
+- Isolate the owner's data (DOCUMENTATION.md, "The capture command cannot see the owner's data"): on Linux
+  set `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_DOCUMENTS_DIR` to folders
+  inside a throw-away folder, **create every one of them first**, and start the program with that folder as the
+  current directory. Reason: on Linux and macOS `Environment.GetFolderPath` returns an empty string for a
+  special folder that does not exist (it only checks, unless `SpecialFolderOption.Create` is passed), so
+  `Path.Combine("", "MyApp", "Logs")` becomes a path relative to the current directory — a capture run
+  from the repository wrote its log files into the repository (2026-12-12, CHANGELOG 1.4.0). The same
+  empty string can bite the real program: code that builds a folder from `GetFolderPath` treats "" as
+  "not available" and falls back, or passes `SpecialFolderOption.Create`.
 - On Linux and in CI, run it under a virtual display: `xvfb-run -a dotnet <Desktop.dll> --screenshot …`.
   Fonts differ between machines, so pictures are committed as made on one machine and never compared byte
   for byte in CI.

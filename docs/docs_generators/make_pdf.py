@@ -1,5 +1,7 @@
 """
-Printable PDF copies of the SDS Studio guides (house doc pipeline).
+Printable PDF copies of this project's guides (house doc pipeline).
+(KE4CON Engineering Standard — DOCUMENTATION.md, "House doc pipeline". Template: copy this file and
+word_pdf.ps1 unchanged into docs/docs_generators/. Origin: CHANGELOG 1.4.0.)
 
     python docs/docs_generators/make_pdf.py                # every .docx in docs/published/
     python docs/docs_generators/make_pdf.py some.docx ...  # just these
@@ -167,7 +169,7 @@ def convert(docx_paths, soffice=None):
     from com.sun.star.connection import NoConnectException
 
     port = _free_port()
-    profile = tempfile.mkdtemp(prefix="sds-lo-profile-")
+    profile = tempfile.mkdtemp(prefix="lo-pdf-profile-")
     proc = subprocess.Popen([
         soffice, "--headless", "--invisible", "--nologo", "--norestore", "--nodefault",
         f"-env:UserInstallation={_url(profile)}",

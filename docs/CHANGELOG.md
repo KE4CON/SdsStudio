@@ -6,6 +6,15 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ---
 
+## 2026-12-13
+
+### Engineering standard 1.4.0 (PR #11)
+
+- The project's copy of the KE4CON Engineering Standard moves to 1.4.0: one shared PDF maker for every project's
+  guides, and the rule that picture capture can never see the owner's own data (SDS Studio's capture command
+  already works that way — the rule came from here). The guides' PDF maker is now the standard's template,
+  which was made from SDS Studio's own; nothing about how the PDFs come out changes.
+
 ## 2026-12-12
 
 ### Manual pictures are now taken by the program itself

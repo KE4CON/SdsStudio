@@ -1,4 +1,5 @@
-# SDS Studio — print guide .docx files to PDF with Microsoft Word (Windows only).
+# Print guide .docx files to PDF with Microsoft Word (Windows only).
+# KE4CON Engineering Standard template — copy unchanged into docs/docs_generators/ beside make_pdf.py.
 # Called by make_pdf.py; usage:  powershell -NoProfile -ExecutionPolicy Bypass -File word_pdf.ps1 a.docx [b.docx ...]
 #
 # Word opens each file hidden, fills in the Contents page (the TOC field python-docx
@@ -13,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 $wdExportFormatPDF = 17
 $wdStatisticPages = 2
 $wdFieldTOC = 13
-$TocBookmark = 'SdsPdfTocBody'
+$TocBookmark = 'PdfTocBody'
 $MaxFieldsToScan = 50
 $failed = 0
 
