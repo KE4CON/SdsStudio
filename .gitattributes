@@ -14,3 +14,7 @@
 # Files installed on Linux (udev rule, systemd unit) must stay LF.
 *.rules   text eol=lf
 *.service text eol=lf
+
+# Made-up scanner files for the guide pictures: byte-for-byte copies of test data (ScreenshotSceneDataTests
+# compares them), so their line endings must never be converted.
+docs/screenshots/scene-data/db-changes-card/** -text

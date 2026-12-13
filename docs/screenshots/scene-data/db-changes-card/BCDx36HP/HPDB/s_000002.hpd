@@ -1,0 +1,11 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Conventional	CountyId=201	StateId=2	Alpha County	Off		Conventional							
+AreaState	CountyId=201	StateId=2
+AreaCounty	CountyId=201	CountyId=201
+C-Group	CGroupId=50	CountyId=201	Sheriff	Off	40.000000	-90.000000	10.0	Circle	Off	Global
+C-Freq	CFreqId=50	CGroupId=50	Sheriff Dispatch	Off	460000000	NFM		2	Off	2	0	Off	Auto	Off	On	Off	Off
+Conventional	AgencyId=60	StateId=2	Samplestate Police	Off		Conventional							
+AreaState	AgencyId=60	StateId=2
+C-Group	CGroupId=60	CountyId=60	Troop A	Off	40.000000	-90.000000	10.0	Circle	Off	Global
+C-Freq	CFreqId=60	CGroupId=60	Troop A Dispatch	Off	460500000	NFM		2	Off	2	0	Off	Auto	Off	On	Off	Off

@@ -1,0 +1,25 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Trunk	TrunkId=9001	StateId=0	Two-State Network	Off		P25Standard															NEXEDGE
+AreaState	TrunkId=9001	StateId=1
+AreaState	TrunkId=9001	StateId=2
+AreaCounty	TrunkId=9001	CountyId=0
+Site	SiteId=9101	TrunkId=9001	North Simulcast	Off	40.000000	-90.000000	20.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+BandPlan_P25	SiteId=9101	0	0
+T-Freq	TFreqId=0	SiteId=9101		Off	851012500	0	Srch
+T-Freq	TFreqId=0	SiteId=9101		Off	851512500	0	Srch
+T-Freq	TFreqId=0	SiteId=9101		Off	852000000	0	Srch
+Site	SiteId=9102	TrunkId=9001	East Site	Off	40.100000	-89.900000	15.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+T-Freq	TFreqId=0	SiteId=9102		Off	853250000	0	Srch
+Site	SiteId=9103	TrunkId=9001	Far Site	Off	45.000000	-80.000000	15.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+T-Freq	TFreqId=0	SiteId=9103		Off	854000000	0	Srch
+Site	SiteId=9104	TrunkId=9001	West Site (renamed)	Off	39.900000	-90.300000	10.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+T-Freq	TFreqId=0	SiteId=9104		Off	853000000	0	Srch
+T-Freq	TFreqId=0	SiteId=9104		Off	853500000	0	Srch
+T-Group	TGroupId=9201	TrunkId=9001	Law	Off	40.000000	-90.000000	30.0	Circle	Off
+TGID	Tid=1	TGroupId=9201	Sheriff Dispatch	Off	1001	ALL	2	2	0	Off	Auto	Off	On	Off	Off	Any
+TGID	Tid=2	TGroupId=9201	Sheriff Tac 2	Off	1002	ALL	7	2	0	Off	Auto	Off	On	Off	Off	Any
+TGID	Tid=3	TGroupId=9201	Sheriff Car-to-Car	Off	1003	ALL	7	2	0	Off	Auto	Off	On	Off	Off	Any
+T-Group	TGroupId=9202	TrunkId=9001	Fire	Off	40.000000	-90.000000	30.0	Circle	Off
+TGID	Tid=4	TGroupId=9202	Fire Ops	Off	2001	ALL	8	2	0	Off	Auto	Off	On	Off	Off	Any
+TGID	Tid=5	TGroupId=9202	Fire Tac	Off	2002	ALL	8	2	0	Off	Auto	Off	On	Off	Off	Any

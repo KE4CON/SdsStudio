@@ -19,12 +19,12 @@
 |---|---|---|
 | `activity-export-ics214-button.png` | tab=Activity | user-manual/16-reports-ics214-db-changes.json |
 | `activity-hits.png` | tab=Activity, subtab=Hits, example_activity=True, select_row=0 | user-manual/14-activity-tab.json |
-| `activity-import-from-card-report.png` | not scripted yet | user-manual/15-discovery-card-logs.json |
+| `activity-import-from-card-report.png` | tab=Activity, click=Import from card… | user-manual/15-discovery-card-logs.json |
 | `activity-units.png` | tab=Activity, subtab=Unit names, example_activity=True, click=Export names to favorites list… | user-manual/14-activity-tab.json |
 | `activity.png` | tab=Activity, subtab=Reports, example_activity=True | user-manual/14-activity-tab.json |
 | `alerts-mqtt.png` | tab=Alerts, subtab=Home Assistant (MQTT) | user-manual/17-alerts-tab.json |
 | `alerts-ntfy.png` | tab=Alerts, subtab=Phone alerts (ntfy) | user-manual/17-alerts-tab.json |
-| `alerts.png` | tab=Alerts, subtab=Rules, files={'.config/SdsStudio/alert-rules.json': 'alert-rules.json'} | user-manual/17-alerts-tab.json |
+| `alerts.png` | tab=Alerts, subtab=Rules, files={'.config/SdsStudio/alert-rules.json': 'docs/screenshots/scene-data/alert-rules.json'} | user-manual/17-alerts-tab.json |
 | `backups-compare.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
 | `backups-restore-confirm.png` | not scripted yet | (not used) |
 | `backups-restore-report.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
@@ -35,14 +35,14 @@
 | `database-header-freshness.png` | not scripted yet | user-manual/06-database-tab.json |
 | `database-zip-search.png` | not scripted yet | user-manual/06-database-tab.json |
 | `database.png` | tab=Database, env={'SDSSTUDIO_DEV_DATABASE_DEMO': 'search'} | user-manual/06-database-tab.json |
-| `db-changes-applied.png` | not scripted yet | user-manual/16-reports-ics214-db-changes.json |
-| `db-changes.png` | not scripted yet | user-manual/16-reports-ics214-db-changes.json |
-| `discovery-window-read-report.png` | not scripted yet | user-manual/15-discovery-card-logs.json |
-| `discovery-window.png` | not scripted yet | user-manual/15-discovery-card-logs.json |
-| `export-ics205.png` | not scripted yet | user-manual/07-import-export.json |
-| `export-ics214.png` | not scripted yet | user-manual/16-reports-ics214-db-changes.json |
-| `import-chirp.png` | not scripted yet | user-manual/07-import-export.json |
-| `import-ics205.png` | not scripted yet | user-manual/07-import-export.json |
+| `db-changes-applied.png` | tab=Program, click=Check against database…, card_folders={'BCDx36HP/HPDB': 'docs/screenshots/scene-data/db-changes-card/BCDx36HP/HPDB'}, card_files={'BCDx36HP/favorites_lists/f_000001.hpd': 'docs/screenshots/scene-data/db-changes-card/BCDx36HP/favorites_lists/f_000001.hpd'}, run=ApplyAllCommand, close_popup=True | user-manual/16-reports-ics214-db-changes.json |
+| `db-changes.png` | tab=Program, click=Check against database…, card_folders={'BCDx36HP/HPDB': 'docs/screenshots/scene-data/db-changes-card/BCDx36HP/HPDB'}, card_files={'BCDx36HP/favorites_lists/f_000001.hpd': 'docs/screenshots/scene-data/db-changes-card/BCDx36HP/favorites_lists/f_000001.hpd'} | user-manual/16-reports-ics214-db-changes.json |
+| `discovery-window-read-report.png` | tab=Program, click=Discovery…, expand=True | user-manual/15-discovery-card-logs.json |
+| `discovery-window.png` | tab=Program, click=Discovery…, select_row=4,2, run=AddToFavoritesCommand | user-manual/15-discovery-card-logs.json |
+| `export-ics205.png` | tab=Program, click=ICS 205 radio plan (CSV or printable form)…, set={'IncidentName': 'Fox River Flood', 'PreparedByName': 'Jim, KE4CON', 'OperationalPeriodTimeFrom': '07:00', 'OperationalPeriodTimeTo': '19:00'} | user-manual/07-import-export.json |
+| `export-ics214.png` | tab=Activity, example_activity=True, click=Export ICS 214…, set={'IncidentName': 'Fox River Flood 2026', 'UnitName': 'Communications Unit', 'HomeAgency': 'Sample County ARES', 'ResourcesText': 'J. Smith, Radio Operator, Sample County ARES', 'PreparedByName': 'Jim Smith, KE4CON', 'CollapseMinutes': '5'} | user-manual/16-reports-ics214-db-changes.json |
+| `import-chirp.png` | tab=Program, click=From CHIRP (CSV file)…, files={'Documents/chirp_sample.csv': 'SdsStudio.Tests/Fixtures/Import/chirp_sample.csv'}, set={'FilePath': '{home}/Documents/chirp_sample.csv', 'DepartmentName': 'chirp_sample', 'SkipBecomesAvoid': 'true'}, run=ImportCommand | user-manual/07-import-export.json |
+| `import-ics205.png` | tab=Program, click=From an ICS 205 radio plan (CSV file)…, files={'Documents/ics205_sample.csv': 'SdsStudio.Tests/Fixtures/Import/ics205_sample.csv'}, set={'FilePath': '{home}/Documents/ics205_sample.csv', 'SystemName': 'River Flood'}, run=ImportCommand | user-manual/07-import-export.json |
 | `import-menu-repeaterbook.png` | not scripted yet | user-manual/07-import-export.json |
 | `import-radioreference-report.png` | not scripted yet | (not used) |
 | `import-radioreference.png` | not scripted yet | user-manual/07-import-export.json |

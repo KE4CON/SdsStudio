@@ -1,0 +1,34 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Conventional			Alpha County	Off		Conventional	Off	Off	0	Off	Off	400	Manual	8
+C-Group			Fire	Off	40.000000	-90.000000	10.0	Circle	Off	Global
+C-Freq			Fire Dispatch	Off	154415000	NFM	TONE=C100.0	3	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Freq			Fire Tac	Off	154280000	NFM		8	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Freq			Old Fire Channel	Off	153000000	NFM		8	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Group			Roads	Off	40.000000	-90.000000	10.0	Circle	Off	Global
+C-Freq			Roads 1	Off	155070000	NFM		14	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Freq			Roads 2	Off	155100000	NFM		14	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Group			Hospitals	Off	40.000000	-90.000000	10.0	Circle	Off	Global
+C-Freq			Patient Reports	Off	155340000	NFM	TONE=C151.4	12	Off	2	0	Off	Auto	Off	On	Off	Off
+Trunk			Two-State Network	Off		P25Standard	Off	Off	Auto	Ignore	Srch	Off	Off	0	Off	Off	Ignore	On	Off	On	
+Site			North Simulcast	Off	40.000000	-90.000000	20.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+T-Freq	TFreqId=0			Off	851012500	0	Srch
+T-Freq	TFreqId=0			Off	851512500	0	Srch
+T-Freq	TFreqId=0			Off	851999000	0	Srch
+Site			West Site	Off	0.000000	0.000000	0.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+T-Freq	TFreqId=0			Off	853000000	0	Srch
+T-Freq	TFreqId=0			Off	853500000	0	Srch
+Site			Old Site	Off	0.000000	0.000000	0.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+T-Freq	TFreqId=0			Off	859000000	0	Srch
+T-Group			Law	Off	40.000000	-90.000000	30.0	Circle	Off
+TGID			Sheriff Dispatch	Off	1001	ALL	2	2	0	Off	Auto	Off	On	Off	Off	Any
+TGID			Sheriff Tac	Off	1002	ALL	7	2	0	Off	Auto	Off	On	Off	Off	Any
+TGID			Old Talkgroup	Off	1004	ALL	7	2	0	Off	Auto	Off	On	Off	Off	Any
+TGID			Fire Tac	Off	2002	ALL	8	2	0	Off	Auto	Off	On	Off	Off	Any
+T-Group			Fire	Off	40.000000	-90.000000	30.0	Circle	Off
+TGID			Fire Ops	Off	2001	ALL	3	2	0	Off	Auto	Off	On	Off	Off	Any
+T-Group			Retired Dept	Off	40.000000	-90.000000	30.0	Circle	Off
+TGID			Gone TG	Off	3001	ALL	7	2	0	Off	Auto	Off	On	Off	Off	Any
+Conventional			My Own Stuff	Off		Conventional	Off	Off	0	Off	Off	400	Manual	8
+C-Group			Simplex	Off	0.000000	0.000000	0.0	Circle	Off	Global
+C-Freq			Calling	Off	146520000	NFM		13	Off	2	0	Off	Auto	Off	On	Off	Off

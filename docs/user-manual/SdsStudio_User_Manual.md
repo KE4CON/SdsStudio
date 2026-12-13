@@ -2336,9 +2336,9 @@ The export uses exactly the hits the Activity tab is showing. Set them up first:
 
 A window titled **Export ICS 214 Activity Log** opens. The line **Hits used:** repeats the filter in words, for example **Last 7 days (Oct 12 – Oct 18), all systems**.
 
-![The Export ICS 214 Activity Log window, filled in, with five-minute collapsing on: 26 hits become 22 activity rows on 2 pages. Block 7's preview is at the bottom.](../internal/screenshots/export-ics214.png)
+![The Export ICS 214 Activity Log window, filled in, with five-minute collapsing on. Block 7's preview at the bottom says how many hits became activity rows and pages (here, a made-up week of activity).](../internal/screenshots/export-ics214.png)
 
-*Figure: The Export ICS 214 Activity Log window, filled in, with five-minute collapsing on: 26 hits become 22 activity rows on 2 pages. Block 7's preview is at the bottom.*
+*Figure: The Export ICS 214 Activity Log window, filled in, with five-minute collapsing on. Block 7's preview at the bottom says how many hits became activity rows and pages (here, a made-up week of activity).*
 
 
 ### Filling In the Form
