@@ -37,6 +37,9 @@ SHOTLIST = os.path.join(SHOTS_DIR, "shotlist.json")
 SHOTLIST_MD = os.path.join(REPO, "docs", "internal", "SCREENSHOT_SHOTLIST.md")
 DESKTOP = os.path.join(REPO, "SdsStudio.Desktop")
 DLL = os.path.join(DESKTOP, "bin", "Release", "net10.0", "SdsStudio.dll")
+# Made-up example data a scene can place into the throw-away home ("files" in a scene: home-relative
+# destination -> file in this folder), e.g. three example alert rules. Never real data.
+SCENE_DATA = os.path.join(HERE, "scene-data")
 
 # Folders the synthetic card needs that git cannot store (empty) — the same list as
 # SdsStudio.Tests/Support/CardFolderFixture.EmptyFolders.
@@ -101,6 +104,16 @@ def launcher():
     return []
 
 
+def place_scene_files(scene, home):
+    """Copy a scene's example files (from SCENE_DATA) into the throw-away home before the program starts."""
+    for dest, source in scene.get("files", {}).items():
+        target = os.path.normpath(os.path.join(home, dest))
+        if os.path.isabs(dest) or not target.startswith(home + os.sep):
+            sys.exit(f"Scene file destination must stay inside the throw-away home: {dest}")
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copyfile(os.path.join(SCENE_DATA, source), target)
+
+
 def capture(doc, row, card):
     scene = row["scene"]
     out = os.path.join(SHOTS_DIR, row["file"])
@@ -111,6 +124,7 @@ def capture(doc, row, card):
         # folder, so nothing can land in the repository.
         for sub in ("Documents", ".config", os.path.join(".local", "share"), ".cache"):
             os.makedirs(os.path.join(home, sub), exist_ok=True)
+        place_scene_files(scene, home)
         args = launcher() + ["dotnet", DLL, "--screenshot", out, "--settings-folder", settings,
                              "--size", doc["window"], "--scale", str(doc["scale"])]
         if scene.get("tab"):

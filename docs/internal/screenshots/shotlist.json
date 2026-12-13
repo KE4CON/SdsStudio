@@ -86,7 +86,13 @@
    ],
    "shows": "The Rules tab: three rules on the left with their On/Off buttons, and the selected rule's editor on the right.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Alerts",
+    "subtab": "Rules",
+    "files": {
+     ".config/SdsStudio/alert-rules.json": "alert-rules.json"
+    }
+   }
   },
   {
    "file": "backups-compare.png",

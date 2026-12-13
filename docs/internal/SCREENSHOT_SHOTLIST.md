@@ -24,7 +24,7 @@
 | `activity.png` | not scripted yet | user-manual/14-activity-tab.json |
 | `alerts-mqtt.png` | tab=Alerts, subtab=Home Assistant (MQTT) | user-manual/17-alerts-tab.json |
 | `alerts-ntfy.png` | tab=Alerts, subtab=Phone alerts (ntfy) | user-manual/17-alerts-tab.json |
-| `alerts.png` | not scripted yet | user-manual/17-alerts-tab.json |
+| `alerts.png` | tab=Alerts, subtab=Rules, files={'.config/SdsStudio/alert-rules.json': 'alert-rules.json'} | user-manual/17-alerts-tab.json |
 | `backups-compare.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
 | `backups-restore-confirm.png` | not scripted yet | (not used) |
 | `backups-restore-report.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
