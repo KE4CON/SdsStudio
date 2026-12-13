@@ -28,11 +28,11 @@
 | `backups-compare.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
 | `backups-restore-confirm.png` | not scripted yet | (not used) |
 | `backups-restore-report.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
-| `bulk-edit.png` | not scripted yet | user-manual/04-program-editing-tools.json |
+| `bulk-edit.png` | tab=Program, tree=Sample County,Sample P25, select_row=0,1,2,3,4, set={'Program.BulkEdit.SelectedField': 'Modulation', 'Program.BulkEdit.Value': 'nfm'}, run=Program.BulkEdit.ApplyCommand | user-manual/04-program-editing-tools.json |
 | `copy-to-card-preview.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
 | `copy-to-card-report.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
 | `database-added.png` | tab=Database, env={'SDSSTUDIO_DEV_DATABASE_DEMO': 'added'} | user-manual/06-database-tab.json |
-| `database-header-freshness.png` | not scripted yet | user-manual/06-database-tab.json |
+| `database-header-freshness.png` | tab=Database, hpdb_age_days=59 | user-manual/06-database-tab.json |
 | `database-zip-search.png` | not scripted yet | user-manual/06-database-tab.json |
 | `database.png` | tab=Database, env={'SDSSTUDIO_DEV_DATABASE_DEMO': 'search'} | user-manual/06-database-tab.json |
 | `db-changes-applied.png` | tab=Program, click=Check against database…, card_folders={'BCDx36HP/HPDB': 'docs/screenshots/scene-data/db-changes-card/BCDx36HP/HPDB'}, card_files={'BCDx36HP/favorites_lists/f_000001.hpd': 'docs/screenshots/scene-data/db-changes-card/BCDx36HP/favorites_lists/f_000001.hpd'}, run=ApplyAllCommand, close_popup=True | user-manual/16-reports-ics214-db-changes.json |
@@ -43,7 +43,7 @@
 | `export-ics214.png` | tab=Activity, example_activity=True, click=Export ICS 214…, set={'IncidentName': 'Fox River Flood 2026', 'UnitName': 'Communications Unit', 'HomeAgency': 'Sample County ARES', 'ResourcesText': 'J. Smith, Radio Operator, Sample County ARES', 'PreparedByName': 'Jim Smith, KE4CON', 'CollapseMinutes': '5'} | user-manual/16-reports-ics214-db-changes.json |
 | `import-chirp.png` | tab=Program, click=From CHIRP (CSV file)…, files={'Documents/chirp_sample.csv': 'SdsStudio.Tests/Fixtures/Import/chirp_sample.csv'}, set={'FilePath': '{home}/Documents/chirp_sample.csv', 'DepartmentName': 'chirp_sample', 'SkipBecomesAvoid': 'true'}, run=ImportCommand | user-manual/07-import-export.json |
 | `import-ics205.png` | tab=Program, click=From an ICS 205 radio plan (CSV file)…, files={'Documents/ics205_sample.csv': 'SdsStudio.Tests/Fixtures/Import/ics205_sample.csv'}, set={'FilePath': '{home}/Documents/ics205_sample.csv', 'SystemName': 'River Flood'}, run=ImportCommand | user-manual/07-import-export.json |
-| `import-menu-repeaterbook.png` | not scripted yet | user-manual/07-import-export.json |
+| `import-menu-repeaterbook.png` | tab=Program, open_menu=Import ▾ | user-manual/07-import-export.json |
 | `import-radioreference-report.png` | not scripted yet | (not used) |
 | `import-radioreference.png` | not scripted yet | user-manual/07-import-export.json |
 | `import-repeaterbook-report.png` | not scripted yet | user-manual/07-import-export.json |

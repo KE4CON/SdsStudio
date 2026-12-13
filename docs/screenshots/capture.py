@@ -22,6 +22,7 @@ be redirected like that, so the command refuses to run there. Without a display 
 Pictures keep the window size and scale in shotlist.json (1300x880 at 1) because the guides crop and
 blank parts of them by pixel position. Needs the .NET 10 SDK; pure Python standard library otherwise.
 """
+import datetime
 import json
 import os
 import platform
@@ -80,7 +81,25 @@ def prepare_card(doc, scene=None):
         shutil.copytree(os.path.join(REPO, *source.split("/")), dest)
     for target, source in scene.get("card_files", {}).items():
         shutil.copyfile(os.path.join(REPO, *source.split("/")), os.path.join(root, *target.split("/")))
+    if "hpdb_age_days" in scene:   # make the card's database look this many days old (the freshness warning)
+        set_hpdb_date(root, datetime.date.today() - datetime.timedelta(days=int(scene["hpdb_age_days"])))
     return root
+
+
+def set_hpdb_date(root, day):
+    """Rewrites the DateModified line of the card copy's hpdb.cfg, keeping its tab and line ending."""
+    cfg = os.path.join(root, "BCDx36HP", "HPDB", "hpdb.cfg")
+    with open(cfg, "rb") as f:
+        lines = f.read().split(b"\n")
+    stamp = day.strftime("%m/%d/%Y").encode() + b" 08:00:00"
+    for i, line in enumerate(lines):
+        if line.startswith(b"DateModified\t"):
+            lines[i] = b"DateModified\t" + stamp + (b"\r" if line.endswith(b"\r") else b"")
+            break
+    else:
+        sys.exit("The card's hpdb.cfg has no DateModified line.")
+    with open(cfg, "wb") as f:
+        f.write(b"\n".join(lines))
 
 
 def build():
@@ -148,6 +167,10 @@ def capture(doc, row):
             args += ["--example-activity"]
         if "select_row" in scene:
             args += ["--select-row", str(scene["select_row"])]
+        if scene.get("open_menu"):
+            args += ["--open-menu", scene["open_menu"]]
+        if scene.get("tree"):
+            args += ["--tree", scene["tree"]]
         if scene.get("expand"):
             args += ["--expand"]
         if scene.get("click"):

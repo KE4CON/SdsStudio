@@ -13,7 +13,7 @@ namespace SdsStudio.Desktop.Preview;
 /// <summary>
 /// DEVELOPER-ONLY screenshot mode for the guides (KE4CON Engineering Standard 1.3.2, "Screenshots"):
 ///   SdsStudio --screenshot &lt;out.png&gt; --settings-folder &lt;empty temp folder&gt; [--tab &lt;header&gt;] [--subtab &lt;header&gt;]
-///     [--section &lt;title&gt;] [--select-row &lt;n[,n…]&gt;] [--expand] [--close-popup] [--click &lt;button or menu text&gt;] [--set Name=Value …] [--run CommandName] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
+///     [--section &lt;title&gt;] [--select-row &lt;n[,n…]&gt;] [--expand] [--close-popup] [--tree &lt;name,name…&gt;] [--open-menu &lt;button text&gt;] [--click &lt;button or menu text&gt;] [--set Name=Value …] [--run CommandName] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
 /// Runs the real main window on a throw-away settings folder (never the user's), with the update check
 /// and online map tiles off, waits until the window has drawn, renders it at the scale chosen by --scale (default 1), saves the PNG and exits. Driven by docs/screenshots/capture.py and
 /// docs/internal/screenshots/shotlist.json — not shown in any user-facing help.
@@ -35,6 +35,8 @@ public sealed class ScreenshotMode
     public const string RunSwitch = "--run";
     public const string ExpandSwitch = "--expand";
     public const string ClosePopupSwitch = "--close-popup";
+    public const string TreeSwitch = "--tree";
+    public const string OpenMenuSwitch = "--open-menu";
 
     /// <summary>Longest wait for the window to settle before the picture is taken anyway.</summary>
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
@@ -69,6 +71,14 @@ public sealed class ScreenshotMode
     /// <summary>Rows (counting from 0) to select in the longest visible list of the window being pictured,
     /// e.g. "0" (one hit on the Hits tab) or "2,4" (two rows of a list that allows several).</summary>
     public IReadOnlyList<int> SelectRows { get; init; } = Array.Empty<int>();
+
+    /// <summary>Items to select in the open page's tree, by name, e.g. "Sample County,Sample P25" (the
+    /// Program tab's systems and departments). An item matches by its Label, Name or Title, or when its
+    /// Label starts with the name and two spaces (as in "Sample P25  [P25Standard]").</summary>
+    public IReadOnlyList<string> TreeItems { get; init; } = Array.Empty<string>();
+
+    /// <summary>A button whose drop-down menu to show open, by its text, e.g. "Import ▾".</summary>
+    public string? OpenMenu { get; init; }
 
     /// <summary>Close the pop-up window after <see cref="Run"/>, so the picture shows the main window with
     /// the result (e.g. the Program tab after "Apply all safe changes").</summary>
@@ -111,6 +121,8 @@ public sealed class ScreenshotMode
                 .Select(r => int.TryParse(r, out var row) && row >= 0 ? row : throw new ArgumentException($"{SelectRowSwitch} takes row numbers such as 0 or 2,4."))
                 .ToList(),
             Expand = args.Contains(ExpandSwitch), ClosePopup = args.Contains(ClosePopupSwitch),
+            OpenMenu = Arg(OpenMenuSwitch),
+            TreeItems = (Arg(TreeSwitch) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
             Sets = args.Select((a, i) => (a, i)).Where(x => x.a == SetSwitch && x.i + 1 < args.Count)
                 .Select(x => args[x.i + 1].Split('=', 2)).Where(kv => kv.Length == 2)
                 .Select(kv => new KeyValuePair<string, string>(kv[0], kv[1])).ToList(),
@@ -120,7 +132,7 @@ public sealed class ScreenshotMode
 
     /// <summary>Arguments this mode consumes (with their values), so the card path is found among the rest.</summary>
     public static readonly string[] SwitchesWithValues = { Switch, SettingsSwitch, SizeSwitch, ScaleSwitch, SubTabSwitch, FakeUpdateSwitch, SectionSwitch,
-        ClickSwitch, SelectRowSwitch, SetSwitch, RunSwitch };
+        ClickSwitch, SelectRowSwitch, SetSwitch, RunSwitch, TreeSwitch, OpenMenuSwitch };
     // (--expand, --close-popup, --example-activity and --scroll-end take no value.)
 
     /// <summary>A settings store in the throw-away folder, with network-touching features off.</summary>
@@ -177,13 +189,41 @@ public sealed class ScreenshotMode
             tab.IsSelected = true;
         }
         if (Section is { } title) SelectSection(window, title);
+        if (TreeItems.Count > 0) SelectTreeItems(window, TreeItems);
         if (Click is { } text) ClickNamed(window, text);
+        if (OpenMenu is { } menu)
+        {
+            var button = window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.IsEffectivelyVisible && b.Flyout is not null && string.Equals(b.Content as string, menu, StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException($"No visible drop-down button named '{menu}'.");
+            button.Flyout!.ShowAt(button);
+        }
         if (ScrollEnd)
         {
             var scroller = window.GetVisualDescendants().OfType<ScrollViewer>()
                 .Where(v => v.IsEffectivelyVisible).OrderByDescending(v => v.Extent.Height).FirstOrDefault();
             scroller?.ScrollToEnd();
         }
+    }
+
+    /// <summary>Selects the named items in the first visible tree that has them all.</summary>
+    private static void SelectTreeItems(Window window, IReadOnlyList<string> names)
+    {
+        static IEnumerable<object> Flatten(IEnumerable<object> items) => items.SelectMany(i =>
+            new[] { i }.Concat(Flatten((i.GetType().GetProperty("Children")?.GetValue(i) as System.Collections.IEnumerable)?.Cast<object>()
+                                       ?? Enumerable.Empty<object>())));
+        bool Matches(object item, string name) => TextOf(item).Any(t =>
+            string.Equals(t, name, StringComparison.OrdinalIgnoreCase) || t.StartsWith(name + "  ", StringComparison.OrdinalIgnoreCase));
+        foreach (var tree in window.GetVisualDescendants().OfType<TreeView>().Where(t => t.IsEffectivelyVisible))
+        {
+            var all = Flatten(tree.ItemsSource?.Cast<object>() ?? Enumerable.Empty<object>()).ToList();
+            var picked = names.Select(n => all.FirstOrDefault(i => Matches(i, n))).ToList();
+            if (picked.Any(p => p is null)) continue;
+            tree.SelectedItems.Clear();
+            foreach (var item in picked) tree.SelectedItems.Add(item!);
+            return;
+        }
+        throw new InvalidOperationException($"No visible tree has all of: {string.Join(", ", names)}.");
     }
 
     /// <summary>Clicks the visible button, or the choice in a visible button's drop-down menu, with this text.</summary>
@@ -248,23 +288,54 @@ public sealed class ScreenshotMode
     /// then runs <see cref="Run"/>.</summary>
     private void ApplySets(Window window)
     {
-        foreach (var (name, text) in Sets)
+        var root = window.DataContext ?? throw new InvalidOperationException("The window has no view-model.");
+        foreach (var (path, text) in Sets)
         {
-            var vm = window.DataContext ?? throw new InvalidOperationException("The window has no view-model.");
-            var property = vm.GetType().GetProperty(name)
-                ?? throw new InvalidOperationException($"{vm.GetType().Name} has no property '{name}'.");
+            var (owner, property) = Resolve(root, path);
             var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
-            property.SetValue(vm, type == typeof(string) ? text
-                : Convert.ChangeType(text, type, System.Globalization.CultureInfo.InvariantCulture));
+            object? value = type == typeof(string) ? text
+                : type.IsPrimitive || type == typeof(decimal) || type.IsEnum
+                    ? (type.IsEnum ? Enum.Parse(type, text, ignoreCase: true) : Convert.ChangeType(text, type, System.Globalization.CultureInfo.InvariantCulture))
+                    : Choice(owner, type, text);
+            property.SetValue(owner, value);
         }
-        if (Run is { } commandName)
+        if (Run is { } commandPath)
         {
-            var vm = window.DataContext ?? throw new InvalidOperationException("The window has no view-model.");
-            if (vm.GetType().GetProperty(commandName)?.GetValue(vm) is not System.Windows.Input.ICommand command)
-                throw new InvalidOperationException($"{vm.GetType().Name} has no command '{commandName}'.");
+            var (owner, property) = Resolve(root, commandPath);
+            if (property.GetValue(owner) is not System.Windows.Input.ICommand command)
+                throw new InvalidOperationException($"'{commandPath}' is not a command.");
             command.Execute(null);
         }
     }
+
+    /// <summary>Follows a dotted path such as Program.BulkEdit.Value to its last object and property.</summary>
+    private static (object Owner, System.Reflection.PropertyInfo Property) Resolve(object root, string path)
+    {
+        var owner = root;
+        var parts = path.Split('.');
+        for (var i = 0; ; i++)
+        {
+            var property = owner.GetType().GetProperty(parts[i])
+                ?? throw new InvalidOperationException($"{owner.GetType().Name} has no property '{parts[i]}'.");
+            if (i == parts.Length - 1) return (owner, property);
+            owner = property.GetValue(owner) ?? throw new InvalidOperationException($"'{parts[i]}' is empty.");
+        }
+    }
+
+    /// <summary>For a property that holds one of a list's items (e.g. a drop-down's choice), the item in one of
+    /// the owner's lists whose text (Label, Name, Title or ToString) equals <paramref name="text"/>.</summary>
+    private static object Choice(object owner, Type type, string text) =>
+        owner.GetType().GetProperties()
+            .Where(p => p.GetIndexParameters().Length == 0 && p.PropertyType != typeof(string)
+                        && typeof(System.Collections.IEnumerable).IsAssignableFrom(p.PropertyType))
+            .SelectMany(p => (p.GetValue(owner) as System.Collections.IEnumerable)?.Cast<object?>() ?? Enumerable.Empty<object?>())
+            .FirstOrDefault(item => item is not null && type.IsInstanceOfType(item) && TextOf(item).Contains(text, StringComparer.OrdinalIgnoreCase))
+        ?? throw new InvalidOperationException($"No {type.Name} called '{text}' in {owner.GetType().Name}'s lists.");
+
+    /// <summary>The texts an item is known by on screen.</summary>
+    private static IEnumerable<string> TextOf(object item) =>
+        new[] { "Label", "Name", "Title" }.Select(n => item.GetType().GetProperty(n)?.GetValue(item) as string)
+            .Append(item.ToString()).OfType<string>();
 
     private void Save(Window window, IClassicDesktopStyleApplicationLifetime desktop)
     {

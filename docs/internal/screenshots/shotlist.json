@@ -143,7 +143,16 @@
    ],
    "shows": "Bulk Edit after setting Modulation to NFM: one channel changed, two already had NFM, and the two talkgroups were skipped.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "tree": "Sample County,Sample P25",
+    "select_row": "0,1,2,3,4",
+    "set": {
+     "Program.BulkEdit.SelectedField": "Modulation",
+     "Program.BulkEdit.Value": "nfm"
+    },
+    "run": "Program.BulkEdit.ApplyCommand"
+   }
   },
   {
    "file": "copy-to-card-preview.png",
@@ -184,7 +193,10 @@
    ],
    "shows": "The freshness line and the amber warning for a database 59 days old, with the reminder to update it with Uniden Sentinel.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Database",
+    "hpdb_age_days": 59
+   }
   },
   {
    "file": "database-zip-search.png",
@@ -361,7 +373,10 @@
    ],
    "shows": "The Import ▾ menu on the Program tab, with its four choices. The card path has been blanked out.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "open_menu": "Import ▾"
+   }
   },
   {
    "file": "import-radioreference-report.png",
