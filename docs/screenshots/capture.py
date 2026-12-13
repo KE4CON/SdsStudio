@@ -133,6 +133,12 @@ def capture(doc, row, card):
             args += ["--subtab", scene["subtab"]]
         if scene.get("section"):
             args += ["--section", scene["section"]]
+        if scene.get("example_activity"):
+            args += ["--example-activity"]
+        if "select_row" in scene:
+            args += ["--select-row", str(scene["select_row"])]
+        if scene.get("click"):
+            args += ["--click", scene["click"]]
         if scene.get("scroll_end"):
             args += ["--scroll-end"]
         if scene.get("fake_update"):

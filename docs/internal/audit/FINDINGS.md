@@ -50,6 +50,19 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-13 — More guide pictures made by the program (batch 2)
+- ◐ 29 AUTO pictures still need a scene (was 35). Scripted now: Scanner Settings' Custom search ranges and
+  Fire tone-out (`--section`), the Alerts Rules tab (three example rules placed by the scene's `files`
+  option), and the three Activity pictures (`--example-activity`: 220 made-up hits, a recording and
+  transcripts, one unit name, only ever written to a NEW database in the throw-away home; `--select-row`;
+  `--click`, which runs a button's command). Tests: `ScreenshotModeTests` (6, two new for the example
+  history: same hits every time, all inside the last 7 days; refuses an existing database).
+- ☑ Raising a button's Click event in screenshot mode did not run its bound command (the Export unit names
+  box stayed shut); `--click` now executes the command. Seen on the retaken picture, fixed the same day.
+- ☑ The Activity pictures were cropped to 1280x792 from the October size, which on the 1300x880 window cut
+  off the paging buttons and the detail panel's edge; the crop is gone and the database path line is
+  blanked instead.
+
 ### 2026-12-12 — Guide pictures made by the program (standard 1.3.2)
 - ☑ Guide pictures were hand-kept screenshots from October and already stale (no Help button; Copy to
   another card, Backups, Check against database and Discovery missing from the toolbar). — Shot list

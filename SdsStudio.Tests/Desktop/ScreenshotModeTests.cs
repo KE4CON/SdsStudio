@@ -1,4 +1,7 @@
 using SdsStudio.Desktop.Preview;
+using SdsStudio.Services.Activity;
+using SdsStudio.Services.Audio;
+using SdsStudio.Services.Settings;
 
 namespace SdsStudio.Tests.Desktop;
 
@@ -19,7 +22,8 @@ public class ScreenshotModeTests
         var m = ScreenshotMode.FromArgs(new[]
         {
             "--screenshot", "out.png", "--settings-folder", "/tmp/s", "--size", "1300x880", "--scale", "2",
-            "--subtab", "Quick Keys", "--scroll-end", "--fake-update", "1.1.0", "--section", "Fire tone-out", "/cards/x",
+            "--subtab", "Quick Keys", "--scroll-end", "--fake-update", "1.1.0", "--section", "Fire tone-out",
+            "--select-row", "12", "--click", "Export names to favorites list…", "--example-activity", "/cards/x",
         })!;
         Assert.Equal(Path.GetFullPath("out.png"), m.OutputPath);
         Assert.Equal("/tmp/s", m.SettingsFolder);
@@ -29,6 +33,9 @@ public class ScreenshotModeTests
         Assert.True(m.ScrollEnd);
         Assert.Equal("1.1.0", m.FakeUpdate);
         Assert.Equal("Fire tone-out", m.Section);
+        Assert.Equal(12, m.SelectRow);
+        Assert.Equal("Export names to favorites list…", m.Click);
+        Assert.True(m.ExampleActivity);
     }
 
     [Fact]
@@ -41,6 +48,39 @@ public class ScreenshotModeTests
             var s = m.CreateSettings().Load();
             Assert.False(s.Updates.Enabled);
             Assert.False(s.Map.OnlineEnabled);
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public void Example_activity_is_the_same_220_hits_every_time_all_inside_the_last_7_days()
+    {
+        var now = new DateTime(2026, 12, 13, 10, 30, 0);
+        var hits = ExampleActivity.Build(now, "/rec");
+        Assert.Equal(ExampleActivity.HitCount, hits.Count);
+        Assert.All(hits, h => Assert.InRange(h.Start, now.AddDays(-7), now));
+        Assert.Equal(hits, ExampleActivity.Build(now, "/rec"));
+        var recorded = Assert.Single(hits, h => h.RecordingPath is not null);
+        Assert.NotNull(recorded.Transcript);
+        Assert.StartsWith("/rec", recorded.RecordingPath);
+    }
+
+    [Fact]
+    public async Task Example_activity_fills_a_new_database_and_refuses_an_existing_one()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "sds-example-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var settings = new AppSettings
+            {
+                Activity = new ActivitySettings { DatabasePath = Path.Combine(dir, "activity.db") },
+                Audio = new AudioSettings { RecordingsFolder = Path.Combine(dir, "rec") },
+            };
+            ExampleActivity.Fill(settings, DateTime.Now);
+            using (var store = new ActivityStore(settings.Activity))
+                Assert.Equal(ExampleActivity.HitCount, (await store.SearchAsync(new HitQuery { PageSize = 500 })).TotalCount);
+            Assert.Single(Directory.GetFiles(Path.Combine(dir, "rec"), "*.wav"));
+            Assert.Throws<InvalidOperationException>(() => ExampleActivity.Fill(settings, DateTime.Now));
         }
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
     }

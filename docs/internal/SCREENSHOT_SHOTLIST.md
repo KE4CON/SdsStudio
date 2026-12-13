@@ -18,10 +18,10 @@
 | File | Scene | Used by |
 |---|---|---|
 | `activity-export-ics214-button.png` | tab=Activity | user-manual/16-reports-ics214-db-changes.json |
-| `activity-hits.png` | not scripted yet | user-manual/14-activity-tab.json |
+| `activity-hits.png` | tab=Activity, subtab=Hits, example_activity=True, select_row=0 | user-manual/14-activity-tab.json |
 | `activity-import-from-card-report.png` | not scripted yet | user-manual/15-discovery-card-logs.json |
-| `activity-units.png` | not scripted yet | user-manual/14-activity-tab.json |
-| `activity.png` | not scripted yet | user-manual/14-activity-tab.json |
+| `activity-units.png` | tab=Activity, subtab=Unit names, example_activity=True, click=Export names to favorites list… | user-manual/14-activity-tab.json |
+| `activity.png` | tab=Activity, subtab=Reports, example_activity=True | user-manual/14-activity-tab.json |
 | `alerts-mqtt.png` | tab=Alerts, subtab=Home Assistant (MQTT) | user-manual/17-alerts-tab.json |
 | `alerts-ntfy.png` | tab=Alerts, subtab=Phone alerts (ntfy) | user-manual/17-alerts-tab.json |
 | `alerts.png` | tab=Alerts, subtab=Rules, files={'.config/SdsStudio/alert-rules.json': 'alert-rules.json'} | user-manual/17-alerts-tab.json |
