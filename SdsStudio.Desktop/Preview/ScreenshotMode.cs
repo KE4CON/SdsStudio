@@ -13,7 +13,7 @@ namespace SdsStudio.Desktop.Preview;
 /// <summary>
 /// DEVELOPER-ONLY screenshot mode for the guides (KE4CON Engineering Standard 1.3.2, "Screenshots"):
 ///   SdsStudio --screenshot &lt;out.png&gt; --settings-folder &lt;empty temp folder&gt; [--tab &lt;header&gt;] [--subtab &lt;header&gt;]
-///     [--section &lt;title&gt;] [--select-row &lt;n[,n…]&gt;] [--expand] [--close-popup] [--tree &lt;name,name…&gt;] [--open-menu &lt;button text&gt;] [--click &lt;button or menu text&gt;] [--set Name=Value …] [--run CommandName] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
+///     [--section &lt;title&gt;] [--select-row &lt;n[,n…]&gt;] [--expand] [--close-popup] [--tree &lt;name,name…&gt;] [--open-menu &lt;button text&gt;] [--click &lt;button or menu text&gt;] [--set Name=Value …] [--run CommandName] [--then-click &lt;button text&gt;] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
 /// Runs the real main window on a throw-away settings folder (never the user's), with the update check
 /// and online map tiles off, waits until the window has drawn, renders it at the scale chosen by --scale (default 1), saves the PNG and exits. Driven by docs/screenshots/capture.py and
 /// docs/internal/screenshots/shotlist.json — not shown in any user-facing help.
@@ -37,6 +37,7 @@ public sealed class ScreenshotMode
     public const string ClosePopupSwitch = "--close-popup";
     public const string TreeSwitch = "--tree";
     public const string OpenMenuSwitch = "--open-menu";
+    public const string ThenClickSwitch = "--then-click";
 
     /// <summary>Longest wait for the window to settle before the picture is taken anyway.</summary>
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
@@ -76,6 +77,10 @@ public sealed class ScreenshotMode
     /// Program tab's systems and departments). An item matches by its Label, Name or Title, or when its
     /// Label starts with the name and two spaces (as in "Sample P25  [P25Standard]").</summary>
     public IReadOnlyList<string> TreeItems { get; init; } = Array.Empty<string>();
+
+    /// <summary>A button to click after <see cref="Run"/>, in the newest pop-up (a question the command asked,
+    /// e.g. "Restore"); the picture is then of whatever window is newest.</summary>
+    public string? ThenClick { get; init; }
 
     /// <summary>A button whose drop-down menu to show open, by its text, e.g. "Import ▾".</summary>
     public string? OpenMenu { get; init; }
@@ -121,7 +126,7 @@ public sealed class ScreenshotMode
                 .Select(r => int.TryParse(r, out var row) && row >= 0 ? row : throw new ArgumentException($"{SelectRowSwitch} takes row numbers such as 0 or 2,4."))
                 .ToList(),
             Expand = args.Contains(ExpandSwitch), ClosePopup = args.Contains(ClosePopupSwitch),
-            OpenMenu = Arg(OpenMenuSwitch),
+            OpenMenu = Arg(OpenMenuSwitch), ThenClick = Arg(ThenClickSwitch),
             TreeItems = (Arg(TreeSwitch) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
             Sets = args.Select((a, i) => (a, i)).Where(x => x.a == SetSwitch && x.i + 1 < args.Count)
                 .Select(x => args[x.i + 1].Split('=', 2)).Where(kv => kv.Length == 2)
@@ -132,7 +137,7 @@ public sealed class ScreenshotMode
 
     /// <summary>Arguments this mode consumes (with their values), so the card path is found among the rest.</summary>
     public static readonly string[] SwitchesWithValues = { Switch, SettingsSwitch, SizeSwitch, ScaleSwitch, SubTabSwitch, FakeUpdateSwitch, SectionSwitch,
-        ClickSwitch, SelectRowSwitch, SetSwitch, RunSwitch, TreeSwitch, OpenMenuSwitch };
+        ClickSwitch, SelectRowSwitch, SetSwitch, RunSwitch, TreeSwitch, OpenMenuSwitch, ThenClickSwitch };
     // (--expand, --close-popup, --example-activity and --scroll-end take no value.)
 
     /// <summary>A settings store in the throw-away folder, with network-touching features off.</summary>
@@ -165,8 +170,15 @@ public sealed class ScreenshotMode
                 catch (Exception ex) { Console.Error.WriteLine($"Screenshot scene setup failed: {ex.Message}"); }
                 DispatcherTimer.RunOnce(() =>
                 {
-                    if (ClosePopup && Target(window, desktop) is { } popup && popup != window) popup.Close();
-                    DispatcherTimer.RunOnce(() => Save(Target(window, desktop), desktop), ClosePopup ? SettleTime : TimeSpan.FromMilliseconds(1));
+                    try
+                    {
+                        // A question window the command opened (e.g. "Restore just this list?"): answer it.
+                        if (ThenClick is { } answer) ClickNamed(Target(window, desktop), answer);
+                        if (ClosePopup && Target(window, desktop) is { } popup && popup != window) popup.Close();
+                    }
+                    catch (Exception ex) { Console.Error.WriteLine($"Screenshot scene setup failed: {ex.Message}"); }
+                    DispatcherTimer.RunOnce(() => Save(Target(window, desktop), desktop),
+                        ClosePopup || ThenClick is not null ? SettleTime : TimeSpan.FromMilliseconds(1));
                 }, SettleTime);
             }, Sets.Count > 0 || Run is not null || SelectRows.Count > 0 || Expand ? SettleTime : TimeSpan.FromMilliseconds(1));
         }, SettleTime);

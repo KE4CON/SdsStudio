@@ -25,9 +25,9 @@
 | `alerts-mqtt.png` | tab=Alerts, subtab=Home Assistant (MQTT) | user-manual/17-alerts-tab.json |
 | `alerts-ntfy.png` | tab=Alerts, subtab=Phone alerts (ntfy) | user-manual/17-alerts-tab.json |
 | `alerts.png` | tab=Alerts, subtab=Rules, files={'.config/SdsStudio/alert-rules.json': 'docs/screenshots/scene-data/alert-rules.json'} | user-manual/17-alerts-tab.json |
-| `backups-compare.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
-| `backups-restore-confirm.png` | not scripted yet | (not used) |
-| `backups-restore-report.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
+| `backups-compare.png` | tab=Program, click=Backups…, set={'SelectedList': 'My Local'}, expand=True, card_folders={'BCDx36HP/favorites_lists': 'docs/screenshots/scene-data/backups-card/BCDx36HP/favorites_lists', 'SdsStudio_backups': 'docs/screenshots/scene-data/backups-card/SdsStudio_backups'} | user-manual/05-copy-to-card-backups.json |
+| `backups-restore-confirm.png` | tab=Program, click=Backups…, set={'SelectedList': 'My Local'}, expand=True, run=RestoreListCommand, card_folders={'BCDx36HP/favorites_lists': 'docs/screenshots/scene-data/backups-card/BCDx36HP/favorites_lists', 'SdsStudio_backups': 'docs/screenshots/scene-data/backups-card/SdsStudio_backups'} | (not used) |
+| `backups-restore-report.png` | tab=Program, click=Backups…, set={'SelectedList': 'My Local'}, run=RestoreListCommand, then_click=Restore, card_folders={'BCDx36HP/favorites_lists': 'docs/screenshots/scene-data/backups-card/BCDx36HP/favorites_lists', 'SdsStudio_backups': 'docs/screenshots/scene-data/backups-card/SdsStudio_backups'} | user-manual/05-copy-to-card-backups.json |
 | `bulk-edit.png` | tab=Program, tree=Sample County,Sample P25, select_row=0,1,2,3,4, set={'Program.BulkEdit.SelectedField': 'Modulation', 'Program.BulkEdit.Value': 'nfm'}, run=Program.BulkEdit.ApplyCommand | user-manual/04-program-editing-tools.json |
 | `copy-to-card-preview.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |
 | `copy-to-card-report.png` | not scripted yet | user-manual/05-copy-to-card-backups.json |

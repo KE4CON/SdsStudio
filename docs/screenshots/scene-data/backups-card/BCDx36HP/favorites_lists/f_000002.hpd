@@ -1,0 +1,6 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Conventional			Hamfest	Off		Conventional	1	1	0	Off	Off	400	Manual	8
+C-Group			Talk-in	Off	0.000000	0.000000	0.0	Circle	1	Global
+C-Freq			Talk-in	Off	146940000	FM	Tone=C107.2	13	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Freq			Simplex 52	Off	146520000	FM		13	Off	2	0	Off	Auto	Off	On	Off	Off

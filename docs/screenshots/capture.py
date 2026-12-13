@@ -179,6 +179,8 @@ def capture(doc, row):
             args += ["--set", f"{name}={value.replace('{home}', home)}"]
         if scene.get("run"):
             args += ["--run", scene["run"]]
+        if scene.get("then_click"):
+            args += ["--then-click", scene["then_click"]]
         if scene.get("close_popup"):
             args += ["--close-popup"]
         if scene.get("scroll_end"):

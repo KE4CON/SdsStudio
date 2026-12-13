@@ -23,7 +23,7 @@ public class ScreenshotModeTests
         {
             "--screenshot", "out.png", "--settings-folder", "/tmp/s", "--size", "1300x880", "--scale", "2",
             "--subtab", "Quick Keys", "--scroll-end", "--fake-update", "1.1.0", "--section", "Fire tone-out",
-            "--select-row", "2,4", "--expand", "--close-popup", "--tree", "Sample County, Sample P25", "--open-menu", "Import ▾", "--click", "Export names to favorites list…", "--example-activity",
+            "--select-row", "2,4", "--expand", "--close-popup", "--tree", "Sample County, Sample P25", "--open-menu", "Import ▾", "--then-click", "Restore", "--click", "Export names to favorites list…", "--example-activity",
             "--set", "IncidentName=Fox River Flood", "--set", "Note=a=b", "--run", "ImportCommand", "/cards/x",
         })!;
         Assert.Equal(Path.GetFullPath("out.png"), m.OutputPath);
@@ -39,6 +39,7 @@ public class ScreenshotModeTests
         Assert.True(m.ClosePopup);
         Assert.Equal(new[] { "Sample County", "Sample P25" }, m.TreeItems);
         Assert.Equal("Import ▾", m.OpenMenu);
+        Assert.Equal("Restore", m.ThenClick);
         Assert.Equal("Export names to favorites list…", m.Click);
         Assert.True(m.ExampleActivity);
         Assert.Equal(new[] { new KeyValuePair<string, string>("IncidentName", "Fox River Flood"), new KeyValuePair<string, string>("Note", "a=b") }, m.Sets);
