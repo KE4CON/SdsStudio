@@ -13,7 +13,7 @@ namespace SdsStudio.Desktop.Preview;
 /// <summary>
 /// DEVELOPER-ONLY screenshot mode for the guides (KE4CON Engineering Standard 1.3.2, "Screenshots"):
 ///   SdsStudio --screenshot &lt;out.png&gt; --settings-folder &lt;empty temp folder&gt; [--tab &lt;header&gt;] [--subtab &lt;header&gt;]
-///     [--section &lt;title&gt;] [--select-row &lt;n&gt;] [--click &lt;button text&gt;] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
+///     [--section &lt;title&gt;] [--select-row &lt;n&gt;] [--click &lt;button or menu text&gt;] [--set Name=Value …] [--run CommandName] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
 /// Runs the real main window on a throw-away settings folder (never the user's), with the update check
 /// and online map tiles off, waits until the window has drawn, renders it at the scale chosen by --scale (default 1), saves the PNG and exits. Driven by docs/screenshots/capture.py and
 /// docs/internal/screenshots/shotlist.json — not shown in any user-facing help.
@@ -31,6 +31,8 @@ public sealed class ScreenshotMode
     public const string ExampleActivitySwitch = "--example-activity";
     public const string ClickSwitch = "--click";
     public const string SelectRowSwitch = "--select-row";
+    public const string SetSwitch = "--set";
+    public const string RunSwitch = "--run";
 
     /// <summary>Longest wait for the window to settle before the picture is taken anyway.</summary>
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
@@ -65,6 +67,14 @@ public sealed class ScreenshotMode
     /// <summary>Row (counting from 0) to select in the longest visible list, e.g. one hit on the Hits tab.</summary>
     public int? SelectRow { get; init; }
 
+    /// <summary>Example values for the open pop-up window's fields, as view-model property = value
+    /// (each from one <c>--set Name=Value</c>), e.g. IncidentName=Fox River Flood. Applied once the window is open.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> Sets { get; init; } = Array.Empty<KeyValuePair<string, string>>();
+
+    /// <summary>A command on the open window's view-model to run after <see cref="Sets"/>, by its property
+    /// name, e.g. ImportCommand (the Import button, for an "after an import" picture).</summary>
+    public string? Run { get; init; }
+
     /// <summary>The screenshot options when <see cref="Switch"/> is present; null for a normal start.</summary>
     public static ScreenshotMode? FromArgs(IReadOnlyList<string> args)
     {
@@ -88,12 +98,16 @@ public sealed class ScreenshotMode
             SubTab = Arg(SubTabSwitch), ScrollEnd = args.Contains(ScrollEndSwitch), FakeUpdate = Arg(FakeUpdateSwitch),
             Section = Arg(SectionSwitch), ExampleActivity = args.Contains(ExampleActivitySwitch), Click = Arg(ClickSwitch),
             SelectRow = int.TryParse(Arg(SelectRowSwitch), out var row) && row >= 0 ? row : null,
+            Sets = args.Select((a, i) => (a, i)).Where(x => x.a == SetSwitch && x.i + 1 < args.Count)
+                .Select(x => args[x.i + 1].Split('=', 2)).Where(kv => kv.Length == 2)
+                .Select(kv => new KeyValuePair<string, string>(kv[0], kv[1])).ToList(),
+            Run = Arg(RunSwitch),
         };
     }
 
     /// <summary>Arguments this mode consumes (with their values), so the card path is found among the rest.</summary>
     public static readonly string[] SwitchesWithValues = { Switch, SettingsSwitch, SizeSwitch, ScaleSwitch, SubTabSwitch, FakeUpdateSwitch, SectionSwitch,
-        ClickSwitch, SelectRowSwitch };
+        ClickSwitch, SelectRowSwitch, SetSwitch, RunSwitch };
 
     /// <summary>A settings store in the throw-away folder, with network-touching features off.</summary>
     public SettingsStore CreateSettings()
@@ -117,7 +131,14 @@ public sealed class ScreenshotMode
         {
             try { Arrange(window); }
             catch (Exception ex) { Console.Error.WriteLine($"Screenshot scene setup failed: {ex.Message}"); }
-            DispatcherTimer.RunOnce(() => Save(window, desktop), SettleTime);
+            // A click may have opened a pop-up window: give it time to open, fill in its example values,
+            // then let it draw before the picture.
+            DispatcherTimer.RunOnce(() =>
+            {
+                try { ApplySets(Target(window, desktop)); }
+                catch (Exception ex) { Console.Error.WriteLine($"Screenshot scene setup failed: {ex.Message}"); }
+                DispatcherTimer.RunOnce(() => Save(Target(window, desktop), desktop), SettleTime);
+            }, Sets.Count > 0 || Run is not null ? SettleTime : TimeSpan.FromMilliseconds(1));
         }, SettleTime);
     }
 
@@ -147,21 +168,32 @@ public sealed class ScreenshotMode
             list.SelectedIndex = index;
             list.ScrollIntoView(index);
         }
-        if (Click is { } text)
-        {
-            var button = window.GetVisualDescendants().OfType<Button>()
-                .FirstOrDefault(b => b.IsEffectivelyVisible && string.Equals(b.Content as string, text, StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidOperationException($"No visible button named '{text}'.");
-            // Run the button's command as a click would (raising Click alone does not run a bound command).
-            if (button.Command is { } command) command.Execute(button.CommandParameter);
-            else button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-        }
+        if (Click is { } text) ClickNamed(window, text);
         if (ScrollEnd)
         {
             var scroller = window.GetVisualDescendants().OfType<ScrollViewer>()
                 .Where(v => v.IsEffectivelyVisible).OrderByDescending(v => v.Extent.Height).FirstOrDefault();
             scroller?.ScrollToEnd();
         }
+    }
+
+    /// <summary>Clicks the visible button, or the choice in a visible button's drop-down menu, with this text.</summary>
+    private static void ClickNamed(Window window, string text)
+    {
+        var buttons = window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+        // A choice in a button's drop-down menu (e.g. Export ▾ → ICS 205 …) is clicked without opening the menu.
+        if (buttons.Select(b => b.Flyout).OfType<MenuFlyout>().SelectMany(f => f.Items.OfType<MenuItem>())
+                .FirstOrDefault(m => string.Equals(m.Header as string, text, StringComparison.OrdinalIgnoreCase)) is { } item)
+        {
+            if (item.Command is { } itemCommand) itemCommand.Execute(item.CommandParameter);
+            else item.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            return;
+        }
+        var button = buttons.FirstOrDefault(b => string.Equals(b.Content as string, text, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException($"No visible button or menu choice named '{text}'.");
+        // Run the button's command as a click would (raising Click alone does not run a bound command).
+        if (button.Command is { } command) command.Execute(button.CommandParameter);
+        else button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
     }
 
     /// <summary>Selects the list entry whose <c>Title</c> property equals <paramref name="title"/>.</summary>
@@ -177,6 +209,32 @@ public sealed class ScreenshotMode
             return;
         }
         throw new InvalidOperationException($"No visible section named '{title}'.");
+    }
+
+    /// <summary>The window the picture is of: the newest open pop-up window, else the main window.</summary>
+    private static Window Target(Window main, IClassicDesktopStyleApplicationLifetime desktop) =>
+        desktop.Windows.LastOrDefault(w => w != main && w.IsVisible) ?? main;
+
+    /// <summary>Sets each <see cref="Sets"/> value on the window's view-model (text, number or true/false),
+    /// then runs <see cref="Run"/>.</summary>
+    private void ApplySets(Window window)
+    {
+        foreach (var (name, text) in Sets)
+        {
+            var vm = window.DataContext ?? throw new InvalidOperationException("The window has no view-model.");
+            var property = vm.GetType().GetProperty(name)
+                ?? throw new InvalidOperationException($"{vm.GetType().Name} has no property '{name}'.");
+            var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+            property.SetValue(vm, type == typeof(string) ? text
+                : Convert.ChangeType(text, type, System.Globalization.CultureInfo.InvariantCulture));
+        }
+        if (Run is { } commandName)
+        {
+            var vm = window.DataContext ?? throw new InvalidOperationException("The window has no view-model.");
+            if (vm.GetType().GetProperty(commandName)?.GetValue(vm) is not System.Windows.Input.ICommand command)
+                throw new InvalidOperationException($"{vm.GetType().Name} has no command '{commandName}'.");
+            command.Execute(null);
+        }
     }
 
     private void Save(Window window, IClassicDesktopStyleApplicationLifetime desktop)

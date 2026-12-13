@@ -37,9 +37,10 @@ SHOTLIST = os.path.join(SHOTS_DIR, "shotlist.json")
 SHOTLIST_MD = os.path.join(REPO, "docs", "internal", "SCREENSHOT_SHOTLIST.md")
 DESKTOP = os.path.join(REPO, "SdsStudio.Desktop")
 DLL = os.path.join(DESKTOP, "bin", "Release", "net10.0", "SdsStudio.dll")
-# Made-up example data a scene can place into the throw-away home ("files" in a scene: home-relative
-# destination -> file in this folder), e.g. three example alert rules. Never real data.
-SCENE_DATA = os.path.join(HERE, "scene-data")
+# Made-up example files a scene can place into the throw-away home ("files" in a scene: home-relative
+# destination -> repository-relative source), e.g. docs/screenshots/scene-data/alert-rules.json or a test
+# fixture such as SdsStudio.Tests/Fixtures/Import/chirp_sample.csv. Never real data. In a scene's "set"
+# values, {home} stands for the throw-away home folder.
 
 # Folders the synthetic card needs that git cannot store (empty) — the same list as
 # SdsStudio.Tests/Support/CardFolderFixture.EmptyFolders.
@@ -105,13 +106,13 @@ def launcher():
 
 
 def place_scene_files(scene, home):
-    """Copy a scene's example files (from SCENE_DATA) into the throw-away home before the program starts."""
+    """Copy a scene's example files (repository-relative sources) into the throw-away home before the program starts."""
     for dest, source in scene.get("files", {}).items():
         target = os.path.normpath(os.path.join(home, dest))
         if os.path.isabs(dest) or not target.startswith(home + os.sep):
             sys.exit(f"Scene file destination must stay inside the throw-away home: {dest}")
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        shutil.copyfile(os.path.join(SCENE_DATA, source), target)
+        shutil.copyfile(os.path.join(REPO, *source.split("/")), target)
 
 
 def capture(doc, row, card):
@@ -139,6 +140,10 @@ def capture(doc, row, card):
             args += ["--select-row", str(scene["select_row"])]
         if scene.get("click"):
             args += ["--click", scene["click"]]
+        for name, value in scene.get("set", {}).items():
+            args += ["--set", f"{name}={value.replace('{home}', home)}"]
+        if scene.get("run"):
+            args += ["--run", scene["run"]]
         if scene.get("scroll_end"):
             args += ["--scroll-end"]
         if scene.get("fake_update"):

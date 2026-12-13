@@ -104,7 +104,7 @@
     "tab": "Alerts",
     "subtab": "Rules",
     "files": {
-     ".config/SdsStudio/alert-rules.json": "alert-rules.json"
+     ".config/SdsStudio/alert-rules.json": "docs/screenshots/scene-data/alert-rules.json"
     }
    }
   },
@@ -249,16 +249,37 @@
    ],
    "shows": "The Export ICS 205 window, with the form details filled in.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "ICS 205 radio plan (CSV or printable form)…",
+    "set": {
+     "IncidentName": "Fox River Flood",
+     "PreparedByName": "Jim, KE4CON",
+     "OperationalPeriodTimeFrom": "07:00",
+     "OperationalPeriodTimeTo": "19:00"
+    }
+   }
   },
   {
    "file": "export-ics214.png",
    "used_by": [
     "user-manual/16-reports-ics214-db-changes.json"
    ],
-   "shows": "The Export ICS 214 Activity Log window, filled in, with five-minute collapsing on: 26 hits become 22 activity rows on 2 pages. Block 7's preview is at the bottom.",
+   "shows": "The Export ICS 214 Activity Log window, filled in, with five-minute collapsing on. Block 7's preview at the bottom says how many hits became activity rows and pages (here, a made-up week of activity).",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Activity",
+    "example_activity": true,
+    "click": "Export ICS 214…",
+    "set": {
+     "IncidentName": "Fox River Flood 2026",
+     "UnitName": "Communications Unit",
+     "HomeAgency": "Sample County ARES",
+     "ResourcesText": "J. Smith, Radio Operator, Sample County ARES",
+     "PreparedByName": "Jim Smith, KE4CON",
+     "CollapseMinutes": "5"
+    }
+   }
   },
   {
    "file": "import-chirp.png",
@@ -267,7 +288,19 @@
    ],
    "shows": "The Import from CHIRP window after an import, with its options and the Import report.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "From CHIRP (CSV file)…",
+    "files": {
+     "Documents/chirp_sample.csv": "SdsStudio.Tests/Fixtures/Import/chirp_sample.csv"
+    },
+    "set": {
+     "FilePath": "{home}/Documents/chirp_sample.csv",
+     "DepartmentName": "chirp_sample",
+     "SkipBecomesAvoid": "true"
+    },
+    "run": "ImportCommand"
+   }
   },
   {
    "file": "import-ics205.png",
@@ -276,7 +309,18 @@
    ],
    "shows": "The Import ICS 205 window. One row was skipped because it is a trunked talkgroup with no frequency.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "From an ICS 205 radio plan (CSV file)…",
+    "files": {
+     "Documents/ics205_sample.csv": "SdsStudio.Tests/Fixtures/Import/ics205_sample.csv"
+    },
+    "set": {
+     "FilePath": "{home}/Documents/ics205_sample.csv",
+     "SystemName": "River Flood"
+    },
+    "run": "ImportCommand"
+   }
   },
   {
    "file": "import-menu-repeaterbook.png",

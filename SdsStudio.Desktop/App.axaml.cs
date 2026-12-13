@@ -33,10 +33,7 @@ public partial class App : Application
             // sdsstudio [card-path] [--live <SDS200 address>]
             var live = System.Array.IndexOf(args, "--live");
             var tab = System.Array.IndexOf(args, "--tab"); // DEV-ONLY, see below
-            var valueIndexes = Preview.ScreenshotMode.SwitchesWithValues
-                .Select(sw => System.Array.IndexOf(args, sw) + 1).Where(i => i > 0).ToHashSet();
-            var card = args.Where((a, i) => !a.StartsWith("--") && (live < 0 || i != live + 1) && (tab < 0 || i != tab + 1)
-                                            && !valueIndexes.Contains(i)).FirstOrDefault();
+            var card = StartupArgs.CardPath(args);
             card ??= services.Settings.Load().LastCardPath is { Length: > 0 } last && Directory.Exists(last) ? last : null;
             if (card is not null) vm.Program.LoadCard(card);
             // Cancel the first shutdown request, ask about unsaved favorites-list changes (Cancel keeps
