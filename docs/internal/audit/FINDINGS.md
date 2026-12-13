@@ -50,7 +50,7 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
-### 2026-12-13 — More guide pictures made by the program (batch 2)
+### 2026-12-13 — More guide pictures made by the program (batch 2, PR #12)
 - ◐ 29 AUTO pictures still need a scene (was 35). Scripted now: Scanner Settings' Custom search ranges and
   Fire tone-out (`--section`), the Alerts Rules tab (three example rules placed by the scene's `files`
   option), and the three Activity pictures (`--example-activity`: 220 made-up hits, a recording and

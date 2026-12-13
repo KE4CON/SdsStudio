@@ -8,7 +8,7 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-13
 
-### More manual pictures taken by the program
+### More manual pictures taken by the program (PR #12)
 
 Six more pictures in the User Manual are now retaken straight from the program: Scanner Settings' **Custom
 search ranges** and **Fire tone-out**, the **Alerts** Rules tab, and the **Activity** tab's Hits, Reports
