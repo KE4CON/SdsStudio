@@ -8,6 +8,17 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-13
 
+### Eleven more manual pictures taken by the program
+
+The program now also retakes the pictures of its pop-up windows: Export ICS 205 and ICS 214, Import from
+CHIRP and from an ICS 205 plan (after an import, with the report), the Discovery results window (with its
+"What was read from the card" section opened), the Import from card report, and the Check against
+database window — before and after **Apply all safe changes**. All of them use made-up test data in a
+throw-away folder. Folder paths in these pictures are blanked out as before.
+
+A small fix came with it: the program's developer-only picture mode could mistake an example value for
+the card's folder when the same option was given twice. It has a test now.
+
 ### More manual pictures taken by the program (PR #12)
 
 Six more pictures in the User Manual are now retaken straight from the program: Scanner Settings' **Custom
