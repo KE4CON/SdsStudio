@@ -134,7 +134,13 @@ def launcher():
 
 
 def place_scene_files(scene, home):
-    """Copy a scene's example files (repository-relative sources) into the throw-away home before the program starts."""
+    """Copy a scene's example files and folders ("files", "home_folders": home-relative destination ->
+    repository-relative source) into the throw-away home before the program starts."""
+    for dest, source in scene.get("home_folders", {}).items():
+        target = os.path.normpath(os.path.join(home, dest))
+        if os.path.isabs(dest) or not target.startswith(home + os.sep):
+            sys.exit(f"Scene folder destination must stay inside the throw-away home: {dest}")
+        shutil.copytree(os.path.join(REPO, *source.split("/")), target)
     for dest, source in scene.get("files", {}).items():
         target = os.path.normpath(os.path.join(home, dest))
         if os.path.isabs(dest) or not target.startswith(home + os.sep):

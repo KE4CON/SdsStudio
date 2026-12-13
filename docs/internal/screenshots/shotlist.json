@@ -196,7 +196,21 @@
    ],
    "shows": "Copy to another card, before Apply: from an SDS100 card to an SDS200 card. One list will be updated (its changes are opened), one is new, and one that is only on the SDS200 card is kept. Folder paths have been blanked out.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "Copy to another card…",
+    "set": {
+     "TargetPath": "{home}/Documents/SDS200 card"
+    },
+    "run": "RefreshCommand",
+    "expand": true,
+    "card_folders": {
+     "BCDx36HP/favorites_lists": "docs/screenshots/scene-data/backups-card/BCDx36HP/favorites_lists"
+    },
+    "home_folders": {
+     "Documents/SDS200 card": "docs/screenshots/scene-data/sync-target-card"
+    }
+   }
   },
   {
    "file": "copy-to-card-report.png",
@@ -205,7 +219,20 @@
    ],
    "shows": "After Apply: every row reads Unchanged (or Keep), and the Report names the backup folder and the files written. Folder paths have been blanked out.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "Copy to another card…",
+    "set": {
+     "TargetPath": "{home}/Documents/SDS200 card"
+    },
+    "run": "ApplyCommand",
+    "card_folders": {
+     "BCDx36HP/favorites_lists": "docs/screenshots/scene-data/backups-card/BCDx36HP/favorites_lists"
+    },
+    "home_folders": {
+     "Documents/SDS200 card": "docs/screenshots/scene-data/sync-target-card"
+    }
+   }
   },
   {
    "file": "database-added.png",

@@ -174,13 +174,18 @@ public sealed class ScreenshotMode
                     {
                         // A question window the command opened (e.g. "Restore just this list?"): answer it.
                         if (ThenClick is { } answer) ClickNamed(Target(window, desktop), answer);
+                        // Fold-outs are opened last, so ones that appear after --run (e.g. a preview's
+                        // "Show the changes") are opened too.
+                        if (Expand)
+                            foreach (var expander in Target(window, desktop).GetVisualDescendants().OfType<Expander>().Where(e => e.IsEffectivelyVisible))
+                                expander.IsExpanded = true;
                         if (ClosePopup && Target(window, desktop) is { } popup && popup != window) popup.Close();
                     }
                     catch (Exception ex) { Console.Error.WriteLine($"Screenshot scene setup failed: {ex.Message}"); }
                     DispatcherTimer.RunOnce(() => Save(Target(window, desktop), desktop),
-                        ClosePopup || ThenClick is not null ? SettleTime : TimeSpan.FromMilliseconds(1));
+                        ClosePopup || ThenClick is not null || Expand ? SettleTime : TimeSpan.FromMilliseconds(1));
                 }, SettleTime);
-            }, Sets.Count > 0 || Run is not null || SelectRows.Count > 0 || Expand ? SettleTime : TimeSpan.FromMilliseconds(1));
+            }, Sets.Count > 0 || Run is not null || SelectRows.Count > 0 ? SettleTime : TimeSpan.FromMilliseconds(1));
         }, SettleTime);
     }
 
@@ -276,8 +281,8 @@ public sealed class ScreenshotMode
     private static Window Target(Window main, IClassicDesktopStyleApplicationLifetime desktop) =>
         desktop.Windows.LastOrDefault(w => w != main && w.IsVisible) ?? main;
 
-    /// <summary>The steps done on the window being pictured (the pop-up, if one opened): rows, fold-outs,
-    /// example values and a command.</summary>
+    /// <summary>The steps done on the window being pictured (the pop-up, if one opened): rows, example
+    /// values and a command. (Fold-outs are opened a moment later, see <see cref="Attach"/>.)</summary>
     private void Finish(Window window)
     {
         if (SelectRows.Count > 0)
@@ -290,9 +295,6 @@ public sealed class ScreenshotMode
             else foreach (var index in SelectRows) list.Selection.Select(index);
             list.ScrollIntoView(SelectRows[0]);
         }
-        if (Expand)
-            foreach (var expander in window.GetVisualDescendants().OfType<Expander>().Where(e => e.IsEffectivelyVisible))
-                expander.IsExpanded = true;
         ApplySets(window);
     }
 
