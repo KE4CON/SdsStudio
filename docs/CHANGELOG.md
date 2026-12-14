@@ -6,6 +6,14 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ---
 
+## 2026-12-14
+
+### RadioReference and RepeaterBook pictures taken by the program (PR #15)
+
+The Import from RadioReference window (after a ZIP-code look-up) and the Import from RepeaterBook window
+(empty, after a search, and after an import) are now retaken by the program itself. They use saved test
+replies, so nothing is sent to RadioReference or RepeaterBook and no account or token is needed.
+
 ## 2026-12-13
 
 ### Eight more manual pictures taken by the program (PR #14)

@@ -445,7 +445,7 @@
    "used_by": [],
    "shows": "",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture). Not used by any guide."
+   "note": "Not used by any guide, so not scripted (kept as the October picture). Remove the row if it stays unused."
   },
   {
    "file": "import-radioreference.png",
@@ -549,7 +549,7 @@
    "used_by": [],
    "shows": "",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture). Not used by any guide."
+   "note": "Not used by any guide, so not scripted (kept as the October picture). Remove the row if it stays unused."
   },
   {
    "file": "map-preview.png",

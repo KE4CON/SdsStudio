@@ -2,7 +2,7 @@
 
 *How SDS Studio works inside, and why it was built that way — the maintainer's book.*
 
-*Generated December 13, 2026 · Markdown is the living source of truth.*
+*Generated December 14, 2026 · Markdown is the living source of truth.*
 
 
 ---
