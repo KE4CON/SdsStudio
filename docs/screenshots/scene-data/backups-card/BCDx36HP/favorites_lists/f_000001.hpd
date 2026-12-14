@@ -1,0 +1,20 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Conventional			Sample County	Off		Conventional	1	1	0	Off	Off	400	Manual	8
+C-Group			Fire	Off	42.315000	-88.448000	15.0	Circle	Off	Global
+C-Freq			Fire Dispatch	Off	154415000	NFM	Tone=C100.0	3	Off	2	0	Off	Auto	Off	On	1	Off
+C-Freq			Fire Tac 2	Off	154280000	NFM		8	Off	2	0	Off	Auto	Off	On	2	Off
+C-Group			Ham	Off	0.000000	0.000000	0.0	Circle	1	Global
+Rectangle		42.5	-88.7	42.1	-88.2
+C-Freq			KE4CON Simplex	Off	146520000	FM		13	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Freq			ARES Net	Off	147030000	FM	Tone=C100.0	13	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Freq			Fox Hunt	Off	146565000	FM		13	Off	2	0	Off	Auto	Off	On	Off	Off
+Trunk			Sample P25	Off		P25Standard	Off	Off	Auto	Ignore	Srch	2	Off	0	Off	Off	Ignore	On	Off	On	
+DQKs_Status		On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On	On
+Site			Sample Site 1	Off	42.300000	-88.400000	20.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+T-Freq	TFreqId=0			Off	851012500	0	Srch
+T-Freq	TFreqId=0			Off	851512500	0	Srch
+BandPlan_P25		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+T-Group			Law	Off	0.000000	0.000000	0.0	Circle	Off
+TGID			Sheriff Dispatch	Off	1001	ALL	2	2	0	Off	Auto	Off	On	Off	Off	Any
+TGID			Sheriff Tac	Off	1002	ALL	7	2	0	Off	Auto	Off	On	Off	Off	Any

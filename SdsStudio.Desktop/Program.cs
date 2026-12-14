@@ -15,7 +15,11 @@ sealed class Program
         if (args.Contains(Preview.MapPreview.Switch)) { Preview.MapPreview.Run(args); return; }
         // Developer-only RepeaterBook window harness with fixture data (see Preview/RepeaterBookPreview.cs).
         if (args.Contains(Preview.RepeaterBookPreview.Switch)) { Preview.RepeaterBookPreview.Run(args); return; }
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        var app = BuildAvaloniaApp();
+        // Developer-only screenshot mode (Linux only, see Preview/ScreenshotMode.cs): draw menus and other
+        // pop-ups inside the window, so a picture of the window includes an open menu.
+        if (args.Contains(Preview.ScreenshotMode.Switch)) app = app.With(new X11PlatformOptions { OverlayPopups = true });
+        app.StartWithClassicDesktopLifetime(args);
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.

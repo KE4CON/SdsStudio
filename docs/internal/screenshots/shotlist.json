@@ -118,14 +118,37 @@
    ],
    "shows": "The Backups window: backups on the left, newest first; on the right, the selected backup compared with the card now. One list has changed since; restoring it would remove two channels. Folder paths have been blanked out.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "Backups…",
+    "set": {
+     "SelectedList": "My Local"
+    },
+    "expand": true,
+    "card_folders": {
+     "BCDx36HP/favorites_lists": "docs/screenshots/scene-data/backups-card/BCDx36HP/favorites_lists",
+     "SdsStudio_backups": "docs/screenshots/scene-data/backups-card/SdsStudio_backups"
+    }
+   }
   },
   {
    "file": "backups-restore-confirm.png",
    "used_by": [],
    "shows": "",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture). Not used by any guide."
+   "scene": {
+    "tab": "Program",
+    "click": "Backups…",
+    "set": {
+     "SelectedList": "My Local"
+    },
+    "expand": true,
+    "run": "RestoreListCommand",
+    "card_folders": {
+     "BCDx36HP/favorites_lists": "docs/screenshots/scene-data/backups-card/BCDx36HP/favorites_lists",
+     "SdsStudio_backups": "docs/screenshots/scene-data/backups-card/SdsStudio_backups"
+    }
+   }
   },
   {
    "file": "backups-restore-report.png",
@@ -134,7 +157,19 @@
    ],
    "shows": "After Restore just this list: a new safety backup (top) was made first, and the Report says where the card's previous state was saved. Paths have been blanked out.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "Backups…",
+    "set": {
+     "SelectedList": "My Local"
+    },
+    "run": "RestoreListCommand",
+    "then_click": "Restore",
+    "card_folders": {
+     "BCDx36HP/favorites_lists": "docs/screenshots/scene-data/backups-card/BCDx36HP/favorites_lists",
+     "SdsStudio_backups": "docs/screenshots/scene-data/backups-card/SdsStudio_backups"
+    }
+   }
   },
   {
    "file": "bulk-edit.png",
@@ -143,7 +178,16 @@
    ],
    "shows": "Bulk Edit after setting Modulation to NFM: one channel changed, two already had NFM, and the two talkgroups were skipped.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "tree": "Sample County,Sample P25",
+    "select_row": "0,1,2,3,4",
+    "set": {
+     "Program.BulkEdit.SelectedField": "Modulation",
+     "Program.BulkEdit.Value": "nfm"
+    },
+    "run": "Program.BulkEdit.ApplyCommand"
+   }
   },
   {
    "file": "copy-to-card-preview.png",
@@ -152,7 +196,21 @@
    ],
    "shows": "Copy to another card, before Apply: from an SDS100 card to an SDS200 card. One list will be updated (its changes are opened), one is new, and one that is only on the SDS200 card is kept. Folder paths have been blanked out.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "Copy to another card…",
+    "set": {
+     "TargetPath": "{home}/Documents/SDS200 card"
+    },
+    "run": "RefreshCommand",
+    "expand": true,
+    "card_folders": {
+     "BCDx36HP/favorites_lists": "docs/screenshots/scene-data/backups-card/BCDx36HP/favorites_lists"
+    },
+    "home_folders": {
+     "Documents/SDS200 card": "docs/screenshots/scene-data/sync-target-card"
+    }
+   }
   },
   {
    "file": "copy-to-card-report.png",
@@ -161,7 +219,20 @@
    ],
    "shows": "After Apply: every row reads Unchanged (or Keep), and the Report names the backup folder and the files written. Folder paths have been blanked out.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "Copy to another card…",
+    "set": {
+     "TargetPath": "{home}/Documents/SDS200 card"
+    },
+    "run": "ApplyCommand",
+    "card_folders": {
+     "BCDx36HP/favorites_lists": "docs/screenshots/scene-data/backups-card/BCDx36HP/favorites_lists"
+    },
+    "home_folders": {
+     "Documents/SDS200 card": "docs/screenshots/scene-data/sync-target-card"
+    }
+   }
   },
   {
    "file": "database-added.png",
@@ -184,7 +255,10 @@
    ],
    "shows": "The freshness line and the amber warning for a database 59 days old, with the reminder to update it with Uniden Sentinel.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Database",
+    "hpdb_age_days": 59
+   }
   },
   {
    "file": "database-zip-search.png",
@@ -361,7 +435,10 @@
    ],
    "shows": "The Import ▾ menu on the Program tab, with its four choices. The card path has been blanked out.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "open_menu": "Import ▾"
+   }
   },
   {
    "file": "import-radioreference-report.png",

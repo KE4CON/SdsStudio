@@ -1,0 +1,6 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Conventional			NOAA Weather	Off		Conventional	1	1	0	Off	Off	400	Manual	8
+C-Group			Weather	Off	0.000000	0.000000	0.0	Circle	1	Global
+C-Freq			WX1	Off	162550000	FM		13	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Freq			WX2	Off	162400000	FM		13	Off	2	0	Off	Auto	Off	On	Off	Off

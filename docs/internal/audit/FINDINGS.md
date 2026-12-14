@@ -50,6 +50,22 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-13 — Guide pictures, batch 4 (PR #14)
+- ◐ 12 AUTO pictures still need a scene (was 20). Scripted now: bulk-edit, import-menu-repeaterbook,
+  database-header-freshness, backups-compare, backups-restore-confirm, backups-restore-report,
+  copy-to-card-preview, copy-to-card-report. New screenshot-mode steps: `--tree`, `--open-menu`,
+  `--then-click`; `--set`/`--run` follow dotted paths and `--set` picks a drop-down choice by its text.
+  capture.py: `hpdb_age_days`, `home_folders`; made-up cards in `docs/screenshots/scene-data/backups-card`
+  and `sync-target-card`. Test: `ScreenshotModeTests` (6).
+- ☑ An open drop-down menu was not in the picture (menus are separate windows on Linux). Screenshot mode now
+  draws pop-ups inside the window (X11 `OverlayPopups`). Side effect found by retaking every picture: the
+  tooltip under the resting mouse pointer appeared in quick-key-planner.png; tooltips are now off in
+  screenshot mode, and a full retake changes only pictures with dates or throw-away folder names in them.
+- ◐ trip-1..4 and database-zip-search were taken on a made-up card ("Prairie State", "Harbor City") that
+  only ever existed in a scratch folder; it must be rebuilt (HPDB + ZIP table) before they can be scripted.
+  import-radioreference* and import-repeaterbook* need fake web-service replies; live.png needs a radio
+  (or a fake one); web-remote-preview.png has never existed.
+
 ### 2026-12-13 — Guide pictures of pop-up windows (batch 3, PR #13)
 - ◐ 20 AUTO pictures still need a scene (was 29). Scripted now: export-ics205, export-ics214, import-chirp,
   import-ics205, discovery-window, discovery-window-read-report, activity-import-from-card-report,
