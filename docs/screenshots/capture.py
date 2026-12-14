@@ -183,8 +183,14 @@ def capture(doc, row):
             args += ["--click", scene["click"]]
         for name, value in scene.get("set", {}).items():
             args += ["--set", f"{name}={value.replace('{home}', home)}"]
+        for name, value in scene.get("set_after", {}).items():
+            args += ["--set-after", f"{name}={value.replace('{home}', home)}"]
         if scene.get("run"):
             args += ["--run", scene["run"]]
+        if scene.get("repeaterbook_results"):
+            args += ["--repeaterbook-results", os.path.join(REPO, *scene["repeaterbook_results"].split("/"))]
+        if scene.get("radioreference_replies"):
+            args += ["--radioreference-replies", os.path.join(REPO, *scene["radioreference_replies"].split("/"))]
         if scene.get("then_click"):
             args += ["--then-click", scene["then_click"]]
         if scene.get("close_popup"):
