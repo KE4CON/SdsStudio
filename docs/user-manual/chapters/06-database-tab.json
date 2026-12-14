@@ -27,7 +27,7 @@
     {"p": "Click **Search**. Each system in the results shows how far away it is, for example **4.4 mi away**. Departments and sites that matched are marked **search match**."},
     {"h2": "Searching Around a ZIP Code"},
     {"steps": ["On the **Location** tab inside **Find systems**, type your ZIP code in **ZIP code (US) or postal code (Canada)**, for example `60098`, and click **Use ZIP code** (or press **Enter**).", "Check **Radius (miles)** — for example `25` — and click **Search**."]},
-    {"image": {"path": "../internal/screenshots/database-zip-search.png", "caption": "A Location search from a ZIP code on a test card: Use ZIP code filled in the latitude and longitude and chose the state; the results include Two-State Interop Net, a system that covers two states.", "width": 6.2, "crop": [10, 10, 1290, 830]}},
+    {"image": {"path": "../internal/screenshots/database-zip-search.png", "caption": "A Location search from a ZIP code on a test card: Use ZIP code filled in the latitude and longitude and chose the state; the results include Two-State Interop Net, a system that covers two states.", "width": 6.2}},
     {"h1": "Search 3: Name"},
     {"table": {"headers": ["Control", "What to type or pick"], "widths": [2.0, 4.5], "rows": [["**Name contains**", "Part of a system, department or site name, for example `Sheriff`. Upper and lower case do not matter. Press **Enter** or click **Search**."], ["**Search in**", "As above: one state, or **All states (slower)**."]]}},
     {"h1": "Reading the Results"},

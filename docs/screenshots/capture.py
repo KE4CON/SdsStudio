@@ -19,6 +19,9 @@ folders pointed at a throw-away folder, so the program cannot see your real acti
 or settings — a picture can never contain your own data. Windows and macOS do not let a program's folders
 be redirected like that, so the command refuses to run there. Without a display it uses Xvfb (xvfb-run).
 
+Map scenes with "online_map" fetch OpenStreetMap tiles (into the throw-away cache, following the OSM tile
+policy) when this computer can reach the tile server; where it is blocked they show the map grid only.
+
 Pictures keep the window size and scale in shotlist.json (1300x880 at 1) because the guides crop and
 blank parts of them by pixel position. Needs the .NET 10 SDK; pure Python standard library otherwise.
 """
@@ -185,6 +188,10 @@ def capture(doc, row):
             args += ["--set", f"{name}={value.replace('{home}', home)}"]
         for name, value in scene.get("set_after", {}).items():
             args += ["--set-after", f"{name}={value.replace('{home}', home)}"]
+        for step in scene.get("steps", []):
+            args += ["--step", step]
+        if scene.get("online_map"):   # street maps when this computer can reach OpenStreetMap; grid only otherwise
+            args += ["--online-map"]
         if scene.get("run"):
             args += ["--run", scene["run"]]
         if scene.get("repeaterbook_results"):

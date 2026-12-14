@@ -267,7 +267,23 @@
    ],
    "shows": "A Location search from a ZIP code on a test card: Use ZIP code filled in the latitude and longitude and chose the state; the results include Two-State Interop Net, a system that covers two states.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Database",
+    "card_folders": {
+     "BCDx36HP/HPDB": "docs/screenshots/scene-data/trip-card/BCDx36HP/HPDB",
+     "BCDx36HP/firmware": "docs/screenshots/scene-data/trip-card/BCDx36HP/firmware"
+    },
+    "steps": [
+     "Database.SearchMode=ByLocation",
+     "Database.ZipCode=10002",
+     "Database.UseZipCodeCommand",
+     "Database.RadiusMiles=10.5",
+     "Database.SearchCommand",
+     "Database.SelectedNode=Harbor City",
+     "Database.Results[Harbor City].IsExpanded=true"
+    ],
+    "hpdb_age_days": 17
+   }
   },
   {
    "file": "database.png",
@@ -652,7 +668,23 @@
    ],
    "shows": "Results for a four-stop trip on a test card with made-up states and ZIP codes, after Pick all. Systems are grouped under the state where you first reach them; clicking one (Prairie Regional P25) draws its departments and sites in reach on the map.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Map",
+    "subtab": "Trip",
+    "online_map": true,
+    "steps": [
+     "Map.Trip.NewStopText=10001,10002,20002,20009",
+     "Map.Trip.AddStopCommand",
+     "Map.Trip.FindCommand",
+     "Map.Trip.PickAllCommand",
+     "Map.Trip.SelectedRow=Prairie Regional P25"
+    ],
+    "card_folders": {
+     "BCDx36HP/HPDB": "docs/screenshots/scene-data/trip-card/BCDx36HP/HPDB",
+     "BCDx36HP/firmware": "docs/screenshots/scene-data/trip-card/BCDx36HP/firmware"
+    }
+   },
+   "note": "Committed with the grid only (taken where OpenStreetMap is blocked). For street maps, retake on your own computer: python docs/screenshots/capture.py trip-1-results.png"
   },
   {
    "file": "trip-2-create-travel-list.png",
@@ -661,7 +693,21 @@
    ],
    "shows": "The Create travel list window, with the suggested name selected so you can type over it.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Map",
+    "subtab": "Trip",
+    "steps": [
+     "Map.Trip.NewStopText=10001,10002,20002,20009",
+     "Map.Trip.AddStopCommand",
+     "Map.Trip.FindCommand",
+     "Map.Trip.PickAllCommand"
+    ],
+    "run": "Map.Trip.CreateTravelListCommand",
+    "card_folders": {
+     "BCDx36HP/HPDB": "docs/screenshots/scene-data/trip-card/BCDx36HP/HPDB",
+     "BCDx36HP/firmware": "docs/screenshots/scene-data/trip-card/BCDx36HP/firmware"
+    }
+   }
   },
   {
    "file": "trip-3-list-created.png",
@@ -670,7 +716,24 @@
    ],
    "shows": "After Create: the status line under the results names the new list, its file and the backup, and reminds you that location-based scanning needs GPS or a location set on the scanner.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Map",
+    "subtab": "Trip",
+    "online_map": true,
+    "steps": [
+     "Map.Trip.NewStopText=10001,10002,20002,20009",
+     "Map.Trip.AddStopCommand",
+     "Map.Trip.FindCommand",
+     "Map.Trip.PickAllCommand"
+    ],
+    "run": "Map.Trip.CreateTravelListCommand",
+    "then_click": "Create",
+    "card_folders": {
+     "BCDx36HP/HPDB": "docs/screenshots/scene-data/trip-card/BCDx36HP/HPDB",
+     "BCDx36HP/firmware": "docs/screenshots/scene-data/trip-card/BCDx36HP/firmware"
+    }
+   },
+   "note": "Committed with the grid only (taken where OpenStreetMap is blocked). For street maps, retake on your own computer: python docs/screenshots/capture.py trip-3-list-created.png"
   },
   {
    "file": "trip-4-click-map-stops.png",
@@ -679,7 +742,23 @@
    ],
    "shows": "Adding stops by clicking the map: Click the map… (Done) is on, three stops have been clicked, and the shaded band around the purple route is the 10-mile corridor.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Map",
+    "subtab": "Trip",
+    "online_map": true,
+    "steps": [
+     "Map.Trip.ToggleDrawingCommand",
+     "Map.Trip.AddPoint(42.3148,-88.4481)",
+     "Map.Trip.AddPoint(42.6000,-88.8800)",
+     "Map.Trip.AddPoint(42.8000,-89.1500)",
+     "Map.Trip.FitRouteCommand"
+    ],
+    "card_folders": {
+     "BCDx36HP/HPDB": "docs/screenshots/scene-data/trip-card/BCDx36HP/HPDB",
+     "BCDx36HP/firmware": "docs/screenshots/scene-data/trip-card/BCDx36HP/firmware"
+    }
+   },
+   "note": "Committed with the grid only (taken where OpenStreetMap is blocked). For street maps, retake on your own computer: python docs/screenshots/capture.py trip-4-click-map-stops.png"
   },
   {
    "file": "update-banner.png",

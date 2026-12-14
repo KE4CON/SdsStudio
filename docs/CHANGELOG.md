@@ -8,6 +8,14 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-14
 
+### Trip planner and ZIP-search pictures taken by the program (PR #16)
+
+The four Trip planner pictures and the Database tab's ZIP-code search are now retaken by the program
+itself, on a made-up test card ("Prairie State" and "Lakeland", with invented ZIP codes) that is now kept
+in the repository with the script that makes it. On a computer that can reach OpenStreetMap the Trip
+pictures show street maps; elsewhere they show the map grid, and the grid versions are what is in the
+manual until they are retaken on the owner's computer.
+
 ### RadioReference and RepeaterBook pictures taken by the program (PR #15)
 
 The Import from RadioReference window (after a ZIP-code look-up) and the Import from RepeaterBook window

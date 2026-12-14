@@ -1,0 +1,14 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Trunk	TrunkId=9001	StateId=0	Two-State Interop Net	Off		P25Standard	Off	Off	Auto	Ignore	Srch	Off	Off	0	Off	Off	Ignore	On	Off	On	
+AreaState	TrunkId=9001	StateId=1
+AreaState	TrunkId=9001	StateId=2
+AreaCounty	TrunkId=9001	CountyId=0
+Site	SiteId=9101	TrunkId=9001	South Simulcast	Off	42.350000	-88.750000	20.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+BandPlan_P25	SiteId=9101	0	0
+T-Freq	TFreqId=0	SiteId=9101		Off	855012500	0	Srch
+Site	SiteId=9102	TrunkId=9001	North Simulcast	Off	42.900000	-89.250000	20.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+BandPlan_P25	SiteId=9102	0	0
+T-Freq	TFreqId=0	SiteId=9102		Off	855512500	0	Srch
+T-Group	TGroupId=9201	TrunkId=9001	Interop	Off	0.000000	0.000000	0.0	Circle	Off
+TGID	Tid=20	TGroupId=9201	Two-State Calling	Off	9001	ALL	2	2	0	Off	Auto	Off	On	Off	Off	Any
