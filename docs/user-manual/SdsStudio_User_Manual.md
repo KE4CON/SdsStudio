@@ -2,7 +2,7 @@
 
 *Every screen, button, and option in SDS Studio, explained in plain language.*
 
-*Generated December 13, 2026 · Markdown is the living source of truth.*
+*Generated December 14, 2026 · Markdown is the living source of truth.*
 
 
 ---

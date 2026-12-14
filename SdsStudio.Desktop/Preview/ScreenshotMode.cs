@@ -13,7 +13,7 @@ namespace SdsStudio.Desktop.Preview;
 /// <summary>
 /// DEVELOPER-ONLY screenshot mode for the guides (KE4CON Engineering Standard 1.3.2, "Screenshots"):
 ///   SdsStudio --screenshot &lt;out.png&gt; --settings-folder &lt;empty temp folder&gt; [--tab &lt;header&gt;] [--subtab &lt;header&gt;]
-///     [--section &lt;title&gt;] [--select-row &lt;n[,n…]&gt;] [--expand] [--close-popup] [--tree &lt;name,name…&gt;] [--open-menu &lt;button text&gt;] [--click &lt;button or menu text&gt;] [--set Name=Value …] [--run CommandName] [--then-click &lt;button text&gt;] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
+///     [--section &lt;title&gt;] [--select-row &lt;n[,n…]&gt;] [--expand] [--close-popup] [--tree &lt;name,name…&gt;] [--open-menu &lt;button text&gt;] [--click &lt;button or menu text&gt;] [--set Name=Value …] [--set-after Name=Value …] [--run CommandName] [--then-click &lt;button text&gt;] [--repeaterbook-results &lt;export.json&gt;] [--radioreference-replies &lt;folder&gt;] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
 /// Runs the real main window on a throw-away settings folder (never the user's), with the update check
 /// and online map tiles off, waits until the window has drawn, renders it at the scale chosen by --scale (default 1), saves the PNG and exits. Driven by docs/screenshots/capture.py and
 /// docs/internal/screenshots/shotlist.json — not shown in any user-facing help.
@@ -32,12 +32,15 @@ public sealed class ScreenshotMode
     public const string ClickSwitch = "--click";
     public const string SelectRowSwitch = "--select-row";
     public const string SetSwitch = "--set";
+    public const string SetAfterSwitch = "--set-after";
     public const string RunSwitch = "--run";
     public const string ExpandSwitch = "--expand";
     public const string ClosePopupSwitch = "--close-popup";
     public const string TreeSwitch = "--tree";
     public const string OpenMenuSwitch = "--open-menu";
     public const string ThenClickSwitch = "--then-click";
+    public const string RepeaterBookResultsSwitch = "--repeaterbook-results";
+    public const string RadioReferenceRepliesSwitch = "--radioreference-replies";
 
     /// <summary>Longest wait for the window to settle before the picture is taken anyway.</summary>
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
@@ -82,6 +85,14 @@ public sealed class ScreenshotMode
     /// e.g. "Restore"); the picture is then of whatever window is newest.</summary>
     public string? ThenClick { get; init; }
 
+    /// <summary>A saved RepeaterBook export (test data, e.g. SdsStudio.Tests/Fixtures/RepeaterBook/export_mchenry.json)
+    /// shown as search results in the Import from RepeaterBook window — no call to RepeaterBook is made.</summary>
+    public string? RepeaterBookResults { get; init; }
+
+    /// <summary>A folder of saved RadioReference replies (the test fixtures): the open Import from
+    /// RadioReference window talks to <see cref="RadioReferenceReplay"/> instead of RadioReference.</summary>
+    public string? RadioReferenceReplies { get; init; }
+
     /// <summary>A button whose drop-down menu to show open, by its text, e.g. "Import ▾".</summary>
     public string? OpenMenu { get; init; }
 
@@ -95,6 +106,10 @@ public sealed class ScreenshotMode
     /// <summary>Example values for the open pop-up window's fields, as view-model property = value
     /// (each from one <c>--set Name=Value</c>), e.g. IncidentName=Fox River Flood. Applied once the window is open.</summary>
     public IReadOnlyList<KeyValuePair<string, string>> Sets { get; init; } = Array.Empty<KeyValuePair<string, string>>();
+
+    /// <summary>Like <see cref="Sets"/>, but applied after <see cref="Run"/> has finished (e.g. picking rows a
+    /// look-up filled in), from <c>--set-after Name=Value</c>.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> SetsAfter { get; init; } = Array.Empty<KeyValuePair<string, string>>();
 
     /// <summary>A command on the open window's view-model to run after <see cref="Sets"/>, by its property
     /// name, e.g. ImportCommand (the Import button, for an "after an import" picture).</summary>
@@ -126,18 +141,25 @@ public sealed class ScreenshotMode
                 .Select(r => int.TryParse(r, out var row) && row >= 0 ? row : throw new ArgumentException($"{SelectRowSwitch} takes row numbers such as 0 or 2,4."))
                 .ToList(),
             Expand = args.Contains(ExpandSwitch), ClosePopup = args.Contains(ClosePopupSwitch),
-            OpenMenu = Arg(OpenMenuSwitch), ThenClick = Arg(ThenClickSwitch),
+            OpenMenu = Arg(OpenMenuSwitch), ThenClick = Arg(ThenClickSwitch), RepeaterBookResults = Arg(RepeaterBookResultsSwitch),
+            RadioReferenceReplies = Arg(RadioReferenceRepliesSwitch),
             TreeItems = (Arg(TreeSwitch) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-            Sets = args.Select((a, i) => (a, i)).Where(x => x.a == SetSwitch && x.i + 1 < args.Count)
-                .Select(x => args[x.i + 1].Split('=', 2)).Where(kv => kv.Length == 2)
-                .Select(kv => new KeyValuePair<string, string>(kv[0], kv[1])).ToList(),
+            Sets = Pairs(args, SetSwitch),
+            SetsAfter = Pairs(args, SetAfterSwitch),
             Run = Arg(RunSwitch),
         };
     }
 
+    /// <summary>Every "Name=Value" given after <paramref name="sw"/>.</summary>
+    private static List<KeyValuePair<string, string>> Pairs(IReadOnlyList<string> args, string sw) =>
+        args.Select((a, i) => (a, i)).Where(x => x.a == sw && x.i + 1 < args.Count)
+            .Select(x => args[x.i + 1].Split('=', 2)).Where(kv => kv.Length == 2)
+            .Select(kv => new KeyValuePair<string, string>(kv[0], kv[1])).ToList();
+
     /// <summary>Arguments this mode consumes (with their values), so the card path is found among the rest.</summary>
     public static readonly string[] SwitchesWithValues = { Switch, SettingsSwitch, SizeSwitch, ScaleSwitch, SubTabSwitch, FakeUpdateSwitch, SectionSwitch,
-        ClickSwitch, SelectRowSwitch, SetSwitch, RunSwitch, TreeSwitch, OpenMenuSwitch, ThenClickSwitch };
+        ClickSwitch, SelectRowSwitch, SetSwitch, SetAfterSwitch, RunSwitch, TreeSwitch, OpenMenuSwitch, ThenClickSwitch, RepeaterBookResultsSwitch,
+        RadioReferenceRepliesSwitch };
     // (--expand, --close-popup, --example-activity and --scroll-end take no value.)
 
     /// <summary>A settings store in the throw-away folder, with network-touching features off.</summary>
@@ -176,6 +198,7 @@ public sealed class ScreenshotMode
                     try
                     {
                         // A question window the command opened (e.g. "Restore just this list?"): answer it.
+                        SetValues(Target(window, desktop), SetsAfter);
                         if (ThenClick is { } answer) ClickNamed(Target(window, desktop), answer);
                         // Fold-outs are opened last, so ones that appear after --run (e.g. a preview's
                         // "Show the changes") are opened too.
@@ -186,7 +209,7 @@ public sealed class ScreenshotMode
                     }
                     catch (Exception ex) { Console.Error.WriteLine($"Screenshot scene setup failed: {ex.Message}"); }
                     DispatcherTimer.RunOnce(() => Save(Target(window, desktop), desktop),
-                        ClosePopup || ThenClick is not null || Expand ? SettleTime : TimeSpan.FromMilliseconds(1));
+                        ClosePopup || ThenClick is not null || Expand || SetsAfter.Count > 0 ? SettleTime : TimeSpan.FromMilliseconds(1));
                 }, SettleTime);
             }, Sets.Count > 0 || Run is not null || SelectRows.Count > 0 ? SettleTime : TimeSpan.FromMilliseconds(1));
         }, SettleTime);
@@ -298,15 +321,42 @@ public sealed class ScreenshotMode
             else foreach (var index in SelectRows) list.Selection.Select(index);
             list.ScrollIntoView(SelectRows[0]);
         }
+        if (RepeaterBookResults is { } export) ShowRepeaterBookResults(window, export);
+        if (RadioReferenceReplies is { } replies)
+        {
+            // The window was opened with the real web service; give it one that replays the saved replies.
+            if (window.DataContext is not ImportRadioReferenceViewModel)
+                throw new InvalidOperationException("The Import from RadioReference window is not open.");
+            var app = (window.Owner?.DataContext as MainViewModel)?.App
+                      ?? throw new InvalidOperationException("The main window's services were not found.");
+            window.DataContext = new ImportRadioReferenceViewModel(app, new RadioReferenceReplay(replies));
+        }
         ApplySets(window);
+    }
+
+    /// <summary>Puts a saved export into the open Import from RepeaterBook window as if it were a search's
+    /// reply (the same as Preview/RepeaterBookPreview.cs). Nothing is sent to RepeaterBook.</summary>
+    private static void ShowRepeaterBookResults(Window window, string path)
+    {
+        if (window.DataContext is not ImportRepeaterBookViewModel vm)
+            throw new InvalidOperationException("The Import from RepeaterBook window is not open.");
+        var export = SdsStudio.Core.Import.RepeaterBook.RepeaterBookJson.Parse(File.ReadAllText(path), out var error, out _)
+                     ?? throw new InvalidDataException(error);
+        vm.Token = "rbuapp_example";
+        vm.SelectedState = SdsStudio.Core.Import.RepeaterBook.RbStates.Find("IL");
+        vm.County = "McHenry";
+        vm.ShowResults(export, "Illinois, McHenry County");
     }
 
     /// <summary>Sets each <see cref="Sets"/> value on the window's view-model (text, number or true/false),
     /// then runs <see cref="Run"/>.</summary>
-    private void ApplySets(Window window)
+    private void ApplySets(Window window) { SetValues(window, Sets); RunCommand(window); }
+
+    private static void SetValues(Window window, IReadOnlyList<KeyValuePair<string, string>> values)
     {
+        if (values.Count == 0) return;
         var root = window.DataContext ?? throw new InvalidOperationException("The window has no view-model.");
-        foreach (var (path, text) in Sets)
+        foreach (var (path, text) in values)
         {
             var (owner, property) = Resolve(root, path);
             var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
@@ -316,6 +366,11 @@ public sealed class ScreenshotMode
                     : Choice(owner, type, text);
             property.SetValue(owner, value);
         }
+    }
+
+    private void RunCommand(Window window)
+    {
+        var root = window.DataContext ?? throw new InvalidOperationException("The window has no view-model.");
         if (Run is { } commandPath)
         {
             var (owner, property) = Resolve(root, commandPath);
@@ -332,10 +387,20 @@ public sealed class ScreenshotMode
         var parts = path.Split('.');
         for (var i = 0; ; i++)
         {
-            var property = owner.GetType().GetProperty(parts[i])
-                ?? throw new InvalidOperationException($"{owner.GetType().Name} has no property '{parts[i]}'.");
-            if (i == parts.Length - 1) return (owner, property);
-            owner = property.GetValue(owner) ?? throw new InvalidOperationException($"'{parts[i]}' is empty.");
+            // "Systems[SARA Network]" = the item of the Systems list known on screen as "SARA Network".
+            var part = parts[i];
+            string? key = null;
+            if (part.EndsWith(']') && part.IndexOf('[') is var open and > 0)
+                (part, key) = (part[..open], part[(open + 1)..^1]);
+            var property = owner.GetType().GetProperty(part)
+                ?? throw new InvalidOperationException($"{owner.GetType().Name} has no property '{part}'.");
+            if (i == parts.Length - 1 && key is null) return (owner, property);
+            owner = property.GetValue(owner) ?? throw new InvalidOperationException($"'{part}' is empty.");
+            if (key is not null)
+                owner = (owner as System.Collections.IEnumerable)?.Cast<object?>()
+                            .FirstOrDefault(item => item is not null && TextOf(item).Contains(key, StringComparer.OrdinalIgnoreCase))
+                        ?? throw new InvalidOperationException($"'{part}' has no item called '{key}'.");
+            if (i == parts.Length - 1) throw new InvalidOperationException($"'{path}' names a list item, not a property.");
         }
     }
 

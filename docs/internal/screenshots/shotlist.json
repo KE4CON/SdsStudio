@@ -445,7 +445,7 @@
    "used_by": [],
    "shows": "",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture). Not used by any guide."
+   "note": "Not used by any guide, so not scripted (kept as the October picture). Remove the row if it stays unused."
   },
   {
    "file": "import-radioreference.png",
@@ -454,7 +454,22 @@
    ],
    "shows": "The Import from RadioReference window: 1. Sign in, 2. Find your county, and 3. Choose what to import.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "From RadioReference…",
+    "radioreference_replies": "SdsStudio.Tests/Fixtures/RadioReference",
+    "set": {
+     "Username": "ke4con",
+     "Password": "example",
+     "AppKey": "example",
+     "ZipCode": "52401"
+    },
+    "run": "LookUpCommand",
+    "set_after": {
+     "Systems[SARA Network].IsSelected": "true",
+     "Categories[Linn County].Items[Linn County].IsSelected": "true"
+    }
+   }
   },
   {
    "file": "import-repeaterbook-report.png",
@@ -463,7 +478,12 @@
    ],
    "shows": "After Import: the Import report starts with the credit line and lists the D-STAR-only repeater as skipped, with a note for each guess (here, an FM bandwidth RepeaterBook did not give).",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "From RepeaterBook (ham repeaters)…",
+    "repeaterbook_results": "SdsStudio.Tests/Fixtures/RepeaterBook/export_mchenry.json",
+    "run": "ImportCommand"
+   }
   },
   {
    "file": "import-repeaterbook-results.png",
@@ -472,14 +492,21 @@
    ],
    "shows": "Import from RepeaterBook after a search, using test data: the token box, the search, the filters and placement options, and the list of repeaters with Selected / Select buttons. The required credit line Data courtesy of RepeaterBook.com. is above the Import button.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "tab": "Program",
+    "click": "From RepeaterBook (ham repeaters)…",
+    "repeaterbook_results": "SdsStudio.Tests/Fixtures/RepeaterBook/export_mchenry.json"
+   }
   },
   {
    "file": "import-repeaterbook.png",
    "used_by": [],
-   "shows": "",
+   "shows": "The Import from RepeaterBook window as it opens, before a search. Not used by any guide yet.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture). Not used by any guide."
+   "scene": {
+    "tab": "Program",
+    "click": "From RepeaterBook (ham repeaters)…"
+   }
   },
   {
    "file": "live-analysis.png",
@@ -522,7 +549,7 @@
    "used_by": [],
    "shows": "",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture). Not used by any guide."
+   "note": "Not used by any guide, so not scripted (kept as the October picture). Remove the row if it stays unused."
   },
   {
    "file": "map-preview.png",

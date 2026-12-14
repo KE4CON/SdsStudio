@@ -45,10 +45,10 @@
 | `import-ics205.png` | tab=Program, click=From an ICS 205 radio plan (CSV file)…, files={'Documents/ics205_sample.csv': 'SdsStudio.Tests/Fixtures/Import/ics205_sample.csv'}, set={'FilePath': '{home}/Documents/ics205_sample.csv', 'SystemName': 'River Flood'}, run=ImportCommand | user-manual/07-import-export.json |
 | `import-menu-repeaterbook.png` | tab=Program, open_menu=Import ▾ | user-manual/07-import-export.json |
 | `import-radioreference-report.png` | not scripted yet | (not used) |
-| `import-radioreference.png` | not scripted yet | user-manual/07-import-export.json |
-| `import-repeaterbook-report.png` | not scripted yet | user-manual/07-import-export.json |
-| `import-repeaterbook-results.png` | not scripted yet | user-manual/07-import-export.json |
-| `import-repeaterbook.png` | not scripted yet | (not used) |
+| `import-radioreference.png` | tab=Program, click=From RadioReference…, radioreference_replies=SdsStudio.Tests/Fixtures/RadioReference, set={'Username': 'ke4con', 'Password': 'example', 'AppKey': 'example', 'ZipCode': '52401'}, run=LookUpCommand, set_after={'Systems[SARA Network].IsSelected': 'true', 'Categories[Linn County].Items[Linn County].IsSelected': 'true'} | user-manual/07-import-export.json |
+| `import-repeaterbook-report.png` | tab=Program, click=From RepeaterBook (ham repeaters)…, repeaterbook_results=SdsStudio.Tests/Fixtures/RepeaterBook/export_mchenry.json, run=ImportCommand | user-manual/07-import-export.json |
+| `import-repeaterbook-results.png` | tab=Program, click=From RepeaterBook (ham repeaters)…, repeaterbook_results=SdsStudio.Tests/Fixtures/RepeaterBook/export_mchenry.json | user-manual/07-import-export.json |
+| `import-repeaterbook.png` | tab=Program, click=From RepeaterBook (ham repeaters)… | (not used) |
 | `live.png` | not scripted yet | (not used) |
 | `map-preview.png` | tab=Map | user-manual/08-map-tab.json |
 | `preferences-2.png` | tab=Preferences, scroll_end=True | user-manual/18-preferences-updates.json |

@@ -50,6 +50,18 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-14 — Guide pictures, batch 5 (PR #15)
+- ◐ Scripted now: import-radioreference, import-repeaterbook, import-repeaterbook-results,
+  import-repeaterbook-report. New screenshot-mode options `--repeaterbook-results` (a saved export shown as
+  results) and `--radioreference-replies` (`Preview/RadioReferenceReplay.cs` replays the saved test replies);
+  `--set`/`--set-after` can name a list item by its text (`Systems[SARA Network].IsSelected=true`).
+  Test: `ScreenshotModeTests` (6).
+- ⏸ live.png and import-radioreference-report.png are AUTO rows no guide uses; left unscripted (the Live
+  chapter uses the LIVE pictures from the real radio).
+- ◐ Still to do: trip-1..4 and database-zip-search need the made-up "Prairie State" card rebuilt (HPDB + ZIP
+  table); the old pictures also show OpenStreetMap tiles, which screenshot mode turns off (the picture
+  would show the grid only) — owner to decide. web-remote-preview.png has never existed.
+
 ### 2026-12-13 — Guide pictures, batch 4 (PR #14)
 - ◐ 12 AUTO pictures still need a scene (was 20). Scripted now: bulk-edit, import-menu-repeaterbook,
   database-header-freshness, backups-compare, backups-restore-confirm, backups-restore-report,

@@ -2,7 +2,7 @@
 
 *Install the app, connect your SDS100 or SDS200, and set up every option — step by step, in plain language.*
 
-*Generated December 13, 2026 · Markdown is the living source of truth.*
+*Generated December 14, 2026 · Markdown is the living source of truth.*
 
 
 ---
