@@ -24,7 +24,7 @@ public class ScreenshotModeTests
             "--screenshot", "out.png", "--settings-folder", "/tmp/s", "--size", "1300x880", "--scale", "2",
             "--subtab", "Quick Keys", "--scroll-end", "--fake-update", "1.1.0", "--section", "Fire tone-out",
             "--select-row", "2,4", "--expand", "--close-popup", "--tree", "Sample County, Sample P25", "--open-menu", "Import ▾", "--then-click", "Restore", "--repeaterbook-results", "rb.json", "--radioreference-replies", "rr", "--click", "Export names to favorites list…", "--example-activity",
-            "--set", "IncidentName=Fox River Flood", "--set", "Note=a=b", "--set-after", "Systems[SARA Network].IsSelected=true", "--run", "ImportCommand", "/cards/x",
+            "--set", "IncidentName=Fox River Flood", "--set", "Note=a=b", "--set-after", "Systems[SARA Network].IsSelected=true", "--step", "Map.Trip.NewStopText=10001,10002", "--step", "Map.Trip.AddStopCommand", "--online-map", "--run", "ImportCommand", "/cards/x",
         })!;
         Assert.Equal(Path.GetFullPath("out.png"), m.OutputPath);
         Assert.Equal("/tmp/s", m.SettingsFolder);
@@ -46,6 +46,8 @@ public class ScreenshotModeTests
         Assert.True(m.ExampleActivity);
         Assert.Equal(new[] { new KeyValuePair<string, string>("IncidentName", "Fox River Flood"), new KeyValuePair<string, string>("Note", "a=b") }, m.Sets);
         Assert.Equal("ImportCommand", m.Run);
+        Assert.Equal(new[] { "Map.Trip.NewStopText=10001,10002", "Map.Trip.AddStopCommand" }, m.Steps);
+        Assert.True(m.OnlineMap);
         Assert.Equal(new[] { new KeyValuePair<string, string>("Systems[SARA Network].IsSelected", "true") }, m.SetsAfter);
     }
 

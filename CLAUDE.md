@@ -82,16 +82,20 @@ Tests — SdsStudio.Tests (xUnit). Every layer-1/2 class gets tests; fakes for t
   `docs/internal/screenshots/shotlist.json` (AUTO / LIVE / PHOTO; `docs/internal/SCREENSHOT_SHOTLIST.md` is
   generated from it). `python docs/screenshots/capture.py [file …]` retakes the AUTO rows that have a
   "scene" by running the real program in its developer-only screenshot mode
-  (`SdsStudio.Desktop/Preview/ScreenshotMode.cs`: `--screenshot`, `--settings-folder`, `--tab`, `--subtab`,
-  `--section`, `--select-row`, `--click`, `--example-activity`, `--scroll-end`, `--fake-update`, `--size`, `--scale`)
-  on a copy of the synthetic test card; a scene's `files` copies made-up data from `docs/screenshots/scene-data/`
-  into the throw-away home (e.g. example alert rules). LINUX ONLY
+  (`SdsStudio.Desktop/Preview/ScreenshotMode.cs`; its class comment lists every switch — tab/sub-tab, clicks,
+  example values, commands, `--step` sequences, pop-up handling) on a fresh copy of the synthetic test card per
+  picture; scenes can add made-up data from `docs/screenshots/scene-data/` (example alert rules, made-up cards
+  with backups, a second radio's card, the trip card made by `make_trip_card.py`). LINUX ONLY
   (WSL works): HOME and the XDG folders point at a throw-away folder so no picture can contain the owner's
   activity history, recordings or settings; it refuses on Windows/macOS, where that is not possible. Xvfb
   when there is no display. Window 1300x880 at scale 1 — the chapters crop and blank areas by pixel position measured on
   these pictures; re-measure a box if a window's layout moves. A PR that changes a window retakes its
   picture; a new window gets a shot-list row. `build_all.py` prints the report (missing / not scripted /
   owner's) after building and after `--check`.
+- DECISION (2026-12-14, Jim): map pictures with `"online_map": true` (the Trip planner) show OpenStreetMap
+  street maps when `capture.py` runs on a computer that can reach the tile server (the owner's), and only the
+  grid elsewhere (cloud sessions, where it is blocked). The grid versions are committed so the manual is
+  always right; a retake on the owner's computer swaps in the street maps with no chapter edits.
 - DECISION (2026-12-12, Jim): the hand-written root `UserManual.md` is RETIRED — the generated User
   Manual (`docs/user-manual/chapters/*.json` → `docs/published/SdsStudio_User_Manual.pdf`) is the only
   user manual. Reason: two manuals meant writing every change twice with nothing catching disagreement;

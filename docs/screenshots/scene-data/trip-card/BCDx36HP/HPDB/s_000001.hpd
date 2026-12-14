@@ -1,0 +1,44 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Conventional	CountyId=101	StateId=1	Oak County	Off		Conventional	Off	Off	0	Off	Off	400	Manual	8
+AreaState	CountyId=101	StateId=1
+AreaCounty	CountyId=101	CountyId=101
+C-Group	CGroupId=1	CountyId=101	Sheriff	Off	42.320000	-88.450000	15.0	Circle	Off	Global
+C-Freq	CFreqId=1	CGroupId=1	Sheriff Dispatch	Off	155610000	NFM		2	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Group	CGroupId=2	CountyId=101	Fire	Off	42.250000	-88.600000	12.0	Circle	Off	Global
+C-Freq	CFreqId=2	CGroupId=2	Fire Dispatch	Off	154415000	NFM	TONE=C100.0	3	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Group	CGroupId=3	CountyId=101	Highway	Off	42.300000	-88.500000	10.0	Circle	Off	Global
+C-Freq	CFreqId=3	CGroupId=3	Highway Dept	Off	155070000	NFM		14	Off	2	0	Off	Auto	Off	On	Off	Off
+Conventional	CountyId=102	StateId=1	Pine County	Off		Conventional	Off	Off	0	Off	Off	400	Manual	8
+AreaState	CountyId=102	StateId=1
+AreaCounty	CountyId=102	CountyId=102
+C-Group	CGroupId=10	CountyId=102	Sheriff	Off	42.600000	-89.050000	8.0	Circle	Off	Global
+C-Freq	CFreqId=10	CGroupId=10	Pine Sheriff	Off	155490000	NFM		2	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Group	CGroupId=11	CountyId=102	Fire	Off	42.480000	-89.150000	8.0	Circle	Off	Global
+C-Freq	CFreqId=11	CGroupId=11	Pine Fire	Off	154340000	NFM		3	Off	2	0	Off	Auto	Off	On	Off	Off
+Conventional	AgencyId=301	StateId=1	Harbor City	Off		Conventional	Off	Off	0	Off	Off	400	Manual	8
+AreaState	AgencyId=301	StateId=1
+AreaCounty	AgencyId=301	CountyId=101
+C-Group	CGroupId=20	AgencyId=301	Harbor City Police	Off	42.430000	-88.620000	6.0	Circle	Off	Global
+C-Freq	CFreqId=20	CGroupId=20	Harbor City Police Disp	Off	154120000	NFM		2	Off	2	0	Off	Auto	Off	On	Off	Off
+Conventional	AgencyId=302	StateId=1	Prairie State Police	Off		Conventional	Off	Off	0	Off	Off	400	Manual	8
+AreaState	AgencyId=302	StateId=1
+AreaCounty	AgencyId=302	CountyId=0
+C-Group	CGroupId=30	AgencyId=302	District 2	Off	42.100000	-88.950000	30.0	Circle	Off	Global
+C-Freq	CFreqId=30	CGroupId=30	District 2 Dispatch	Off	155475000	NFM		2	Off	2	0	Off	Auto	Off	On	Off	Off
+Trunk	TrunkId=1001	StateId=1	Prairie Regional P25	Off		P25Standard	Off	Off	Auto	Ignore	Srch	Off	Off	0	Off	Off	Ignore	On	Off	On	
+AreaState	TrunkId=1001	StateId=1
+AreaCounty	TrunkId=1001	CountyId=101
+Site	SiteId=1101	TrunkId=1001	Woodstock Site	Off	42.330000	-88.470000	20.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+BandPlan_P25	SiteId=1101	0	0
+T-Freq	TFreqId=0	SiteId=1101		Off	851012500	0	Srch
+T-Freq	TFreqId=0	SiteId=1101		Off	851512500	0	Srch
+Site	SiteId=1102	TrunkId=1001	Marengo Site	Off	42.250000	-88.620000	15.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+BandPlan_P25	SiteId=1102	0	0
+T-Freq	TFreqId=0	SiteId=1102		Off	852012500	0	Srch
+T-Group	TGroupId=1201	TrunkId=1001	Regional Fire	Off	42.320000	-88.550000	25.0	Circle	Off
+TGID	Tid=1	TGroupId=1201	Regional Fire Dispatch	Off	1201	ALL	3	2	0	Off	Auto	Off	On	Off	Off	Any
+T-Group	TGroupId=1202	TrunkId=1001	Regional EMS	Off	42.320000	-88.550000	25.0	Circle	Off
+TGID	Tid=2	TGroupId=1202	Regional EMS Dispatch	Off	1301	ALL	4	2	0	Off	Auto	Off	On	Off	Off	Any
+T-Group	TGroupId=1203	TrunkId=1001	Public Works	Off	0.000000	0.000000	0.0	Circle	Off
+TGID	Tid=3	TGroupId=1203	Public Works	Off	3401	ALL	14	2	0	Off	Auto	Off	On	Off	Off	Any

@@ -13,7 +13,7 @@ namespace SdsStudio.Desktop.Preview;
 /// <summary>
 /// DEVELOPER-ONLY screenshot mode for the guides (KE4CON Engineering Standard 1.3.2, "Screenshots"):
 ///   SdsStudio --screenshot &lt;out.png&gt; --settings-folder &lt;empty temp folder&gt; [--tab &lt;header&gt;] [--subtab &lt;header&gt;]
-///     [--section &lt;title&gt;] [--select-row &lt;n[,n…]&gt;] [--expand] [--close-popup] [--tree &lt;name,name…&gt;] [--open-menu &lt;button text&gt;] [--click &lt;button or menu text&gt;] [--set Name=Value …] [--set-after Name=Value …] [--run CommandName] [--then-click &lt;button text&gt;] [--repeaterbook-results &lt;export.json&gt;] [--radioreference-replies &lt;folder&gt;] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
+///     [--section &lt;title&gt;] [--select-row &lt;n[,n…]&gt;] [--expand] [--close-popup] [--tree &lt;name,name…&gt;] [--open-menu &lt;button text&gt;] [--click &lt;button or menu text&gt;] [--set Name=Value …] [--set-after Name=Value …] [--step &lt;step&gt; …] [--online-map] [--run CommandName] [--then-click &lt;button text&gt;] [--repeaterbook-results &lt;export.json&gt;] [--radioreference-replies &lt;folder&gt;] [--example-activity] [--scroll-end] [--fake-update &lt;version&gt;] [--size WxH] [--scale N] [card-path]
 /// Runs the real main window on a throw-away settings folder (never the user's), with the update check
 /// and online map tiles off, waits until the window has drawn, renders it at the scale chosen by --scale (default 1), saves the PNG and exits. Driven by docs/screenshots/capture.py and
 /// docs/internal/screenshots/shotlist.json — not shown in any user-facing help.
@@ -33,6 +33,8 @@ public sealed class ScreenshotMode
     public const string SelectRowSwitch = "--select-row";
     public const string SetSwitch = "--set";
     public const string SetAfterSwitch = "--set-after";
+    public const string StepSwitch = "--step";
+    public const string OnlineMapSwitch = "--online-map";
     public const string RunSwitch = "--run";
     public const string ExpandSwitch = "--expand";
     public const string ClosePopupSwitch = "--close-popup";
@@ -44,6 +46,7 @@ public sealed class ScreenshotMode
 
     /// <summary>Longest wait for the window to settle before the picture is taken anyway.</summary>
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan MapTileTime = TimeSpan.FromSeconds(12);
 
     public required string OutputPath { get; init; }
     public required string SettingsFolder { get; init; }
@@ -111,6 +114,17 @@ public sealed class ScreenshotMode
     /// look-up filled in), from <c>--set-after Name=Value</c>.</summary>
     public IReadOnlyList<KeyValuePair<string, string>> SetsAfter { get; init; } = Array.Empty<KeyValuePair<string, string>>();
 
+    /// <summary>Steps done in order on the main window's view-model once the page is open (each from one
+    /// <c>--step</c>): "Path=Value" sets a value, "PathCommand" runs a command (waiting for it to finish),
+    /// "Path.Method(arg)" calls a method with one text or latitude,longitude argument — e.g.
+    /// Map.Trip.NewStopText=10001,10002 then Map.Trip.AddStopCommand then Map.Trip.FindCommand.</summary>
+    public IReadOnlyList<string> Steps { get; init; } = Array.Empty<string>();
+
+    /// <summary>Leave the map's online tiles on (OpenStreetMap), so a map picture shows streets when the
+    /// computer can reach the tile server; without it, or offline, the map shows its grid only. The tiles
+    /// are fetched into the throw-away cache folder, following the OSM tile usage policy as always.</summary>
+    public bool OnlineMap { get; init; }
+
     /// <summary>A command on the open window's view-model to run after <see cref="Sets"/>, by its property
     /// name, e.g. ImportCommand (the Import button, for an "after an import" picture).</summary>
     public string? Run { get; init; }
@@ -146,6 +160,8 @@ public sealed class ScreenshotMode
             TreeItems = (Arg(TreeSwitch) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
             Sets = Pairs(args, SetSwitch),
             SetsAfter = Pairs(args, SetAfterSwitch),
+            Steps = args.Select((a, i) => (a, i)).Where(x => x.a == StepSwitch && x.i + 1 < args.Count).Select(x => args[x.i + 1]).ToList(),
+            OnlineMap = args.Contains(OnlineMapSwitch),
             Run = Arg(RunSwitch),
         };
     }
@@ -158,9 +174,9 @@ public sealed class ScreenshotMode
 
     /// <summary>Arguments this mode consumes (with their values), so the card path is found among the rest.</summary>
     public static readonly string[] SwitchesWithValues = { Switch, SettingsSwitch, SizeSwitch, ScaleSwitch, SubTabSwitch, FakeUpdateSwitch, SectionSwitch,
-        ClickSwitch, SelectRowSwitch, SetSwitch, SetAfterSwitch, RunSwitch, TreeSwitch, OpenMenuSwitch, ThenClickSwitch, RepeaterBookResultsSwitch,
+        ClickSwitch, SelectRowSwitch, SetSwitch, SetAfterSwitch, StepSwitch, RunSwitch, TreeSwitch, OpenMenuSwitch, ThenClickSwitch, RepeaterBookResultsSwitch,
         RadioReferenceRepliesSwitch };
-    // (--expand, --close-popup, --example-activity and --scroll-end take no value.)
+    // (--expand, --close-popup, --example-activity, --online-map and --scroll-end take no value.)
 
     /// <summary>A settings store in the throw-away folder, with network-touching features off.</summary>
     public SettingsStore CreateSettings()
@@ -170,7 +186,7 @@ public sealed class ScreenshotMode
         store.Update(s => s with
         {
             Updates = s.Updates with { Enabled = false },
-            Map = s.Map with { OnlineEnabled = false },
+            Map = s.Map with { OnlineEnabled = OnlineMap },
         });
         if (ExampleActivity) Preview.ExampleActivity.Fill(store.Load(), DateTime.Now);
         return store;
@@ -183,9 +199,9 @@ public sealed class ScreenshotMode
         // Pop-ups are drawn inside the window in screenshot mode (Program.cs), so a tooltip under the resting
         // mouse pointer would land in the picture: no tooltips.
         ToolTip.SetServiceEnabled(window, false);
-        window.Opened += (_, _) => DispatcherTimer.RunOnce(() =>
+        window.Opened += (_, _) => DispatcherTimer.RunOnce(async () =>
         {
-            try { Arrange(window); }
+            try { Arrange(window); await RunStepsAsync(window); }
             catch (Exception ex) { Console.Error.WriteLine($"Screenshot scene setup failed: {ex.Message}"); }
             // A click may have opened a pop-up window: give it time to open, fill in its example values,
             // then let it draw before the picture.
@@ -208,8 +224,10 @@ public sealed class ScreenshotMode
                         if (ClosePopup && Target(window, desktop) is { } popup && popup != window) popup.Close();
                     }
                     catch (Exception ex) { Console.Error.WriteLine($"Screenshot scene setup failed: {ex.Message}"); }
+                    // Online map tiles take a few seconds to arrive.
                     DispatcherTimer.RunOnce(() => Save(Target(window, desktop), desktop),
-                        ClosePopup || ThenClick is not null || Expand || SetsAfter.Count > 0 ? SettleTime : TimeSpan.FromMilliseconds(1));
+                        OnlineMap ? MapTileTime
+                        : ClosePopup || ThenClick is not null || Expand || SetsAfter.Count > 0 ? SettleTime : TimeSpan.FromMilliseconds(1));
                 }, SettleTime);
             }, Sets.Count > 0 || Run is not null || SelectRows.Count > 0 ? SettleTime : TimeSpan.FromMilliseconds(1));
         }, SettleTime);
@@ -301,6 +319,44 @@ public sealed class ScreenshotMode
             return;
         }
         throw new InvalidOperationException($"No visible section named '{title}'.");
+    }
+
+    /// <summary>Runs <see cref="Steps"/> in order on the main window's view-model.</summary>
+    private async Task RunStepsAsync(Window window)
+    {
+        var root = window.DataContext ?? throw new InvalidOperationException("The window has no view-model.");
+        foreach (var step in Steps)
+        {
+            if (step.EndsWith(')') && step.IndexOf('(') is var open and > 0)
+            {
+                // Path.Method(arg): the method's one parameter is text or a latitude,longitude point.
+                var target = step[..open];
+                var dot = target.LastIndexOf('.');
+                var owner = dot < 0 ? root : Resolve(root, target[..dot]) is var (o, p) ? p.GetValue(o)! : root;
+                var name = dot < 0 ? target : target[(dot + 1)..];
+                var arg = step[(open + 1)..^1];
+                var method = owner.GetType().GetMethods().FirstOrDefault(m => m.Name == name && m.GetParameters().Length == 1)
+                             ?? throw new InvalidOperationException($"{owner.GetType().Name} has no method '{name}' with one parameter.");
+                var type = method.GetParameters()[0].ParameterType;
+                object value = type == typeof(string) ? arg
+                    : type == typeof(SdsStudio.Core.Geo.GeoPoint) && arg.Split(',') is [var lat, var lon]
+                        ? new SdsStudio.Core.Geo.GeoPoint(double.Parse(lat, System.Globalization.CultureInfo.InvariantCulture), double.Parse(lon, System.Globalization.CultureInfo.InvariantCulture))
+                        : throw new InvalidOperationException($"'{step}': can't pass '{arg}' as {type.Name}.");
+                if (method.Invoke(owner, new[] { value }) is Task task) await task;
+            }
+            else if (step.IndexOf('=') is var eq and > 0)
+                SetValues(window, new[] { new KeyValuePair<string, string>(step[..eq], step[(eq + 1)..]) });
+            else
+            {
+                var (owner, property) = Resolve(root, step);
+                switch (property.GetValue(owner))
+                {
+                    case CommunityToolkit.Mvvm.Input.IAsyncRelayCommand async: await async.ExecuteAsync(null); break;
+                    case System.Windows.Input.ICommand command: command.Execute(null); break;
+                    default: throw new InvalidOperationException($"'{step}' is not a command.");
+                }
+            }
+        }
     }
 
     /// <summary>The window the picture is of: the newest open pop-up window, else the main window.</summary>

@@ -50,6 +50,21 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-14 — Trip planner pictures (batch 6, PR #16)
+- ☑ The trip/ZIP pictures' made-up card existed only in an old scratch folder. Rebuilt as
+  `docs/screenshots/scene-data/make_trip_card.py` → `trip-card/` (HPDB + ZipTable, formats from the test
+  fixtures SyntheticHpdb and ZipTableFixture; real positions Woodstock IL → Madison WI, invented names).
+  The four-stop trip finds the same 9 systems over 72.8 miles as the October picture.
+- ☑ Scripted: trip-1-results, trip-2-create-travel-list, trip-3-list-created, trip-4-click-map-stops,
+  database-zip-search. New screenshot-mode options: `--step` (an ordered list of sets, commands — awaited —
+  and one-argument method calls such as `Map.Trip.AddPoint(42.3148,-88.4481)`) and `--online-map`.
+  Test: `ScreenshotModeTests` (6).
+- ◐ Street maps (owner's decision, CLAUDE.md 2026-12-14): the committed trip pictures show the grid only,
+  because tile.openstreetmap.org is blocked in the cloud session; retake trip-1, trip-3 and trip-4 on the
+  owner's computer for street maps. Not checked here how they look with tiles.
+- Remaining: web-remote-preview.png (never existed); live.png and import-radioreference-report.png are
+  unused rows.
+
 ### 2026-12-14 — Guide pictures, batch 5 (PR #15)
 - ◐ Scripted now: import-radioreference, import-repeaterbook, import-repeaterbook-results,
   import-repeaterbook-report. New screenshot-mode options `--repeaterbook-results` (a saved export shown as

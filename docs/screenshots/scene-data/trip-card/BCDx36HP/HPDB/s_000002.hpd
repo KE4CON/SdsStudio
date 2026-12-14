@@ -1,0 +1,32 @@
+TargetModel	BCDx36HP
+FormatVersion	1.00
+Conventional	CountyId=201	StateId=2	Maple County	Off		Conventional	Off	Off	0	Off	Off	400	Manual	8
+AreaState	CountyId=201	StateId=2
+AreaCounty	CountyId=201	CountyId=201
+C-Group	CGroupId=50	CountyId=201	Sheriff	Off	42.850000	-89.200000	15.0	Circle	Off	Global
+C-Freq	CFreqId=50	CGroupId=50	Maple Sheriff	Off	460125000	NFM		2	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Group	CGroupId=51	CountyId=201	Fire	Off	42.900000	-89.100000	10.0	Circle	Off	Global
+C-Freq	CFreqId=51	CGroupId=51	Maple Fire	Off	154265000	NFM		3	Off	2	0	Off	Auto	Off	On	Off	Off
+Conventional	AgencyId=401	StateId=2	Capital City	Off		Conventional	Off	Off	0	Off	Off	400	Manual	8
+AreaState	AgencyId=401	StateId=2
+AreaCounty	AgencyId=401	CountyId=201
+C-Group	CGroupId=60	AgencyId=401	Capital City Police	Off	43.070000	-89.400000	8.0	Circle	Off	Global
+C-Freq	CFreqId=60	CGroupId=60	Capital Police Dispatch	Off	460350000	NFM		2	Off	2	0	Off	Auto	Off	On	Off	Off
+C-Group	CGroupId=61	AgencyId=401	Capital City Fire	Off	43.070000	-89.380000	8.0	Circle	Off	Global
+C-Freq	CFreqId=61	CGroupId=61	Capital Fire Dispatch	Off	154190000	NFM		3	Off	2	0	Off	Auto	Off	On	Off	Off
+Trunk	TrunkId=2001	StateId=2	Lakeland Statewide P25	Off		P25Standard	Off	Off	Auto	Ignore	Srch	Off	Off	0	Off	Off	Ignore	On	Off	On	
+AreaState	TrunkId=2001	StateId=2
+AreaCounty	TrunkId=2001	CountyId=0
+Site	SiteId=2101	TrunkId=2001	Walworth Site	Off	42.600000	-88.450000	25.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+BandPlan_P25	SiteId=2101	0	0
+T-Freq	TFreqId=0	SiteId=2101		Off	853112500	0	Srch
+Site	SiteId=2102	TrunkId=2001	Janesville Site	Off	42.680000	-89.020000	20.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+BandPlan_P25	SiteId=2102	0	0
+T-Freq	TFreqId=0	SiteId=2102		Off	853612500	0	Srch
+Site	SiteId=2103	TrunkId=2001	Capital Site	Off	43.070000	-89.400000	20.0	AUTO	Standard	Wide	Circle	Off	400	Manual	8	Off	Srch	Global
+BandPlan_P25	SiteId=2103	0	0
+T-Freq	TFreqId=0	SiteId=2103		Off	854112500	0	Srch
+T-Group	TGroupId=2201	TrunkId=2001	State Patrol	Off	0.000000	0.000000	0.0	Circle	Off
+TGID	Tid=10	TGroupId=2201	State Patrol District 1	Off	2101	ALL	2	2	0	Off	Auto	Off	On	Off	Off	Any
+T-Group	TGroupId=2202	TrunkId=2001	Statewide Interop	Off	0.000000	0.000000	0.0	Circle	Off
+TGID	Tid=11	TGroupId=2202	Statewide Mutual Aid	Off	2901	ALL	2	2	0	Off	Auto	Off	On	Off	Off	Any
