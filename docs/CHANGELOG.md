@@ -8,7 +8,7 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-15
 
-### The web remote picture, made by the program (PR #17)
+### The web remote picture, made by the program (PR #18)
 
 The manuals now show a real picture of the web remote on a phone: two scanner cards (the first receiving
 and held), the start of Recent hits, and a confirmation message. It is taken from the real station server's
