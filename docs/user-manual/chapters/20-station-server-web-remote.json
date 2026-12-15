@@ -40,7 +40,7 @@
       "A dark page titled **SDS Studio Station** opens. The first time, it asks for the access token (next section).",
       "Within a second or two you see one card per scanner and a **Recent hits** list. Add the page to your home screen or bookmarks for one-tap access."
     ]},
-    {"image": {"path": "../internal/web-remote-preview.png", "caption": "The web remote on a phone: two scanner cards (the first is receiving and held on its channel), and the start of Recent hits with a confirmation message at the bottom.", "width": 2.8}},
+    {"image": {"path": "../internal/screenshots/web-remote-preview.png", "caption": "The web remote on a phone: two scanner cards (the first is receiving and held on its channel), and the start of Recent hits with a confirmation message at the bottom.", "width": 2.8}},
 
     {"h1": "The Access Token"},
     {"p": "The station only answers people who know its **access token**, a long random password made during setup. The first time, a box headed **Access token needed** appears."},

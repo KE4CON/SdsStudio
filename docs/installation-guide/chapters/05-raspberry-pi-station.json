@@ -22,7 +22,7 @@
     {"h1": "What the Station Is"},
     {"p": "The **station server** is a small program that runs on a Raspberry Pi with no screen, keyboard, or mouse. It stays connected to one or more scanners and serves a simple web page. Any phone, tablet, or computer **on the same home network** can open that page in its web browser to see what each scanner is hearing, see recent hits, and control the scanner. Nothing needs to be installed on the phone."},
     {"p": "Every transmission the station hears is also saved on the Pi in a small database (`/var/lib/sdsstudio/activity.db`), so you have a record even when no phone is looking."},
-    {"screenshot": "The station's web page on a phone: the 'SDS Studio Station' header with a green connection pill, one card per scanner showing system, department and channel, and the 'Recent hits' list below. (A real capture of this page exists in the project at docs/internal/web-remote-preview.png.)"},
+    {"image": {"path": "../internal/screenshots/web-remote-preview.png", "caption": "The station's web page on a phone: the SDS Studio Station header with the green Live pill, one card per scanner showing what it is hearing, and the start of the Recent hits list.", "width": 2.8}},
     {"callout": {"kind": "note", "label": "Jargon, in plain words.", "text": "A **server** is just a program that waits for other devices to connect to it. An **access token** is a long password made of random letters and numbers; the station refuses anyone who does not know it. A **port** (here **8536**) is a numbered door on the Pi that the web page comes through."}},
 
     {"h1": "What You Need"},

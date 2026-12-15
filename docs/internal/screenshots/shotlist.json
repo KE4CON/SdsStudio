@@ -457,13 +457,6 @@
    }
   },
   {
-   "file": "import-radioreference-report.png",
-   "used_by": [],
-   "shows": "",
-   "kind": "AUTO",
-   "note": "Not used by any guide, so not scripted (kept as the October picture). Remove the row if it stays unused."
-  },
-  {
    "file": "import-radioreference.png",
    "used_by": [
     "user-manual/07-import-export.json"
@@ -559,13 +552,6 @@
    "shows": "The Waterfall panel running: the buttons along the top, the line count, and the band edges under the picture.",
    "kind": "LIVE",
    "note": "Needs an SDS200 running the waterfall."
-  },
-  {
-   "file": "live.png",
-   "used_by": [],
-   "shows": "",
-   "kind": "AUTO",
-   "note": "Not used by any guide, so not scripted (kept as the October picture). Remove the row if it stays unused."
   },
   {
    "file": "map-preview.png",
@@ -776,11 +762,14 @@
   {
    "file": "web-remote-preview.png",
    "used_by": [
-    "user-manual/20-station-server-web-remote.json"
+    "user-manual/20-station-server-web-remote.json",
+    "installation-guide/05-raspberry-pi-station.json"
    ],
    "shows": "The web remote on a phone: two scanner cards (the first is receiving and held on its channel), and the start of Recent hits with a confirmation message at the bottom.",
    "kind": "AUTO",
-   "note": "Scene not scripted yet: needs a window or state the capture command cannot set up yet (kept as the October picture)."
+   "scene": {
+    "web_remote": "docs/screenshots/scene-data/web-remote.json"
+   }
   }
  ]
 }
