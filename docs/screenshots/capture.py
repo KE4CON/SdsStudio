@@ -106,8 +106,10 @@ def set_hpdb_date(root, day):
 
 
 def build():
-    print("Building SdsStudio.Desktop (Release)…")
+    print("Building SdsStudio.Desktop and SdsStudio.Server (Release)…")
     r = subprocess.run(["dotnet", "build", DESKTOP, "-c", "Release", "-v", "q", "-nologo"])
+    if r.returncode == 0:
+        r = subprocess.run(["dotnet", "build", SERVER, "-c", "Release", "-v", "q", "-nologo"])
     if r.returncode != 0:
         sys.exit("Build failed — fix it, then run capture.py again.")
 
@@ -152,8 +154,83 @@ def place_scene_files(scene, home):
         shutil.copyfile(os.path.join(REPO, *source.split("/")), target)
 
 
+SERVER = os.path.join(REPO, "SdsStudio.Server")
+SERVER_DLL = os.path.join(SERVER, "bin", "Release", "net10.0", "sdsstudio-server.dll")
+
+
+def capture_web_remote(row):
+    """The station server's web remote on a phone (scene "web_remote": a scene-data JSON file). The real
+    server serves its real page on this computer only (127.0.0.1, a throw-away HOME, no scanners); a headless
+    browser sized like a phone then answers the page's /api and /ws requests with the made-up scanners and
+    hits from the JSON file, and clicks one button so its confirmation message shows. Needs Python
+    Playwright (pip install playwright); nothing is sent to any real scanner or over the network."""
+    import datetime as dt
+    import socket
+    import time
+    from playwright.sync_api import sync_playwright
+    scene = row["scene"]
+    with open(os.path.join(REPO, *scene["web_remote"].split("/")), encoding="utf-8") as f:
+        data = json.load(f)
+    now = dt.datetime.now(dt.timezone.utc)
+    hits = [dict({k: v for k, v in h.items() if k != "minutesAgo"},
+                 start=(now - dt.timedelta(minutes=h["minutesAgo"])).isoformat()) for h in data["hits"]]
+    out = os.path.join(SHOTS_DIR, row["file"])
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    token = "example-token-for-pictures-only"
+    with tempfile.TemporaryDirectory(prefix="sdsstudio-shot-") as home:
+        for sub in (".config", os.path.join(".local", "share"), ".cache"):
+            os.makedirs(os.path.join(home, sub), exist_ok=True)
+        # The server refuses to start with no scanners: give it one on a serial port that doesn't exist (it
+        # only retries opening it). The page never sees it — the browser answers /api and /ws itself.
+        config = os.path.join(home, "server.json")
+        with open(config, "w", encoding="utf-8") as f:
+            json.dump({"scanners": [{"id": "placeholder", "name": "Placeholder", "serial": os.path.join(home, "no-such-port")}]}, f)
+        server = subprocess.Popen(["dotnet", SERVER_DLL, "--config", config, "--bind", "127.0.0.1", "--port", str(port), "--token", token],
+                                  env=isolated_env(scene, home), cwd=home, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            for _ in range(100):   # wait for the server to answer
+                try:
+                    with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+                        break
+                except OSError:
+                    time.sleep(0.1)
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch()
+                page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=doc_scale(scene),
+                                        is_mobile=True, has_touch=True)
+                page.route("**/api/scanners", lambda r: r.fulfill(json=data["scanners"]))
+                page.route("**/api/scanners/*/command", lambda r: r.fulfill(json=data["commandReply"]))
+
+                def socket_handler(ws):
+                    ws.send(json.dumps({"type": "hello", "scanners": data["scanners"], "hits": hits}))
+                page.route_web_socket("**/ws*", socket_handler)
+                page.goto(f"http://127.0.0.1:{port}/?token={token}")
+                page.wait_for_selector("article.card")
+                page.wait_for_timeout(500)
+                click = data.get("click")
+                if click:
+                    page.locator("article.card").nth(click["scanner"]).get_by_role("button", name=click["button"], exact=True).click()
+                    page.wait_for_timeout(600)
+                page.screenshot(path=out)
+                browser.close()
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+    ok = os.path.isfile(out)
+    print(("  ✓ " if ok else "  ✗ ") + row["file"])
+    return ok
+
+
+def doc_scale(scene):
+    return scene.get("scale", 2)
+
+
 def capture(doc, row):
     scene = row["scene"]
+    if scene.get("web_remote"):
+        return capture_web_remote(row)
     card = prepare_card(doc, scene)
     out = os.path.join(SHOTS_DIR, row["file"])
     with tempfile.TemporaryDirectory(prefix="sdsstudio-shot-") as home:

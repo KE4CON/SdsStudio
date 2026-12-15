@@ -50,6 +50,17 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-15 — Web remote picture; every AUTO picture scripted (PR #17)
+- ☑ web-remote-preview.png never existed (the User Manual showed a placeholder; its path also pointed at
+  docs/internal/ instead of docs/internal/screenshots/, and the Installation Guide had a text placeholder).
+  capture.py's new `web_remote` scene runs the real sdsstudio-server on 127.0.0.1 (throw-away HOME, a
+  placeholder scanner on a serial port that doesn't exist) and a 390x844 headless browser at scale 2
+  whose /api and /ws answers come from `docs/screenshots/scene-data/web-remote.json`; it clicks Scan so the
+  confirmation shows. Needs Python Playwright. Both guides now use the picture.
+- ☑ live.png and import-radioreference-report.png (no guide used them) removed from the shot list and repo.
+- Result: 45 of 45 AUTO pictures are made by capture.py (3 trip pictures to retake on the owner's computer
+  for street maps); 4 LIVE pictures remain the owner's.
+
 ### 2026-12-14 — Engineering Standard 1.4.1 (PR #17)
 
 Compared the 1.4.0 copy at `51b7202` with the shared standard. Checked the 12 generated files against `sync_standard.py` output from Engineering-Standards commit `5cca288`. This check covers the standards files only. Application behavior was outside its scope.

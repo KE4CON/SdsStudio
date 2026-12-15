@@ -1,0 +1,22 @@
+{
+ "about": "Made-up station data for the web-remote picture (capture.py, scene web_remote). Field names are the station server's JSON (ScannerSnapshot and hit records, camelCase). Hit times are minutes before now.",
+ "scanners": [
+  {"id": "sds200", "name": "SDS200 (shack)", "connection": "UDP 192.168.1.50", "status": "connected", "model": "SDS200", "firmware": "Version 1.27.00",
+   "mode": "Scan Mode", "favoritesList": "My Local", "system": "Sample County", "department": "Fire", "channel": "Fire Dispatch",
+   "frequency": "154.4150MHz", "tgid": "", "serviceType": "Fire Dispatch", "signal": 4, "volume": 12, "squelch": 3,
+   "receiving": true, "channelHold": true, "departmentHold": false, "systemHold": false},
+  {"id": "sds100", "name": "SDS100 (kitchen)", "connection": "USB /dev/ttyACM0", "status": "connected", "model": "SDS100", "firmware": "Version 1.23.04",
+   "mode": "Scan Mode", "favoritesList": "My Local", "system": "Sample P25", "department": "Law", "channel": "Sheriff Dispatch",
+   "frequency": "851.0125MHz", "tgid": "1001", "serviceType": "Law Dispatch", "signal": 2, "volume": 9, "squelch": 2,
+   "receiving": false, "channelHold": false, "departmentHold": false, "systemHold": false}
+ ],
+ "hits": [
+  {"scannerId": "sds200", "scannerName": "SDS200 (shack)", "minutesAgo": 1, "seconds": 14, "system": "Sample County", "department": "Fire", "channel": "Fire Dispatch", "frequency": "154.4150MHz", "tgid": ""},
+  {"scannerId": "sds100", "scannerName": "SDS100 (kitchen)", "minutesAgo": 2, "seconds": 6, "system": "Sample P25", "department": "Law", "channel": "Sheriff Dispatch", "frequency": "", "tgid": "1001"},
+  {"scannerId": "sds200", "scannerName": "SDS200 (shack)", "minutesAgo": 4, "seconds": 9, "system": "Sample County", "department": "Fire", "channel": "Fire Tac 2", "frequency": "154.2800MHz", "tgid": ""},
+  {"scannerId": "sds100", "scannerName": "SDS100 (kitchen)", "minutesAgo": 6, "seconds": 3, "system": "Sample P25", "department": "Law", "channel": "Sheriff Tac", "frequency": "", "tgid": "1002"},
+  {"scannerId": "sds200", "scannerName": "SDS200 (shack)", "minutesAgo": 9, "seconds": 21, "system": "Sample County", "department": "Ham", "channel": "KE4CON Simplex", "frequency": "146.5200MHz", "tgid": ""}
+ ],
+ "commandReply": {"ok": true, "message": "Scanning again on SDS100 (kitchen)."},
+ "click": {"scanner": 1, "button": "Scan"}
+}

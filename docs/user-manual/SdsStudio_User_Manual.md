@@ -2,7 +2,7 @@
 
 *Every screen, button, and option in SDS Studio, explained in plain language.*
 
-*Generated December 14, 2026 · Markdown is the living source of truth.*
+*Generated December 15, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -3019,7 +3019,7 @@ Installing, choosing scanners, making the access token, and keeping the service 
 4. A dark page titled **SDS Studio Station** opens. The first time, it asks for the access token (next section).
 5. Within a second or two you see one card per scanner and a **Recent hits** list. Add the page to your home screen or bookmarks for one-tap access.
 
-![The web remote on a phone: two scanner cards (the first is receiving and held on its channel), and the start of Recent hits with a confirmation message at the bottom.](../internal/web-remote-preview.png)
+![The web remote on a phone: two scanner cards (the first is receiving and held on its channel), and the start of Recent hits with a confirmation message at the bottom.](../internal/screenshots/web-remote-preview.png)
 
 *Figure: The web remote on a phone: two scanner cards (the first is receiving and held on its channel), and the start of Recent hits with a confirmation message at the bottom.*
 

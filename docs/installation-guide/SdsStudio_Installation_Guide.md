@@ -2,7 +2,7 @@
 
 *Install the app, connect your SDS100 or SDS200, and set up every option — step by step, in plain language.*
 
-*Generated December 14, 2026 · Markdown is the living source of truth.*
+*Generated December 15, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -692,7 +692,9 @@ The **station server** is a small program that runs on a Raspberry Pi with no sc
 
 Every transmission the station hears is also saved on the Pi in a small database (`/var/lib/sdsstudio/activity.db`), so you have a record even when no phone is looking.
 
-> _[Figure: The station's web page on a phone: the 'SDS Studio Station' header with a green connection pill, one card per scanner showing system, department and channel, and the 'Recent hits' list below. (A real capture of this page exists in the project at docs/internal/web-remote-preview.png.)]_
+![The station's web page on a phone: the SDS Studio Station header with the green Live pill, one card per scanner showing what it is hearing, and the start of the Recent hits list.](../internal/screenshots/web-remote-preview.png)
+
+*Figure: The station's web page on a phone: the SDS Studio Station header with the green Live pill, one card per scanner showing what it is hearing, and the start of the Recent hits list.*
 
 > **Jargon, in plain words.** — A **server** is just a program that waits for other devices to connect to it. An **access token** is a long password made of random letters and numbers; the station refuses anyone who does not know it. A **port** (here **8536**) is a numbered door on the Pi that the web page comes through.
 
