@@ -50,6 +50,10 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-14 — Engineering Standard 1.4.1 (PR #17)
+
+Compared the 1.4.0 copy at `51b7202` with the shared standard. Checked the 12 generated files against `sync_standard.py` output from Engineering-Standards commit `5cca288`. This check covers the standards files only. Application behavior was outside its scope.
+
 ### 2026-12-14 — Trip planner pictures (batch 6, PR #16)
 - ☑ The trip/ZIP pictures' made-up card existed only in an old scratch folder. Rebuilt as
   `docs/screenshots/scene-data/make_trip_card.py` → `trip-card/` (HPDB + ZipTable, formats from the test

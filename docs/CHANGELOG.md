@@ -8,6 +8,9 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-14
 
+- **Engineering Standard 1.4.1 (PR #17).** Updated the shared rules from 1.4.0. Before proposing a change, check prior decisions, corrections and commitments. Explain what changed and keep the approved choice until the owner agrees to a replacement.
+
+
 ### Trip planner and ZIP-search pictures taken by the program (PR #16)
 
 The four Trip planner pictures and the Database tab's ZIP-code search are now retaken by the program
