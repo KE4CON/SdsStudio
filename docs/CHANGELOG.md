@@ -6,6 +6,10 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ---
 
+## 2026-12-19 — Emergency operations
+
+- Sync KE4CON 1.5.0 for Claude and Codex. P17 review remains open. No operator trial is claimed.
+
 ## 2026-12-15
 
 ### The web remote picture, made by the program (PR #18)

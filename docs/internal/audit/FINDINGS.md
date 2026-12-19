@@ -255,3 +255,7 @@ Scope: every `.hpd`/`.cfg`/`.avd`/`.inf` file on the card (77 files, ~57 MB).
 - ☑ Review findings across core, services, protocol and hosts — fixed in `feat/fix-bugs` (see that merge).
 - ☑ Flaky LCN monitor/finder test — now polls for push events and is order-independent.
 - ☑ A 500 ms fake-transport timeout flaked under full-suite load — raised to 5 s (CLAUDE.md coding standards).
+
+## 2026-12-19 | P17 review pending
+
+Recover from an unavailable memory card without writing to it or losing the backup. Record assistance needed and results before claiming verification.
