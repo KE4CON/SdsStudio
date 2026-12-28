@@ -8,6 +8,12 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-27
 
+### Mac: sound works when SDS Studio is opened from Finder (PR #22)
+
+On a Mac, SDS Studio found the free SoX program, which plays the scanner's sound, only when it was started from
+Terminal. Opened from Finder or the Dock, it said SoX was missing even when it was installed. It now also looks
+in the folders where Homebrew and MacPorts install programs.
+
 ### Use the full program through the station (PR #21)
 
 The **Live** tab has a third way to connect: **Station**. Type the address and access token of a station server

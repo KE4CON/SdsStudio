@@ -61,6 +61,13 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-27 — SoX on Jim's Mac (PR #22)
+- Method: SoX 14.4.2 installed with Homebrew on the MacBook (Apple Silicon). The program's own macOS sound output was
+  started twice: with Terminal's PATH, and with the short PATH an app opened from Finder gets.
+- ☑ With Finder's PATH, "Could not start SoX 'play'" although SoX was installed. Fixed: `MacStreamOutput.FindPlayer`
+  also looks in the Homebrew and MacPorts folders. Test: `Mac_player_is_found_when_the_app_is_opened_from_Finder`.
+- ☐ Nobody has yet confirmed by ear that sound from a real SDS200 is clear on this Mac.
+
 ### 2026-12-27 — The desktop program through a station (PR #21)
 - Method: MacBook (macOS), the real main window (its own temporary settings folder) connected to the real
   `sdsstudio-server` with a simulated SDS200 behind it. No scanner or Pi was involved, and both programs ran on

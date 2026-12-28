@@ -477,6 +477,25 @@ public class ScannerAudioPlayerTests
     }
 
     [Fact]
+    public void Mac_player_is_found_when_the_app_is_opened_from_Finder()
+    {
+        // Found on Jim's Mac, 2026-12-27: Finder's PATH has no Homebrew folder, so SoX was "missing".
+        var root = Directory.CreateTempSubdirectory("sdsplay_").FullName;
+        try
+        {
+            var onPath = Directory.CreateDirectory(Path.Combine(root, "path")).FullName;
+            var usual = Directory.CreateDirectory(Path.Combine(root, "homebrew")).FullName;
+            Assert.Equal("play", MacStreamOutput.FindPlayer(onPath, [usual]));      // nowhere: the plain "install SoX" message follows
+            File.WriteAllText(Path.Combine(usual, "play"), "");
+            Assert.Equal(Path.Combine(usual, "play"), MacStreamOutput.FindPlayer(onPath, [usual]));
+            Assert.Equal(Path.Combine(usual, "play"), MacStreamOutput.FindPlayer(null, [usual]));
+            File.WriteAllText(Path.Combine(onPath, "play"), "");
+            Assert.Equal(Path.Combine(onPath, "play"), MacStreamOutput.FindPlayer(onPath, [usual]));   // PATH wins
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public async Task Missing_audio_player_keeps_streaming_for_recording()
     {
         await using var server = new FakeScannerAudioServer { Packets = FakeScannerAudioServer.MakePackets(5) };
