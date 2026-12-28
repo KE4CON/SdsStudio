@@ -79,7 +79,14 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 - ☐ When the first finished release is out, take `--version 0.9.0-beta.1` and the "not available yet" boxes out of the
   Installation Guide (Chapters 1 to 5, 8 and 9) and the checklists.
 - ☐ An SDS200 cabled straight to a Pi: test checklist, Raspberry Pi section 2.
-- ☐ Still old: the four live-*.png pictures and web-remote-preview.png (see the two entries below).
+- ☐ Still old: the four live-*.png pictures and web-remote-preview.png (see the PR #20 and #21 entries).
+
+### 2026-12-27 — SoX on Jim's Mac (PR #22)
+- Method: SoX 14.4.2 installed with Homebrew on the MacBook (Apple Silicon). The program's own macOS sound output was
+  started twice: with Terminal's PATH, and with the short PATH an app opened from Finder gets.
+- ☑ With Finder's PATH, "Could not start SoX 'play'" although SoX was installed. Fixed: `MacStreamOutput.FindPlayer`
+  also looks in the Homebrew and MacPorts folders. Test: `Mac_player_is_found_when_the_app_is_opened_from_Finder`.
+- ☐ Nobody has yet confirmed by ear that sound from a real SDS200 is clear on this Mac.
 
 ### 2026-12-27 — The desktop program through a station (PR #21)
 - Method: MacBook (macOS), the real main window (its own temporary settings folder) connected to the real

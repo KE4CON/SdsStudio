@@ -2560,7 +2560,7 @@ public ScannerAudioPlayer(ScannerAudioPlayerOptions options, Func<IAudioStreamOu
 }
 ```
 
-**How it works.** The Linux and macOS outputs share `PipeStreamOutput`, which starts the player process and writes raw little-endian 16-bit mono samples to its standard input. A missing player produces a plain-language message naming the package to install:
+**How it works.** The Linux and macOS outputs share `PipeStreamOutput`, which starts the player process and writes raw little-endian 16-bit mono samples to its standard input. The macOS output looks for SoX on `PATH` and then in the usual Homebrew and MacPorts folders, because an app opened from Finder gets a `PATH` without them. A missing player produces a plain-language message naming the package to install:
 
 ```
 protected override string MissingPlayerMessage =>
