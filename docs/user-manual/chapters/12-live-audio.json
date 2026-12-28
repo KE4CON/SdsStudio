@@ -22,11 +22,13 @@
     {"p": "The SDS200 can send what it is receiving over your home network, as a live audio stream. SDS Studio plays that stream on your computer, so you can listen from another room. The scanner uses a standard way of streaming called **RTSP** (Real Time Streaming Protocol) on network port 554, carrying telephone-quality sound."},
     {"p": "The **SDS100 has no network port**, so this panel is for the SDS200 only. If you are connected to an SDS100, the panel says **The connected scanner is an SDS100 — it can't send audio over the network.** and the listen button is faded."},
 
+    {"p": "**Connected through a station?** The sound then comes through the station too (Chapter 11). There is no address to fill in: the panel says **Sound comes through the station**. Several computers and phones can listen at once. If the station has no sound for the scanner, the panel says **The station has no sound for this scanner.** and the listen button is faded."},
+
     {"h1": "Before You Start"},
     {"bullets": [
       "The SDS200 must be on your network, and you should know its address (shown in the scanner's network settings menu — see your scanner's manual).",
       "**Mac:** install the free **SoX** program first. **Linux and Raspberry Pi:** the `aplay` program must be installed. **Windows:** nothing extra. The Installation Guide covers each.",
-      "**Only one program can listen at a time.** Close ProScan, Sentinel's audio, a web player, or another copy of SDS Studio first.",
+      "**Only one program can listen straight to the scanner at a time** (this does not apply through a station). Close ProScan, Sentinel's audio, a web player, or another copy of SDS Studio first.",
       "For recording, also click **Connect** at the top of the Live tab, so SDS Studio knows when each transmission starts and ends."
     ]},
 

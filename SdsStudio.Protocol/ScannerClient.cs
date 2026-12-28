@@ -85,6 +85,11 @@ public sealed class ScannerClient : IAsyncDisposable
     /// <summary>Raised for every AST,BAND_SCOPE data line.</summary>
     public event Action<BandScopeSample>? BandScopeReceived;
     public event Action<ScannerResponse>? Unsolicited;
+    /// <summary>
+    /// Raised for EVERY complete reply, as received; the flag is true when it answered a request. For passing
+    /// a scanner on to another computer (the station relay). Raised on the transport's thread: keep it quick.
+    /// </summary>
+    public event Action<ScannerResponse, bool>? ResponseReceived;
     public event Action<Exception>? Faulted;
 
     public Task OpenAsync(CancellationToken ct = default) => _transport.OpenAsync(ct);
@@ -125,6 +130,7 @@ public sealed class ScannerClient : IAsyncDisposable
                 _pending = null;
             }
         }
+        ResponseReceived?.Invoke(r, match is not null);
         match?.TrySetResult(r);
 
         bool handled = r.Command switch

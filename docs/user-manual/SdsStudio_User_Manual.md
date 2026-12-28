@@ -1596,9 +1596,9 @@ Discovery listens to a range or a trunked system and logs what it hears. Stored 
 
 # 11. The Live Tab: Connecting and Controlling
 
-*Connect to the scanner over USB or (SDS200) the network, read its display, hold, avoid and skip, press its keys, and follow the list of recent hits.*
+*Connect to the scanner over USB, over the network (SDS200) or through a station, read its display, hold, avoid and skip, press its keys, and follow the list of recent hits.*
 
-> **In a nutshell** — On the **Live** tab choose **USB serial** and pick the port, or choose **Network (SDS200)** and type the scanner's address (for example `192.168.1.50`). Click **Connect**. The green **Connected** badge appears and the dark card on the left shows what the scanner is doing. Use **Hold channel**, **Avoid (temporary)**, **Resume scan**, **◀ Previous** and **Next ▶** to control it. Every transmission appears under **Recent hits** and is saved to the **Activity** tab.
+> **In a nutshell** — On the **Live** tab choose **USB serial** and pick the port, or choose **Network (SDS200)** and type the scanner's address (for example `192.168.1.50`). If a Raspberry Pi looks after the scanner, choose **Station** instead. Click **Connect**. The green **Connected** badge appears and the dark card on the left shows what the scanner is doing. Use **Hold channel**, **Avoid (temporary)**, **Resume scan**, **◀ Previous** and **Next ▶** to control it. Every transmission appears under **Recent hits** and is saved to the **Activity** tab.
 
 
 ## Before You Connect
@@ -1612,13 +1612,13 @@ Discovery listens to a range or a trunked system and logs what it hears. Stored 
 
 ### Which Connection Should I Use?
 
-|  | USB serial | Network (SDS200) |
-| --- | --- | --- |
-| Works with | SDS100 and SDS200 | SDS200 only |
-| Distance | As long as the USB cable | Anywhere on your home network |
-| Audio through the computer | No | Yes (Chapter 12) |
-| Opening the card | Not while the cable is in Serial mode — switch to Mass Storage | Not over the network — use Mass Storage or a card reader |
-| Good for | A handheld on your desk | A base scanner in another room |
+|  | USB serial | Network (SDS200) | Station |
+| --- | --- | --- | --- |
+| Works with | SDS100 and SDS200 | SDS200 only | SDS100 and SDS200 |
+| Distance | As long as the USB cable | Anywhere on your home network | Anywhere on your home network |
+| Audio through the computer | No | Yes (Chapter 12) | Yes, for an SDS200 whose sound the station has (Chapter 12) |
+| Opening the card | Not while the cable is in Serial mode — switch to Mass Storage | Not over the network — use Mass Storage or a card reader | Not through the station — use Mass Storage or a card reader |
+| Good for | A handheld on your desk | A base scanner in another room | A scanner beside a Raspberry Pi, used from several computers and phones |
 
 
 ## Connecting Over USB
@@ -1641,6 +1641,27 @@ SDS Studio remembers your choice and the port for next time.
 Network control uses the SDS200's UDP port 50536. UDP (User Datagram Protocol) is a simple way of sending short messages over a network.
 
 > **Keep it on your home network.** — The SDS200's control port has no password. Never forward it to the internet from your router. To control a scanner from away from home, use a VPN (virtual private network) or the station server's web remote on your home network (Chapter 20).
+
+
+## Connecting Through a Station (Raspberry Pi)
+
+If a Raspberry Pi or another computer runs the SDS Studio **station server** (Chapter 20), this computer can use its scanner. Everything goes through the station: what the scanner shows, the buttons, the waterfall, site analysis and the sound. This computer never talks to the scanner itself, so it only needs to reach the station.
+
+1. Click **Station**. A second row of boxes appears under the first.
+2. In **Station address**, type the address you open the station's web page with, for example `192.168.1.40`. You can leave out `http://` and `:8536`. Use your station's own address, not this example.
+3. In **Access token**, type the same token the web page asks for (Chapter 20). It shows as dots.
+4. Click **Connect**. The status line says **Contacting the station at …**, and then **Connected to the SDS200 (station …).**
+5. If the station has more than one scanner, a **Scanner** list appears. Pick one, then click **Connect** again.
+
+SDS Studio remembers the address, the scanner and the token for next time. The token is kept on this computer in the file for passwords, apart from the other settings.
+
+Up to 8 computers can use one scanner through the station at once. They share the one scanner: if somebody holds a channel, it is held for everybody. Each computer keeps its own **Activity** history while it is connected, and the station keeps the full one.
+
+> **Same version on both.** — The station and this computer both need a version of SDS Studio that has the **Station** choice. If the station is older, connecting fails with **The station doesn't have that scanner any more, or it runs an older SDS Studio.** Update the station (Installation Guide, Chapter 5).
+
+> **Home network or VPN only.** — As with the web page, never forward the station's port to the internet. With plain `http` the token travels unencrypted on your network. With the station's `https` setting it is encrypted, but SDS Studio accepts the certificate the station makes for itself, so it cannot prove which computer answered.
+
+> **Not yet confirmed on a real radio.** — Connecting through a station has been tried only with a simulated scanner. A real SDS200 with a Raspberry Pi is still to be checked.
 
 
 ## The Connection Badge
@@ -1743,6 +1764,9 @@ Saving some settings on the **Alerts** or **Preferences** tabs restarts the live
 - **This USB port reaches the scanner's helper chip … move the USB cable from the back port to the FRONT USB port …** — The cable is in the SDS200's back USB socket. Move it to the front socket, press **. / no** (Serial Port), click **↻**, pick the new port (it has a different number) and click **Connect**.
 - **Pick a serial port (set the scanner's USB mode to Serial), or choose Network for an SDS200.** — Choose a port, or switch to Network.
 - **Type the SDS200's IP address (for example 192.168.1.50) first.** — Fill in the box beside **Network (SDS200)**.
+- **No station answered at …** — Check the address by opening the station's web page in this computer's browser. If the page does not open either, the station is off, its address has changed, or this computer is on another network.
+- **The station didn't accept the access token.** — Type the token again exactly; capital and small letters matter. Chapter 20 shows how to read it on the Pi.
+- **The station isn't connected to … right now.** or **The station lost contact with …** — The station is working but its scanner is off or unplugged. SDS Studio keeps trying and carries on when the scanner is back.
 - **The serial port is in use by another program, or you don't have permission to open it.** — Close Sentinel, ProScan or other scanner software. On Linux, make sure you logged out and back in after installing (Installation Guide, Chapter 4).
 - **The scanner did not answer. Check that it is turned on, the cable or IP address is right, and (USB) its USB mode is set to Serial.** — Check each of those, then click **Connect** again.
 - **That serial port isn't there any more.** — Plug the scanner in, click **↻**, and pick the port again.
@@ -1765,12 +1789,14 @@ The SDS200 can send what it is receiving over your home network, as a live audio
 
 The **SDS100 has no network port**, so this panel is for the SDS200 only. If you are connected to an SDS100, the panel says **The connected scanner is an SDS100 — it can't send audio over the network.** and the listen button is faded.
 
+**Connected through a station?** The sound then comes through the station too (Chapter 11). There is no address to fill in: the panel says **Sound comes through the station**. Several computers and phones can listen at once. If the station has no sound for the scanner, the panel says **The station has no sound for this scanner.** and the listen button is faded.
+
 
 ## Before You Start
 
 - The SDS200 must be on your network, and you should know its address (shown in the scanner's network settings menu — see your scanner's manual).
 - **Mac:** install the free **SoX** program first. **Linux and Raspberry Pi:** the `aplay` program must be installed. **Windows:** nothing extra. The Installation Guide covers each.
-- **Only one program can listen at a time.** Close ProScan, Sentinel's audio, a web player, or another copy of SDS Studio first.
+- **Only one program can listen straight to the scanner at a time** (this does not apply through a station). Close ProScan, Sentinel's audio, a web player, or another copy of SDS Studio first.
 - For recording, also click **Connect** at the top of the Live tab, so SDS Studio knows when each transmission starts and ends.
 
 
@@ -3002,7 +3028,8 @@ The **station server** (`sdsstudio-server`) is a program with no window. It is d
 - connects to one or more SDS100 and SDS200 scanners, by USB serial or (SDS200) the network, and reconnects by itself if one drops;
 - logs every hit to its activity database, exactly like the desktop app;
 - passes on an SDS200's sound over your home network, to several phones and computers at once;
-- serves a **web remote**: a single page you open in any phone, tablet or computer browser, with no app to install and no internet needed.
+- serves a **web remote**: a single page you open in any phone, tablet or computer browser, with no app to install and no internet needed;
+- lets the full SDS Studio program on your other computers use the scanner as if it were connected there.
 
 The web remote is deliberately simple — what is playing, four control buttons, and **Listen**. Programming the card, the database, the map, settings, reports and alerts stay in the desktop app.
 
@@ -3078,9 +3105,16 @@ The SDS200 can send its sound over the network, and the station passes it on. Th
 
 Several people can listen at the same time. The SDS200 itself is reported to allow only one listener, so the station makes that one connection and copies the sound to everybody. It connects only while someone is listening, and lets go of the scanner about 10 seconds after the last person stops.
 
-> **Close other listening programs.** — While the station is playing the scanner's sound, another program that connects **straight to the scanner** (ProScan, or SDS Studio's own **Audio** panel using the SDS200's address) may not get any, and the other way round. Listen through the station on every device instead.
+> **Close other listening programs.** — While the station is playing the scanner's sound, another program that connects **straight to the scanner** (ProScan, or SDS Studio's own **Audio** panel when it is connected with **Network (SDS200)**) may not get any, and the other way round. Listen through the station on every device instead.
 
 > **Not yet confirmed on a real radio.** — Listening through the station has been tried only with a simulated scanner and a computer's browser. A real SDS200, a Raspberry Pi and phones are still to be checked, including whether the sound keeps playing when the phone's screen is locked.
+
+
+## Using the Full Program Through the Station
+
+On a Windows, Mac or Linux computer you can use the whole **Live** tab instead of the web page, including the waterfall, site analysis, recording and the rig link. In SDS Studio, open **Live**, click **Station**, type the station's address and access token, and click **Connect**. Chapter 11 has every step.
+
+Programming the scanner's memory card still needs the card itself, or the scanner's USB cable, at your computer.
 
 
 ## Recent Hits

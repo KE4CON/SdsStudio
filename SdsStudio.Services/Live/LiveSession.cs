@@ -58,6 +58,9 @@ public sealed class LiveSession : IAsyncDisposable
     public MqttSink? Mqtt { get; }
     public RigLinkService? RigLink { get; private set; }
 
+    /// <summary>The station the scanner is reached through, or null when connected directly (or not at all).</summary>
+    public StationLink? Station { get; private set; }
+
     /// <summary>The connected scanner (null before <see cref="Connect"/>).</summary>
     public StationScanner? Scanner => _host?.Scanners.FirstOrDefault();
     public ScannerAudioPlayer? Audio => _audio;
@@ -87,16 +90,29 @@ public sealed class LiveSession : IAsyncDisposable
         catch (Exception ex) { Report($"Couldn't load alert rules: {ex.Message}"); }
     }
 
-    /// <summary>Starts polling the scanner described by <paramref name="connection"/>. Safe to call again to reconnect elsewhere.</summary>
-    public async Task ConnectAsync(ConnectionSettings connection, string? displayName = null)
+    /// <summary>How long a command may take through a station: longer than the station's own wait for the scanner.</summary>
+    private static readonly TimeSpan StationCommandTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Starts polling the scanner described by <paramref name="connection"/>, or the one behind
+    /// <paramref name="station"/> when given. Safe to call again to reconnect elsewhere.
+    /// </summary>
+    public async Task ConnectAsync(ConnectionSettings connection, string? displayName = null, StationLink? station = null)
     {
         await DisconnectAsync();
+        var hostOptions = _hostOptions;
+        if (station is not null)
+        {
+            hostOptions ??= new StationHostOptions();
+            if (hostOptions.CommandTimeout < StationCommandTimeout) hostOptions = hostOptions with { CommandTimeout = StationCommandTimeout };
+        }
         var config = new ScannerConfig
         {
             Id = DesktopScannerId,
-            Name = displayName ?? (connection.UseNetwork ? "SDS200" : "Scanner"),
-            Serial = connection.UseNetwork ? null : connection.SerialPort,
-            Udp = connection.UseNetwork ? connection.Host : null,
+            Name = displayName ?? station?.ScannerName ?? (connection.UseNetwork ? "SDS200" : "Scanner"),
+            Station = station,
+            Serial = station is not null || connection.UseNetwork ? null : connection.SerialPort,
+            Udp = station is null && connection.UseNetwork ? connection.Host : null,
             UdpPort = connection.UdpPort,
             HitsCsv = string.IsNullOrWhiteSpace(connection.HitLogCsv) ? null : connection.HitLogCsv,
         };
@@ -108,7 +124,8 @@ public sealed class LiveSession : IAsyncDisposable
         var sinks = new List<IHitSink> { Activity };
         if (Mqtt is not null) sinks.Add(Mqtt);
 
-        _host = new StationHost([config], _hostOptions, sinks);
+        Station = station;
+        _host = new StationHost([config], hostOptions, sinks);
         _host.StateChanged += s => StateChanged?.Invoke(s);
         _host.HitLogged += h => HitLogged?.Invoke(h);
         var scanner = _host.Scanners[0];
@@ -136,15 +153,17 @@ public sealed class LiveSession : IAsyncDisposable
 
     // ---- SDS200 network audio + recording + transcription (Phase 12) --------------------------
 
-    /// <summary>Starts SDS200 network audio. Recording/transcription follow <see cref="AudioSettings"/>.</summary>
+    /// <summary>Starts SDS200 network audio, through the station when connected to one. Recording/transcription follow <see cref="AudioSettings"/>.</summary>
     public async Task StartAudioAsync(AudioSettings audio)
     {
         await StopAudioAsync();
-        if (string.IsNullOrWhiteSpace(audio.ScannerHost)) { Report("Network audio needs the SDS200's IP address."); return; }
+        var station = Station;
+        if (station is null && string.IsNullOrWhiteSpace(audio.ScannerHost)) { Report("Network audio needs the SDS200's IP address."); return; }
 
         _audio = new ScannerAudioPlayer(new ScannerAudioPlayerOptions
         {
-            Stream = audio.ToStreamOptions(),
+            Stream = station is null ? audio.ToStreamOptions() : null,
+            StreamFactory = station is null ? null : () => new StationAudioStream(station),
             OutputDevice = string.IsNullOrWhiteSpace(audio.OutputDevice) ? null : audio.OutputDevice,
         });
         _audio.Volume = audio.Volume;
@@ -209,6 +228,7 @@ public sealed class LiveSession : IAsyncDisposable
     {
         await StopAudioAsync();
         if (_host is not null) { await _host.DisposeAsync(); _host = null; }
+        Station = null;
     }
 
     public async ValueTask DisposeAsync()

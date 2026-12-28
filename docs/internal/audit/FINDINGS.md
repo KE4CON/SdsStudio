@@ -61,6 +61,18 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-27 — The desktop program through a station (PR #21)
+- Method: MacBook (macOS), the real main window (its own temporary settings folder) connected to the real
+  `sdsstudio-server` with a simulated SDS200 behind it. No scanner or Pi was involved, and both programs ran on
+  one computer, so Wi-Fi delay and dropouts were not tried.
+- Result: a wrong token was refused in plain words; then status, a department hold and its release, the waterfall
+  and the audio connection all worked through the station. Speaker output was not heard: this Mac has no SoX.
+- Tests: `StationRelayTests` (exact replies, shared status polling, refused commands, time-outs, waterfall sharing,
+  lost scanner and lost station, wrong token, HTTPS, sound, and the Live tab from Connect to Disconnect).
+- ☐ Real SDS200 and Raspberry Pi over Wi-Fi: test checklist section 16, the Station steps.
+- ☐ The four live-*.png pictures predate the **Station** choice. They need Jim's SDS200 (marked retake).
+- ☐ The published PDFs and checklists were not rebuilt (final files are built on Windows).
+
 ### 2026-12-27 — Shared station audio (PR #20)
 - Method: MacBook (macOS), the real `sdsstudio-server`, a simulated SDS200 (UDP commands plus an RTSP/RTP server
   sending a 440 Hz tone, one second on, one second off), and the web page in a Chromium browser. No scanner, Pi or

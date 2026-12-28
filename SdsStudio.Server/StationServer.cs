@@ -238,6 +238,36 @@ public sealed class StationServer : IAsyncDisposable
             _log.LogInformation("Web remote from {Remote} disconnected.", remote);
         });
 
+        app.Map("/ws/scanner", async (HttpContext ctx) =>
+        {
+            if (!ctx.WebSockets.IsWebSocketRequest)
+            {
+                ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await ctx.Response.WriteAsync("WebSocket only.");
+                return;
+            }
+            var id = ctx.Request.Query["scanner"].ToString();
+            var remote = ctx.Connection.RemoteIpAddress;
+            if (_host.Find(id) is not { } scanner)
+            {
+                ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+                await ctx.Response.WriteAsJsonAsync(new { error = "not_found", message = $"No scanner with id '{id}'." }, JsonOptions);
+                return;
+            }
+            using var relay = scanner.TryOpenRelay();
+            if (relay is null)
+            {
+                _log.LogWarning("Refused SDS Studio at {Remote} for {Scanner}: too many computers already.", remote, id);
+                ctx.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                await ctx.Response.WriteAsJsonAsync(new { error = "busy", message = "Too many computers are using this scanner already." }, JsonOptions);
+                return;
+            }
+            using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+            _log.LogInformation("SDS Studio at {Remote} is using {Scanner}.", remote, id);
+            await RunRelayAsync(ws, relay, ctx);
+            _log.LogInformation("SDS Studio at {Remote} stopped using {Scanner}.", remote, id);
+        });
+
         app.Map("/ws/audio", async (HttpContext ctx) =>
         {
             if (!ctx.WebSockets.IsWebSocketRequest)
@@ -284,16 +314,34 @@ public sealed class StationServer : IAsyncDisposable
     // ---- WebSocket --------------------------------------------------------------------------
 
     /// <summary>
-    /// Runs <paramref name="send"/> until the client leaves or the server stops, then closes the socket
-    /// properly. Incoming messages are ignored (commands use POST); a close ends the session.
+    /// SDS Studio on another computer, using the scanner through this station. Incoming text = one scanner
+    /// command; outgoing {type:"data",text} = the scanner's words, {type:"error",message} = the station lost it.
     /// </summary>
-    private async Task RunSocketAsync(WebSocket ws, CancellationToken aborted, Func<CancellationToken, Task> send)
+    private async Task RunRelayAsync(WebSocket ws, StationRelay relay, HttpContext ctx) =>
+        await RunSocketAsync(ws, ctx.RequestAborted, async ct =>
+        {
+            await foreach (var m in relay.Outgoing.ReadAllAsync(ct))
+                await (m.IsError ? SendAsync(ws, new { type = "error", message = m.Text }, ct)
+                                 : SendAsync(ws, new { type = "data", text = m.Text }, ct));
+        }, async (command, ct) =>
+        {
+            var outcome = await relay.HandleAsync(command, ct);
+            if (outcome is RelayOutcome.Refused)
+                _log.LogWarning("Refused a scanner command from {Remote}: it is not one SDS Studio uses.", ctx.Connection.RemoteIpAddress);
+        });
+
+    /// <summary>
+    /// Runs <paramref name="send"/> until the client leaves or the server stops, then closes the socket
+    /// properly. Incoming text goes to <paramref name="receiveText"/>, or is ignored; a close ends the session.
+    /// </summary>
+    private async Task RunSocketAsync(WebSocket ws, CancellationToken aborted, Func<CancellationToken, Task> send,
+        Func<string, CancellationToken, Task>? receiveText = null)
     {
         // The send loop stops on client abort or server shutdown. The receive side only stops on client
         // abort or a close frame, so on shutdown we can still send a proper close and wait for the reply.
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(aborted, _app.Lifetime.ApplicationStopping);
         using var receiveCts = CancellationTokenSource.CreateLinkedTokenSource(aborted);
-        var receive = ReceiveUntilClosedAsync(ws, receiveCts.Token, cts);
+        var receive = ReceiveUntilClosedAsync(ws, receiveCts.Token, cts, receiveText);
         try { await send(cts.Token); }
         catch (OperationCanceledException) { }
         catch (WebSocketException ex) { _log.LogDebug("WebSocket ended: {Message}", ex.Message); }
@@ -382,7 +430,8 @@ public sealed class StationServer : IAsyncDisposable
         finally { _host.HitLogged -= OnHit; }
     }
 
-    private static async Task ReceiveUntilClosedAsync(WebSocket ws, CancellationToken ct, CancellationTokenSource session)
+    private static async Task ReceiveUntilClosedAsync(WebSocket ws, CancellationToken ct, CancellationTokenSource session,
+        Func<string, CancellationToken, Task>? receiveText)
     {
         var buffer = new byte[MaxIncomingWsMessageBytes];
         try
@@ -391,6 +440,10 @@ public sealed class StationServer : IAsyncDisposable
             {
                 var r = await ws.ReceiveAsync(buffer, ct);
                 if (r.MessageType == WebSocketMessageType.Close) break;
+                if (receiveText is null) continue;
+                // Every valid message is one short text line; anything else isn't SDS Studio talking.
+                if (!r.EndOfMessage || r.MessageType != WebSocketMessageType.Text) break;
+                await receiveText(Encoding.UTF8.GetString(buffer, 0, r.Count), session.Token);
             }
         }
         catch (Exception ex) when (ex is WebSocketException or OperationCanceledException) { }

@@ -18,7 +18,10 @@ public sealed record AudioPlayerStatus(AudioPlayerState State, string Message, s
 
 public sealed class ScannerAudioPlayerOptions
 {
-    public required RtspAudioStreamOptions Stream { get; init; }
+    /// <summary>The scanner to connect to directly. Give this or <see cref="StreamFactory"/>.</summary>
+    public RtspAudioStreamOptions? Stream { get; init; }
+    /// <summary>Makes a fresh connection for every attempt when the sound doesn't come straight from the scanner.</summary>
+    public Func<IScannerAudioStream>? StreamFactory { get; init; }
     /// <summary>Output device (see <see cref="IAudioStreamOutput.Start"/>); null = default.</summary>
     public string? OutputDevice { get; init; }
     /// <summary>False = receive/record only (e.g. a headless Pi with no speaker).</summary>
@@ -42,13 +45,14 @@ public sealed class ScannerAudioPlayer : IPcmSource, IAsyncDisposable
 
     private readonly ScannerAudioPlayerOptions _options;
     private readonly Func<IAudioStreamOutput> _outputFactory;
+    private readonly Func<IScannerAudioStream> _streamFactory;
     private readonly object _lock = new();
     private CancellationTokenSource? _cts;
     private Task? _run;
     private Task? _outputTask;
     private Channel<short[]>? _outputQueue;
     private IAudioStreamOutput? _output;
-    private RtspAudioStream? _stream;
+    private IScannerAudioStream? _stream;
     private double _volume = 1.0;
     private volatile bool _muted;
     private AudioPlayerStatus _status = new(AudioPlayerState.Stopped, "Stopped", null, null);
@@ -58,6 +62,9 @@ public sealed class ScannerAudioPlayer : IPcmSource, IAsyncDisposable
     public ScannerAudioPlayer(ScannerAudioPlayerOptions options, Func<IAudioStreamOutput>? outputFactory = null)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
+        _streamFactory = options.StreamFactory
+            ?? (options.Stream is { } direct ? () => new RtspAudioStream(direct)
+                : throw new ArgumentException("Give a scanner address (Stream) or a StreamFactory.", nameof(options)));
         _outputFactory = outputFactory ?? AudioDevices.CreateStreamOutput;
     }
 
@@ -116,9 +123,9 @@ public sealed class ScannerAudioPlayer : IPcmSource, IAsyncDisposable
         {
             while (!ct.IsCancellationRequested)
             {
+                var stream = _streamFactory();
                 SetStatus(everConnected || lastError is not null ? AudioPlayerState.Reconnecting : AudioPlayerState.Connecting,
-                    $"Connecting to {RtspClient.BuildUrl(_options.Stream.Host, _options.Stream.Port, _options.Stream.Path)}", lastError);
-                var stream = new RtspAudioStream(_options.Stream);
+                    $"Connecting to {stream.Url}", lastError);
                 stream.FrameReceived += OnFrame;
                 lock (_lock) _stream = stream;
                 try
@@ -126,8 +133,8 @@ public sealed class ScannerAudioPlayer : IPcmSource, IAsyncDisposable
                     await stream.StartAsync(ct).ConfigureAwait(false);
                     everConnected = true;
                     delay = _options.InitialReconnectDelay;
-                    EnsureOutput(stream.Format?.ClockRate ?? G711.SampleRate);
-                    SetStatus(AudioPlayerState.Playing, $"Playing {stream.Url} ({stream.Format?.EncodingName}/{stream.Format?.ClockRate}, {_options.Stream.Transport})", null);
+                    EnsureOutput(stream.SampleRate);
+                    SetStatus(AudioPlayerState.Playing, $"Playing {stream.Url} ({stream.FormatDescription})", null);
                     await stream.Completion.WaitAsync(ct).ConfigureAwait(false);
                     lastError = "The audio stream ended.";
                 }

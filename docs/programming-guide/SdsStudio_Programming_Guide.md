@@ -3177,7 +3177,7 @@ if (token.Length == 0)
 
 ### Routes and authentication
 
-The API is small: `GET /api/scanners`, `GET /api/scanners/{id}`, `POST /api/scanners/{id}/command`, `GET /api/hits`, the `/ws` WebSocket, and the `/ws/audio?scanner={id}` WebSocket. One middleware adds security headers to every response and requires the token on every `/api` and `/ws` request, as `Authorization: Bearer …` or `?token=`. The page at `/` holds no data and is served to anyone, so it can ask for the token:
+The API is small: `GET /api/scanners`, `GET /api/scanners/{id}`, `POST /api/scanners/{id}/command`, `GET /api/hits`, the `/ws` WebSocket, the `/ws/audio?scanner={id}` WebSocket, and the `/ws/scanner?scanner={id}` WebSocket. One middleware adds security headers to every response and requires the token on every `/api` and `/ws` request, as `Authorization: Bearer …` or `?token=`. The page at `/` holds no data and is served to anyone, so it can ask for the token:
 
 ```
 app.Use(async (ctx, next) =>
@@ -3239,6 +3239,28 @@ A connected page first receives a `hello` message with every scanner's snapshot 
 | Binary | Continuously | Sound in the announced format, one byte per sample |
 
 An unknown scanner, or one without audio, is refused with 404, and a listener over the limit of 20 with 503. The page decodes mu-law itself and queues the pieces on the browser's audio clock, a quarter of a second ahead. It does not use AudioWorklet, because browsers offer that only on HTTPS pages and the station normally serves plain HTTP.
+
+
+### The desktop app through a station
+
+**What it does.** `/ws/scanner` lets SDS Studio on another computer use a scanner that the station looks after. On the desktop, `StationScannerTransport` (in `StationLink.cs`) is one more `IScannerTransport`, so `ScannerClient`, `LiveSession`, the waterfall and site analysis run unchanged. On the station, a `StationRelay` checks each command and passes it to the station's own `ScannerClient`.
+
+**Why it was built this way.** The alternative was to teach the desktop to use the web API. That API carries a summary for a phone page: no waterfall, no site analysis, no unit IDs. Carrying the scanner's own words keeps one code path for all three kinds of connection.
+
+| Message on `/ws/scanner` | Direction | Content |
+| --- | --- | --- |
+| Text, one command | Desktop to station | The command as `ScannerClient` writes it, for example `MDL` and a carriage return |
+| Text `data` | Station to desktop | `text`: one complete reply or push, exactly as the scanner sent it |
+| Text `error` | Station to desktop | `message`: why the scanner cannot be reached. The desktop treats it as a lost connection and retries |
+
+- **Only known commands pass.** `StationRelay.AllowedCommands` lists the codes SDS Studio itself uses. Anything else, anything with a control character in it, and `AST` raw data output (binary, which would garble every reply) is answered with `ERR` and never reaches the scanner. A new `ScannerClient` command must be added to the list, or it will not work through a station.
+- **Status requests cost nothing extra.** `GSI` is answered from the station's own last poll while that is at most two poll intervals old, so eight computers load the scanner no more than one.
+- **Waterfall lines go only to those watching.** The scanner has one on/off switch, so a computer that stops watching does not switch it off for the others. When the last one stops or vanishes, the station sends the stop itself.
+- **A command the scanner ignores gets no answer**, and the desktop's own time limit applies. `LiveSession` allows at least 5 seconds through a station, longer than the station's own wait.
+
+**Sound.** `IScannerAudioStream` is the seam: `RtspAudioStream` talks to the scanner and `StationAudioStream` reads `/ws/audio`. `ScannerAudioPlayer` takes a `StreamFactory` and does not know which it has, so volume, recording and reconnecting are the same.
+
+**The certificate.** A station started with `--https` makes a new certificate every time, so the desktop cannot remember it. `StationLink` accepts a certificate that carries the station's name. That encrypts the link, but anyone could make such a certificate, so it does not prove who answered. The token travels in the `Authorization` header, never in an address.
 
 
 ### The inline web page
@@ -3334,7 +3356,7 @@ Secrets are a separate record whose `ToString` prints `AppSecrets(hidden)`, and 
 - The server refuses to run without a token, compares it in constant time, and serves a page that never trusts scanner text as HTML.
 - Settings are always load-modify-save; secrets live in their own owner-only file.
 
-> **Maintainer's rule** — Hosts send `StationCommand`s, never wire strings; every new route goes behind the token middleware; and every settings change goes through `SettingsStore.Update`, never a freshly constructed `AppSettings`.
+> **Maintainer's rule** — Hosts send `StationCommand`s, never wire strings (the server hands `/ws/scanner` text to `StationRelay` without looking inside); every new route goes behind the token middleware; and every settings change goes through `SettingsStore.Update`, never a freshly constructed `AppSettings`.
 
 
 # 12. Rig Link and Updates

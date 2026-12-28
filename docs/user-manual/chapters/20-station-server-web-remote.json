@@ -11,6 +11,7 @@
     "Reading a scanner card",
     "Hold, Avoid, Scan and Next",
     "Listening to the scanner",
+    "Using the full program through the station",
     "Recent hits",
     "The connection badge",
     "Where the station keeps its history",
@@ -27,7 +28,8 @@
       "connects to one or more SDS100 and SDS200 scanners, by USB serial or (SDS200) the network, and reconnects by itself if one drops;",
       "logs every hit to its activity database, exactly like the desktop app;",
       "passes on an SDS200's sound over your home network, to several phones and computers at once;",
-      "serves a **web remote**: a single page you open in any phone, tablet or computer browser, with no app to install and no internet needed."
+      "serves a **web remote**: a single page you open in any phone, tablet or computer browser, with no app to install and no internet needed;",
+      "lets the full SDS Studio program on your other computers use the scanner as if it were connected there."
     ]},
     {"p": "The web remote is deliberately simple — what is playing, four control buttons, and **Listen**. Programming the card, the database, the map, settings, reports and alerts stay in the desktop app."},
 
@@ -93,8 +95,12 @@
       "Tap **Stop listening** when you are done. Tapping **Listen** on another scanner's card switches to that one."
     ]},
     {"p": "Several people can listen at the same time. The SDS200 itself is reported to allow only one listener, so the station makes that one connection and copies the sound to everybody. It connects only while someone is listening, and lets go of the scanner about 10 seconds after the last person stops."},
-    {"callout": {"kind": "important", "label": "Close other listening programs.", "text": "While the station is playing the scanner's sound, another program that connects **straight to the scanner** (ProScan, or SDS Studio's own **Audio** panel using the SDS200's address) may not get any, and the other way round. Listen through the station on every device instead."}},
+    {"callout": {"kind": "important", "label": "Close other listening programs.", "text": "While the station is playing the scanner's sound, another program that connects **straight to the scanner** (ProScan, or SDS Studio's own **Audio** panel when it is connected with **Network (SDS200)**) may not get any, and the other way round. Listen through the station on every device instead."}},
     {"callout": {"kind": "note", "label": "Not yet confirmed on a real radio.", "text": "Listening through the station has been tried only with a simulated scanner and a computer's browser. A real SDS200, a Raspberry Pi and phones are still to be checked, including whether the sound keeps playing when the phone's screen is locked."}},
+
+    {"h1": "Using the Full Program Through the Station"},
+    {"p": "On a Windows, Mac or Linux computer you can use the whole **Live** tab instead of the web page, including the waterfall, site analysis, recording and the rig link. In SDS Studio, open **Live**, click **Station**, type the station's address and access token, and click **Connect**. Chapter 11 has every step."},
+    {"p": "Programming the scanner's memory card still needs the card itself, or the scanner's USB cable, at your computer."},
 
     {"h1": "Recent Hits"},
     {"p": "Under the cards, **Recent hits** lists the last 50 transmissions from all scanners, newest first: the time, the channel, how long it lasted, and a line with the system, department and frequency or talkgroup (and the scanner's name when there is more than one). Before the first one it says **Nothing heard yet.** The full history is in the activity database."},

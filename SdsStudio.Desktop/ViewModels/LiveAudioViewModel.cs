@@ -40,13 +40,27 @@ public partial class LiveAudioViewModel : ViewModelBase
     [ObservableProperty] public partial string RecordingsFolder { get; set; } = "";
     /// <summary>False when the connected scanner is an SDS100 (no network audio).</summary>
     [ObservableProperty] public partial bool IsAvailable { get; set; } = true;
+    [ObservableProperty] public partial string UnavailableText { get; set; } = NoNetworkPort;
+    /// <summary>True while connected through a station: the sound comes from there, so no scanner address is needed.</summary>
+    [ObservableProperty] public partial bool ViaStation { get; set; }
+
+    private const string NoNetworkPort = "The connected scanner is an SDS100 — it can't send audio over the network.";
+    private const string NoStationAudio = "The station has no sound for this scanner. Only an SDS200 with a network cable can send it, and the station's settings must allow it.";
 
     public string VolumeText => $"{Math.Round(Volume * 100)}%";
 
     internal void OnModelKnown(string model)
     {
+        if (ViaStation) return;   // the station has already said whether it has sound
         // Only the SDS200 has an Ethernet port; an SDS100 over USB has no network audio.
         IsAvailable = !(model.Contains("SDS100", StringComparison.OrdinalIgnoreCase));
+    }
+
+    internal void OnConnectedToStation(bool audioAvailable)
+    {
+        ViaStation = true;
+        UnavailableText = NoStationAudio;
+        IsAvailable = audioAvailable;
     }
 
     internal void OnConnected(ConnectionSettings c)
@@ -60,6 +74,9 @@ public partial class LiveAudioViewModel : ViewModelBase
         Unhook();
         IsListening = false;
         StatusText = "Not listening.";
+        ViaStation = false;
+        UnavailableText = NoNetworkPort;
+        IsAvailable = true;
     }
 
     internal void OnSessionReplaced() => OnDisconnected();
@@ -106,9 +123,13 @@ public partial class LiveAudioViewModel : ViewModelBase
         var session = _owner.Session;
         if (session is null || _owner.App is not { } app) return;
         var host = ScannerHost.Trim();
-        if (host.Length == 0) host = app.Settings.Load().Connection.Host;
-        if (host.Length == 0) { StatusText = "Type the SDS200's IP address first."; return; }
-        ScannerHost = host;
+        if (!ViaStation)
+        {
+            if (_owner.UseStation) { StatusText = "Press Connect first. The sound comes through the station."; return; }
+            if (host.Length == 0) host = app.Settings.Load().Connection.Host;
+            if (host.Length == 0) { StatusText = "Type the SDS200's IP address first."; return; }
+            ScannerHost = host;
+        }
 
         var saved = app.Settings.Update(s => s with
         {

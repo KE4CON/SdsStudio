@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 using SdsStudio.Protocol;
@@ -8,7 +9,8 @@ namespace SdsStudio.Services.Station;
 
 /// <summary>
 /// One scanner the station looks after. Exactly one connection is given: <see cref="Serial"/>
-/// (SDS100 or SDS200 over USB, e.g. /dev/ttyACM0) or <see cref="Udp"/> (SDS200 over the network).
+/// (SDS100 or SDS200 over USB, e.g. /dev/ttyACM0) or <see cref="Udp"/> (SDS200 over the network). The desktop
+/// app has a third: <see cref="Station"/> (a scanner that another computer's station server looks after).
 /// </summary>
 public sealed partial record ScannerConfig
 {
@@ -27,6 +29,8 @@ public sealed partial record ScannerConfig
     /// <summary>SDS200 network address (LAN or VPN only — the scanner protocol has no authentication).</summary>
     public string? Udp { get; init; }
     public int UdpPort { get; init; } = UdpScannerTransport.DefaultPort;
+    /// <summary>A scanner on a station server. Set by the desktop app only — never part of a settings file.</summary>
+    [JsonIgnore] public StationLink? Station { get; init; }
     public int PollIntervalMs { get; init; } = DefaultPollIntervalMs;
     /// <summary>Optional CSV file this scanner's hits are appended to.</summary>
     public string? HitsCsv { get; init; }
@@ -52,6 +56,7 @@ public sealed partial record ScannerConfig
     public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Id : Name.Trim();
 
     public string ConnectionDescription =>
+        Station is not null ? $"station {Station.BaseUri.Authority}" :
         !string.IsNullOrWhiteSpace(Serial) ? $"Serial {Serial}" :
         !string.IsNullOrWhiteSpace(Udp) ? $"UDP {Udp}:{UdpPort}" : "(no connection)";
 
@@ -67,7 +72,7 @@ public sealed partial record ScannerConfig
             errors.Add($"{label}: id must be 1-32 letters, digits, '-' or '_' (it appears in web addresses).");
         var hasSerial = !string.IsNullOrWhiteSpace(Serial);
         var hasUdp = !string.IsNullOrWhiteSpace(Udp);
-        if (hasSerial == hasUdp) errors.Add($"{label}: give exactly one connection — \"serial\" or \"udp\".");
+        if (Station is not null ? hasSerial || hasUdp : hasSerial == hasUdp) errors.Add($"{label}: give exactly one connection — \"serial\" or \"udp\".");
         if (UdpPort is < 1 or > 65535) errors.Add($"{label}: udpPort must be 1-65535.");
         if (AudioPort is < 1 or > 65535) errors.Add($"{label}: audioPort must be 1-65535.");
         if (BaudRate <= 0) errors.Add($"{label}: baudRate must be positive.");
@@ -77,6 +82,7 @@ public sealed partial record ScannerConfig
 
     /// <summary>The real transport for this entry (tests substitute a fake via <see cref="StationHostOptions.TransportFactory"/>).</summary>
     public IScannerTransport CreateTransport() =>
+        Station is not null ? new StationScannerTransport(Station) :
         !string.IsNullOrWhiteSpace(Serial) ? new SerialScannerTransport(Serial!, BaudRate) :
         !string.IsNullOrWhiteSpace(Udp) ? new UdpScannerTransport(Udp!, UdpPort) :
         throw new InvalidOperationException($"Scanner '{Id}' has no connection configured.");
@@ -105,6 +111,8 @@ public sealed record StationHostOptions
     public TimeSpan AudioLinger { get; init; } = TimeSpan.FromSeconds(10);
     /// <summary>Listeners per scanner. Our own limit — it keeps a runaway client from filling a Raspberry Pi's memory.</summary>
     public int MaxAudioListeners { get; init; } = 20;
+    /// <summary>Computers that may use one scanner through the station at once. Our own limit.</summary>
+    public int MaxRelays { get; init; } = 8;
     /// <summary>Audio stream options for a scanner's address. Null = the SDS200 defaults (tests use a fake server).</summary>
     public Func<ScannerConfig, ScannerAudioPlayerOptions>? AudioOptionsFactory { get; init; }
     /// <summary>Builds the transport for a scanner. Null = <see cref="ScannerConfig.CreateTransport"/>.</summary>

@@ -8,10 +8,10 @@
 
 | File | What to show | Used by |
 |---|---|---|
-| `live-analysis.png` | Site analysis running in Current Activity mode on site index 1. | user-manual/13-waterfall-analysis-riglink.json |
-| `live-audio.png` | The Audio panel on the Live tab, before listening: SDS200 address, Listen and Mute, the Volume slider, Record each transmission, and the recordings folder. | user-manual/12-live-audio.json |
-| `live-riglink.png` | The Live tab, connected to an SDS200: the connection bar, the dark status card with Control and Scanner keys under it, Recent hits on the right, and the panel tabs (here Rig link) underneath. | user-manual/11-live-tab.json |
-| `live-waterfall.png` | The Waterfall panel running: the buttons along the top, the line count, and the band edges under the picture. | user-manual/13-waterfall-analysis-riglink.json |
+| `live-analysis.png` (retake) | Site analysis running in Current Activity mode on site index 1. | user-manual/13-waterfall-analysis-riglink.json |
+| `live-audio.png` (retake) | The Audio panel on the Live tab, before listening: SDS200 address, Listen and Mute, the Volume slider, Record each transmission, and the recordings folder. | user-manual/12-live-audio.json |
+| `live-riglink.png` (retake) | The Live tab, connected to an SDS200: the connection bar, the dark status card with Control and Scanner keys under it, Recent hits on the right, and the panel tabs (here Rig link) underneath. | user-manual/11-live-tab.json |
+| `live-waterfall.png` (retake) | The Waterfall panel running: the buttons along the top, the line count, and the band edges under the picture. | user-manual/13-waterfall-analysis-riglink.json |
 
 ## Made by capture.py (AUTO)
 
