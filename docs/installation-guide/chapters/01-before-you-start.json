@@ -15,6 +15,8 @@
   "blocks": [
     {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Open one window on your computer (**PowerShell** on Windows, **Terminal** on a Mac, Linux, or Raspberry Pi), paste **one command**, and press **Enter** at every question to accept the answer already filled in. The command downloads SDS Studio, checks the download, and installs it. Then plug your scanner in with its USB cable, choose **Mass Storage** on the scanner's screen, and click **Open SD card…** in SDS Studio. Before you change anything, copy the whole SD card to your computer. That is the whole job. Every step is spelled out below, click by click."}},
 
+    {"callout": {"kind": "important", "label": "Which computers can install it today.", "text": "The first **test release**, 0.9.0-beta.1, is for **Raspberry Pi and Linux only**. The Windows and Mac installers are not published yet: they will be added in a later release, once they are signed. Until then the Windows and Mac commands in this guide find nothing to download and stop. The Linux and Raspberry Pi command below ends with the test release's number, so copy the whole line."}},
+
     {"h1": "The Whole Install on One Page"},
     {"p": "If you only read one part of this guide, read this one. Find your computer below, open the window named, paste the command underneath it, and press **Enter** (on a Mac, **Return**). Each chapter that follows explains that command in full, shows you exactly what you will see, and tells you what to do if something goes wrong."},
     {"p": "**Windows 10 or 11** — open **PowerShell** and paste:"},
@@ -22,7 +24,7 @@
     {"p": "**Mac (macOS 12 or newer)** — open **Terminal** and paste:"},
     {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-macos.sh | bash"},
     {"p": "**Linux PC or Raspberry Pi** — open **Terminal** and paste:"},
-    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1"},
     {"callout": {"kind": "note", "label": "Prefer to click through an installer instead?", "text": "That works too. Every chapter also has a clearly marked **by hand** section: you download one file from the releases page and double-click it. The one-command way is recommended because it picks the right file for you and checks that the download is not damaged."}},
 
     {"h1": "What SDS Studio Is"},
@@ -103,6 +105,6 @@
     {"callout": {"kind": "tip", "label": "TIP", "text": "A shortcut, or a faster way once you are comfortable."}},
     {"callout": {"kind": "warning", "label": "WARNING", "text": "Something that can lose your programming or expose your scanner to the internet if you get it wrong."}},
     {"p": "Shaded boxes marked **SCREENSHOT** show where a picture of the screen will appear in the finished guide; each one describes exactly what it shows, so you can follow along before the pictures are added."},
-    {"callout": {"kind": "note", "label": "About the version numbers in this guide.", "text": "File names and messages in this guide use **1.0.0** (or **v1.0.0**) as the example version. Your copy will show whatever version is current when you download it — for example `SdsStudio-v1.2.0-windows-x64-Setup.exe` instead of `SdsStudio-v1.0.0-windows-x64-Setup.exe`. That is expected. The one-command setups always fetch the newest version for you."}}
+    {"callout": {"kind": "note", "label": "About the version numbers in this guide.", "text": "File names and messages in this guide use **1.0.0** (or **v1.0.0**) as the example version. Your copy will show whatever version is current when you download it — for example `SdsStudio-v1.2.0-windows-x64-Setup.exe` instead of `SdsStudio-v1.0.0-windows-x64-Setup.exe`. That is expected. The one-command setups fetch the newest finished version for you, unless the command names a version."}}
   ]
 }

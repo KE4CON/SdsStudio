@@ -28,8 +28,9 @@ How an item is written
           CLAUDE.md's "Unverified on hardware" list. It gets a ★ and a row on the last page.
 """
 
-DATE = "November 8, 2026"
-REVISION = "1.1"   # 1.1: SDS200 front/back USB socket items (found on Jim's SDS200, 2026-11-08)
+DATE = "December 27, 2026"
+REVISION = "1.2"   # 1.2: station sound, desktop through a station, SDS200 cabled to the Pi, test-release command
+                   # 1.1: SDS200 front/back USB socket items (found on Jim's SDS200, 2026-11-08)
 ISSUES_URL = "https://github.com/KE4CON/SdsStudio/issues"
 
 DESKTOP = ("win", "mac", "linux")
@@ -183,6 +184,7 @@ UNVERIFIED = {
     "rb_live":      ("RepeaterBook (Phase 7)", "No live call has been made: SDS Studio is not yet an approved app"),
     "srv_idsearch": ("Station server (Phase 14)", "hold/next on talkgroups in ID Search mode"),
     "srv_serialerr":("Station server (Phase 14)", "whether a serial ErrorReceived should force a reconnect"),
+    "srv_direct":   ("Station server (Phase 14)", "An SDS200 cabled straight to the Pi has never been tried"),
     "srv_audio":    ("Station server (Phase 14)", "listening through the station has only met a simulated scanner"),
     "srv_audiophone":("Station server (Phase 14)", "sound on real phones (iPhone and Android), with the screen locked"),
     "srv_desktop":  ("Station server (Phase 14)", "SDS Studio on another computer has only used a simulated scanner this"),
@@ -268,7 +270,7 @@ section("1", "Before you start", "Gather everything, copy both SD cards, and wri
 
 # 2 ------------------------------------------------------------------------------------------
 section("2", "Installation on Windows", "The one-command setup first, then the by-hand fallback, unsigned-app "
-        "warnings, the COM port, updates, uninstall and reinstall.", W, [
+        "warnings, the COM port, updates, uninstall and reinstall. Wait for a release that lists a Windows file: the first test release (0.9.0-beta.1) has none.", W, [
     I("Open {{term}}. Paste  irm https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-windows.ps1 | iex  "
       "and press Enter.",
       "\"SDS Studio setup for Windows - Uniden SDS100 / SDS200 programming and control\", then "
@@ -321,7 +323,7 @@ section("2", "Installation on Windows", "The one-command setup first, then the b
 ])
 
 section("2", "Installation on macOS", "The one-command setup first, then the .dmg fallback, the one-time "
-        "approval of an unsigned app, the serial device, SoX, updates, uninstall and reinstall.", M, [
+        "approval of an unsigned app, the serial device, SoX, updates, uninstall and reinstall. Wait for a release that lists a Mac file: the first test release (0.9.0-beta.1) has none.", M, [
     I("Apple menu → About This Mac. Note the chip (Apple M… or Intel) and the macOS version.",
       "macOS 12 (Monterey) or newer. Write the chip and version on the sign-off page.", "pc"),
     I("Open {{term}}. Paste  curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-macos.sh | bash  "
@@ -385,7 +387,7 @@ section("2", "Installation on macOS", "The one-command setup first, then the .dm
 
 section("2", "Installation on Linux", "The one-command setup first, then the .deb/.rpm fallback, the dialout group, "
         "the USB rule and /dev/ttyACM*, updates, uninstall and reinstall.", L, [
-    I("Open {{term}}. Paste  curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash  "
+    I("Open {{term}}. Paste  curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1  "
       "press Enter and type your password at [sudo] password for … (nothing shows as you type).",
       "\"SDS Studio setup — Uniden SDS100 / SDS200 programming and control\", \"OK: Processor: x86_64 (amd64), "
       "packages: .deb\" (or .rpm on Fedora/RHEL/openSUSE), \"OK: Download checked (SHA-256)\".", "pc"),
@@ -417,7 +419,7 @@ section("2", "Installation on Linux", "The one-command setup first, then the .de
     I("Check for updates: run  sds check-update",
       "\"SDS Studio … — no newer release found (or GitHub couldn't be reached).\" or \"SDS Studio … is "
       "available:\" with the link.", "pc"),
-    I("Dry run: paste  curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --dry-run",
+    I("Dry run: paste  curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1 --dry-run",
       "It lists every step and changes nothing.", "pc"),
     I("Uninstall: run  sudo apt remove sdsstudio  (Fedora: sudo dnf remove sdsstudio; openSUSE: sudo zypper "
       "remove sdsstudio).",
@@ -442,7 +444,11 @@ section("2", "Installation on the Raspberry Pi", "Raspberry Pi OS (64-bit), the 
     I("Before the setup: plug the SDS100 into a Pi USB port and press . / no (Serial Port); plug the SDS200 "
       "into your network (and, if you want two USB scanners, its USB cable too, Serial Port).",
       "Both radios keep scanning normally.", "both"),
-    I("Run  curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash",
+    I("Only if the SDS200 is cabled straight to the Pi (Pi on Wi-Fi): follow the Installation Guide, Chapter 5, An "
+      "SDS200 Cabled Straight to the Pi. Then run  ping -c 3 10.42.0.5",
+      "Three lines say 64 bytes from 10.42.0.5. Write the scanner's menu names for its network settings in Notes. In "
+      "the step below that asks for the SDS200's address, type 10.42.0.5.", "200", star="srv_direct"),
+    I("Run  curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1",
       "\"OK: Processor: aarch64 (arm64), packages: .deb, model: Raspberry Pi …\" with your model, "
       "\"OK: Download checked (SHA-256)\", \"OK: SDS Studio installed in /opt/sdsstudio  (commands: sdsstudio, "
       "sds)\", \"OK: Added pi to the dialout group …\".", "pc"),

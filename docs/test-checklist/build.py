@@ -42,7 +42,7 @@ GOLD_PALE = "#FFF6DA"
 
 OS_ORDER = ("win", "mac", "linux", "pi")
 CODE_STARTS = ("sds ", "& ", "sudo ", "ls ", "curl ", "irm ", "which ", "groups", "uname", "ssh ", "cd ",
-               "brew ", "xattr ", "systemctl ", "rigctl", "pkill ", "sdsstudio", "lsusb", "Copy-Item", "cp ",
+               "brew ", "ping ", "xattr ", "systemctl ", "rigctl", "pkill ", "sdsstudio", "lsusb", "Copy-Item", "cp ",
                "mkdir", "open -a", "echo $?", "$LASTEXITCODE", '"hitsCsv"', '"https"')
 
 

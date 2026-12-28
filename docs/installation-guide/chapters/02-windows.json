@@ -15,6 +15,7 @@
     "Troubleshooting"
   ],
   "blocks": [
+    {"callout": {"kind": "important", "label": "Not available yet.", "text": "There is no Windows installer on the releases page yet. The first test release, 0.9.0-beta.1, is for Raspberry Pi and Linux only; the Windows one will follow once it is signed. This chapter describes how it will work. Look at https://github.com/KE4CON/SdsStudio/releases first: when a release there lists a Windows file, these steps apply."}},
     {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Open **PowerShell**, paste `irm https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-windows.ps1 | iex`, and press **Enter**. Press **Enter** again at each question to accept the default. When Windows asks **Do you want to allow this app to make changes to your device?**, click **Yes**. SDS Studio is installed in `C:\\Program Files\\SDS Studio`, with a shortcut on your Desktop and in the Start menu."}},
 
     {"h1": "Step 1: Open PowerShell"},

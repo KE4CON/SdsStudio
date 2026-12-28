@@ -5,6 +5,7 @@ obj/
 .idea/
 TestResults/
 artifacts/
+.venv/
 publish/
 settings.json
 *.pyc

@@ -8,6 +8,7 @@
     "What you need",
     "Step 1: Put 64-bit Raspberry Pi OS on the Pi",
     "Step 2: Connect the scanner to the Pi",
+    "An SDS200 cabled straight to the Pi (optional)",
     "Step 3: Run the one-command setup",
     "Step 4: Every question, explained",
     "Step 5: Open the station on your phone",
@@ -17,7 +18,7 @@
     "Troubleshooting"
   ],
   "blocks": [
-    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Put **Raspberry Pi OS (64-bit)** on the Pi. Plug the scanner into the Pi's USB port and choose **Serial Port** on the scanner's screen (or connect an SDS200 to your network). On the Pi, run `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash` and press **Enter** at every question. At the end it prints an address such as `http://192.168.1.50:8536` and an **access token**. Open that address on your phone, type the token, tap **Connect**. Done — and it starts again by itself every time the Pi restarts."}},
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Put **Raspberry Pi OS (64-bit)** on the Pi. Plug the scanner into the Pi's USB port and choose **Serial Port** on the scanner's screen (or connect an SDS200 to your network). On the Pi, run `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1` and press **Enter** at every question. At the end it prints an address such as `http://192.168.1.50:8536` and an **access token**. Open that address on your phone, type the token, tap **Connect**. Done — and it starts again by itself every time the Pi restarts."}},
 
     {"h1": "What the Station Is"},
     {"p": "The **station server** is a small program that runs on a Raspberry Pi with no screen, keyboard, or mouse. It stays connected to one or more scanners and serves a simple web page. Any phone, tablet, or computer **on the same home network** can open that page in its web browser to see what each scanner is hearing, see recent hits, and control the scanner. Nothing needs to be installed on the phone."},
@@ -53,13 +54,28 @@
     {"p": "Do this **before** Step 3, so the setup finds the scanner by itself."},
     {"bullets": [
       "**SDS100 or SDS200 over USB:** turn the scanner on and plug its USB cable into one of the Pi's USB ports. On the SDS200, the other end goes in the USB port on the **front** of the radio, not the one on the back. The scanner's screen shows **USB Cable Detected — Select USB mode — Mass Storage=\"E\" / Serial Port=\".\"**. Press the scanner's **. / no** key to choose **Serial Port**. (If you press **E / yes** by mistake you get Mass Storage instead — unplug the cable, plug it back in, and press **. / no** this time.)",
-      "**SDS200 over your network:** connect the SDS200's Ethernet jack to your router or network switch, and find its IP address (Chapter 6, 'Finding the SDS200's address'). Write it down — for example `192.168.1.60`."
+      "**SDS200 over your network:** connect the SDS200's Ethernet jack to your router or network switch, and find its IP address (Chapter 6, 'Finding the SDS200's address'). Write it down — for example `192.168.1.60`.",
+      "**SDS200 cabled straight to the Pi:** if your router is too far away for a cable, the scanner can plug into the Pi's own network socket while the Pi uses Wi-Fi. This needs a few extra steps; see 'An SDS200 Cabled Straight to the Pi' below."
     ]},
     {"p": "You can do both: the station runs several scanners at once."},
 
+    {"h1": "An SDS200 Cabled Straight to the Pi (Optional)"},
+    {"p": "Skip this section if your SDS200 plugs into your router, or if you use USB. It is for a Pi that sits beside the scanner, with an Ethernet cable between the two and the Pi on your home **Wi-Fi**."},
+    {"callout": {"kind": "warning", "label": "Not yet tried on real hardware.", "text": "These steps come from the documentation of NetworkManager (the program that runs the Pi's network connections) and from a report by an SDS200 owner who did the same with a Windows computer. Nobody has yet tried them with SDS Studio, a Raspberry Pi and an SDS200. If something here does not match what you see, use USB or the router instead."}},
+    {"p": "The Pi gives the cable its own tiny network, separate from your home network. The Pi is `10.42.0.1` on it and the scanner is `10.42.0.5`. Use these two addresses exactly as written; they are not examples."},
+    {"steps": ["Make sure the Pi is on **Wi-Fi** and that you can type commands on it over Wi-Fi. Unplug any network cable between the Pi and your router first: these steps change how the Pi's network socket works, so a connection through that socket would be cut off.", "Turn the SDS200 on, and plug the Ethernet cable into the SDS200's network jack and the Pi's network socket. An ordinary network cable is fine.", "On the Pi, paste the four commands below **one at a time**, pressing **Enter** after each. The first answers with a line that ends in **successfully added**. The second and third answer nothing, which is normal. The last answers with a line that starts with **Connection successfully activated**.", "On the scanner, open its network settings and set the address by hand: IP address `10.42.0.5`, subnet mask `255.255.255.0`, gateway `10.42.0.1`. The menu names depend on the scanner's firmware (Chapter 6, 'Finding the SDS200's Address').", "On the Pi, type `ping -c 3 10.42.0.5` and press **Enter**. Lines that say **64 bytes from 10.42.0.5** mean the scanner answers. **Destination Host Unreachable** means it does not: check the cable and the scanner's network settings."]},
+    {"code": "sudo nmcli con add type ethernet ifname eth0 con-name scanner"},
+    {"code": "sudo nmcli con modify scanner ipv4.method shared ipv4.addresses 10.42.0.1/24"},
+    {"code": "sudo nmcli con modify scanner connection.autoconnect-priority 10"},
+    {"code": "sudo nmcli con up scanner"},
+    {"p": "Then carry on with Step 3. When the setup asks for the SDS200's network IP address, type `10.42.0.5`. The Pi sets this connection up again by itself every time it starts."},
+    {"callout": {"kind": "important", "label": "Other computers use the station, not the scanner.", "text": "With this cabling only the Pi can reach the scanner. On your phone, open the station's web page. In SDS Studio on another computer, choose **Station** on the **Live** tab and type the **Pi's** Wi-Fi address (User Manual, Chapter 11). **Network (SDS200)** with `10.42.0.5` will not work from another computer, and neither will ProScan. Sound comes through the station too."}},
+    {"p": "To undo it, type `sudo nmcli con delete scanner` on the Pi and press **Enter**. The Pi's network socket then works in the ordinary way again. Set the scanner's network settings back to automatic before you plug it into your router."},
+
     {"h1": "Step 3: Run the One-Command Setup"},
     {"p": "On the Pi, paste this line and press **Enter**:"},
-    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1"},
+    {"callout": {"kind": "important", "label": "Copy the whole line, including the end.", "text": "The ending `-s -- --version 0.9.0-beta.1` asks for the first **test release**, the only one published so far. Without it the setup looks for a finished release, finds none, and stops with **Could not reach GitHub**. Once a finished release is on the releases page (https://github.com/KE4CON/SdsStudio/releases), leave that ending off to get the newest one."}},
     {"p": "If it asks for a password, type the Pi password (nothing shows as you type) and press **Enter**. The first part runs by itself:"},
     {"code": [
       "SDS Studio setup — Uniden SDS100 / SDS200 programming and control",
@@ -239,7 +255,8 @@
       "**\"NOTE: This SDS Studio release does not include the station server yet — skipping this part.\"** — The release you installed has no station server. Install a newer release later and run the setup again.",
       "**The phone says the site cannot be reached.** — Check the phone is on the same Wi-Fi (not cellular), that you typed `http://` and `:8536`, and that the station is running (`systemctl status sdsstudio-server`). If `raspberrypi.local` does not work on your phone, use the number address instead.",
       "**\"That token wasn't accepted. Check it and try again.\"** — The token is wrong; it is case-sensitive. See it with `sudo cat /etc/sdsstudio/server.json`. If you re-ran the setup and answered `n` to 'Keep them?', the token changed.",
-      "**A scanner's card on the phone shows an error, or never shows any activity.** — For USB: check the scanner is on and in **Serial Port** mode (unplug and replug the cable, and press **. / no**). For a network SDS200: check its address has not changed (see Chapter 6).",
+      "**A scanner's card on the phone shows an error, or never shows any activity.** — For USB: check the scanner is on and in **Serial Port** mode (unplug and replug the cable, and press **. / no**). For a network SDS200: check its address has not changed (see Chapter 6). For an SDS200 cabled straight to the Pi: type `ping -c 3 10.42.0.5` on the Pi; if nothing answers, check the cable, then type `sudo nmcli con up scanner`.",
+      "**The setup stops with \"Could not reach GitHub\", but the internet works.** — The command was pasted without its ending, so it looked for a finished release and there is none yet. Paste the whole line from Step 3, including `--version 0.9.0-beta.1`.",
       "**The USB scanner was not offered during setup.** — It was probably in Mass Storage mode, or off. Fix that and run the setup again.",
       "**\"ERROR: Your Raspberry Pi OS is the 32-bit version\"** — Reinstall the Pi with **Raspberry Pi OS (64-bit)** (Step 1)."
     ]},

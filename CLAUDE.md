@@ -72,6 +72,13 @@ Tests — SdsStudio.Tests (xUnit). Every layer-1/2 class gets tests; fakes for t
   `docs/CHANGELOG.md` is hand-written (it is the source). Rebuild everything with
   `python docs/build_all.py` (`--no-pdf` to skip PDFs); `python docs/build_all.py --check` is the CI
   drift guard. Never hand-edit `docs/published/*` or the generated `docs/<guide>/SdsStudio_*.md`.
+- DECISION (2026-12-27, Jim): the published guides may be built on Jim's Mac with Microsoft Word, not only on
+  Windows. Finding: Word for Mac 16.118.1 embeds the real Segoe UI (it fetches the font from Microsoft itself), which
+  is what the Windows-only rule protects; the PDFs published before this were LibreOffice ones with a substitute font.
+  `make_pdf.py` uses Word on a Mac through `word_pdf.applescript` (ours, not yet in the standard's template). Build all
+  three guides with the same engine. Reopen if a build shows another font: check the PDF's font list after building.
+  Mac set-up, once: `python3 -m venv .venv && .venv/bin/pip install python-docx pillow playwright`. Then
+  `CHECKLIST_BROWSER=chrome .venv/bin/python docs/build_all.py` (the checklists print with Google Chrome).
 - Web manuals (standard 1.3.0, "Manuals on the web"): `docs/build_reader.py` (the standard's template,
   unchanged; `docs/reader.json` sets the display name) builds every guide + the changelog into one page;
   `.github/workflows/pages.yml` deploys it on every push to `main` to https://ke4con.github.io/SdsStudio/
@@ -296,6 +303,9 @@ Docs (continuous): every phase updates the User Manual chapters and `docs/CHANGE
   Shared audio (2026-12-27): listening through the station has only met a simulated scanner on a Mac, never a
   real SDS200 or a Raspberry Pi; sound on real phones (iPhone and Android), with the screen locked, is untried.
   Our own choices, not facts about the radio: 10 s linger after the last listener, 20 listeners per scanner.
+  An SDS200 cabled straight to the Pi has never been tried (2026-12-27; Installation Guide, Chapter 5): the
+  NetworkManager "shared" connection on eth0, whether the SDS200 takes 10.42.0.5 set by hand, and control and sound
+  over that cable. The steps come from NetworkManager's documentation and one owner's report with Windows (community).
   Desktop through a station (2026-12-27): SDS Studio on another computer has only used a simulated scanner this
   way, never a real SDS200 on a Raspberry Pi over Wi-Fi. Our own choices: 8 computers per scanner, status answers
   up to two poll intervals old. How the radio copes with one computer's waterfall while others send commands is

@@ -14,6 +14,8 @@
 
 > **In a nutshell** — Open one window on your computer (**PowerShell** on Windows, **Terminal** on a Mac, Linux, or Raspberry Pi), paste **one command**, and press **Enter** at every question to accept the answer already filled in. The command downloads SDS Studio, checks the download, and installs it. Then plug your scanner in with its USB cable, choose **Mass Storage** on the scanner's screen, and click **Open SD card…** in SDS Studio. Before you change anything, copy the whole SD card to your computer. That is the whole job. Every step is spelled out below, click by click.
 
+> **Which computers can install it today.** — The first **test release**, 0.9.0-beta.1, is for **Raspberry Pi and Linux only**. The Windows and Mac installers are not published yet: they will be added in a later release, once they are signed. Until then the Windows and Mac commands in this guide find nothing to download and stop. The Linux and Raspberry Pi command below ends with the test release's number, so copy the whole line.
+
 
 ## The Whole Install on One Page
 
@@ -34,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup
 **Linux PC or Raspberry Pi** — open **Terminal** and paste:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1
 ```
 
 > **Prefer to click through an installer instead?** — That works too. Every chapter also has a clearly marked **by hand** section: you download one file from the releases page and double-click it. The one-command way is recommended because it picks the right file for you and checks that the download is not damaged.
@@ -132,12 +134,14 @@ Along the way you will see four kinds of colored boxes:
 
 Shaded boxes marked **SCREENSHOT** show where a picture of the screen will appear in the finished guide; each one describes exactly what it shows, so you can follow along before the pictures are added.
 
-> **About the version numbers in this guide.** — File names and messages in this guide use **1.0.0** (or **v1.0.0**) as the example version. Your copy will show whatever version is current when you download it — for example `SdsStudio-v1.2.0-windows-x64-Setup.exe` instead of `SdsStudio-v1.0.0-windows-x64-Setup.exe`. That is expected. The one-command setups always fetch the newest version for you.
+> **About the version numbers in this guide.** — File names and messages in this guide use **1.0.0** (or **v1.0.0**) as the example version. Your copy will show whatever version is current when you download it — for example `SdsStudio-v1.2.0-windows-x64-Setup.exe` instead of `SdsStudio-v1.0.0-windows-x64-Setup.exe`. That is expected. The one-command setups fetch the newest finished version for you, unless the command names a version.
 
 
 # 2. Installing on Windows
 
 *One command in PowerShell, or a Setup program you double-click — Windows 10 and Windows 11.*
+
+> **Not available yet.** — There is no Windows installer on the releases page yet. The first test release, 0.9.0-beta.1, is for Raspberry Pi and Linux only; the Windows one will follow once it is signed. This chapter describes how it will work. Look at https://github.com/KE4CON/SdsStudio/releases first: when a release there lists a Windows file, these steps apply.
 
 > **In a nutshell** — Open **PowerShell**, paste `irm https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-windows.ps1 | iex`, and press **Enter**. Press **Enter** again at each question to accept the default. When Windows asks **Do you want to allow this app to make changes to your device?**, click **Yes**. SDS Studio is installed in `C:\Program Files\SDS Studio`, with a shortcut on your Desktop and in the Start menu.
 
@@ -314,6 +318,8 @@ With SDS Studio installed, go to **Chapter 6** to connect your scanner.
 # 3. Installing on macOS
 
 *One command in Terminal, or a disk image you drag into Applications — Apple Silicon and Intel Macs, macOS 12 or newer.*
+
+> **Not available yet.** — There is no Mac installer on the releases page yet. The first test release, 0.9.0-beta.1, is for Raspberry Pi and Linux only; the Mac one will follow once it is signed. This chapter describes how it will work. Look at https://github.com/KE4CON/SdsStudio/releases first: when a release there lists a Mac file, these steps apply.
 
 > **In a nutshell** — Open **Terminal**, paste `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-macos.sh | bash`, and press **Return**. Do **not** put `sudo` in front. Press **Return** at each question to accept the default. SDS Studio lands in your **Applications** folder and opens. If macOS says it cannot be opened, approve it once (this chapter shows exactly how) and it opens normally from then on.
 
@@ -504,7 +510,7 @@ With SDS Studio installed, go to **Chapter 6** to connect your scanner.
 
 *One command in a terminal, or a .deb / .rpm package — Debian, Ubuntu, Mint, Fedora, RHEL, and openSUSE.*
 
-> **In a nutshell** — Open a terminal, paste `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash`, press **Enter**, and type your password when asked. Press **Enter** at every question to accept the default. When it says **All done**, **log out and log back in** once so you are allowed to use the scanner's USB cable. Then find **SDS Studio** in your applications menu.
+> **In a nutshell** — Open a terminal, paste `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1`, press **Enter**, and type your password when asked. Press **Enter** at every question to accept the default. When it says **All done**, **log out and log back in** once so you are allowed to use the scanner's USB cable. Then find **SDS Studio** in your applications menu.
 
 > **Setting up a Raspberry Pi?** — The same command installs SDS Studio on a Raspberry Pi. Chapter 5 walks through it for a Pi, including the phone/tablet **station server**, which this chapter only touches on. On a regular desktop PC you can skip the station server.
 
@@ -517,8 +523,10 @@ A **terminal** is a window where you type commands. On most Linux desktops, pres
 ## Step 2: Paste the Setup Command
 
 ```
-curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1
 ```
+
+> **Copy the whole line, including the end.** — The ending `-s -- --version 0.9.0-beta.1` asks for the first **test release**, the only one published so far. Without it the setup looks for a finished release, finds none, and stops with **Could not reach GitHub**. Once a finished release is on the releases page (https://github.com/KE4CON/SdsStudio/releases), leave that ending off to get the newest one.
 
 1. Copy the line above.
 2. In the terminal, paste it with **Ctrl + Shift + V** (plain Ctrl + V does not paste in most terminals), or right-click and choose **Paste**.
@@ -653,7 +661,7 @@ To play an SDS200's network audio (Chapter 6), SDS Studio on Linux uses `aplay`,
 Add `-s --` after `bash` and then the option, for example:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --dry-run
+curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1 --dry-run
 ```
 
 | Option | What it does |
@@ -683,7 +691,7 @@ With SDS Studio installed, go to **Chapter 6** to connect your scanner.
 
 *Turn a Raspberry Pi into a quiet station beside your scanner, and watch and control it from your phone or tablet.*
 
-> **In a nutshell** — Put **Raspberry Pi OS (64-bit)** on the Pi. Plug the scanner into the Pi's USB port and choose **Serial Port** on the scanner's screen (or connect an SDS200 to your network). On the Pi, run `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash` and press **Enter** at every question. At the end it prints an address such as `http://192.168.1.50:8536` and an **access token**. Open that address on your phone, type the token, tap **Connect**. Done — and it starts again by itself every time the Pi restarts.
+> **In a nutshell** — Put **Raspberry Pi OS (64-bit)** on the Pi. Plug the scanner into the Pi's USB port and choose **Serial Port** on the scanner's screen (or connect an SDS200 to your network). On the Pi, run `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1` and press **Enter** at every question. At the end it prints an address such as `http://192.168.1.50:8536` and an **access token**. Open that address on your phone, type the token, tap **Connect**. Done — and it starts again by itself every time the Pi restarts.
 
 
 ## What the Station Is
@@ -738,8 +746,46 @@ Do this **before** Step 3, so the setup finds the scanner by itself.
 
 - **SDS100 or SDS200 over USB:** turn the scanner on and plug its USB cable into one of the Pi's USB ports. On the SDS200, the other end goes in the USB port on the **front** of the radio, not the one on the back. The scanner's screen shows **USB Cable Detected — Select USB mode — Mass Storage="E" / Serial Port="."**. Press the scanner's **. / no** key to choose **Serial Port**. (If you press **E / yes** by mistake you get Mass Storage instead — unplug the cable, plug it back in, and press **. / no** this time.)
 - **SDS200 over your network:** connect the SDS200's Ethernet jack to your router or network switch, and find its IP address (Chapter 6, 'Finding the SDS200's address'). Write it down — for example `192.168.1.60`.
+- **SDS200 cabled straight to the Pi:** if your router is too far away for a cable, the scanner can plug into the Pi's own network socket while the Pi uses Wi-Fi. This needs a few extra steps; see 'An SDS200 Cabled Straight to the Pi' below.
 
 You can do both: the station runs several scanners at once.
+
+
+## An SDS200 Cabled Straight to the Pi (Optional)
+
+Skip this section if your SDS200 plugs into your router, or if you use USB. It is for a Pi that sits beside the scanner, with an Ethernet cable between the two and the Pi on your home **Wi-Fi**.
+
+> **Not yet tried on real hardware.** — These steps come from the documentation of NetworkManager (the program that runs the Pi's network connections) and from a report by an SDS200 owner who did the same with a Windows computer. Nobody has yet tried them with SDS Studio, a Raspberry Pi and an SDS200. If something here does not match what you see, use USB or the router instead.
+
+The Pi gives the cable its own tiny network, separate from your home network. The Pi is `10.42.0.1` on it and the scanner is `10.42.0.5`. Use these two addresses exactly as written; they are not examples.
+
+1. Make sure the Pi is on **Wi-Fi** and that you can type commands on it over Wi-Fi. Unplug any network cable between the Pi and your router first: these steps change how the Pi's network socket works, so a connection through that socket would be cut off.
+2. Turn the SDS200 on, and plug the Ethernet cable into the SDS200's network jack and the Pi's network socket. An ordinary network cable is fine.
+3. On the Pi, paste the four commands below **one at a time**, pressing **Enter** after each. The first answers with a line that ends in **successfully added**. The second and third answer nothing, which is normal. The last answers with a line that starts with **Connection successfully activated**.
+4. On the scanner, open its network settings and set the address by hand: IP address `10.42.0.5`, subnet mask `255.255.255.0`, gateway `10.42.0.1`. The menu names depend on the scanner's firmware (Chapter 6, 'Finding the SDS200's Address').
+5. On the Pi, type `ping -c 3 10.42.0.5` and press **Enter**. Lines that say **64 bytes from 10.42.0.5** mean the scanner answers. **Destination Host Unreachable** means it does not: check the cable and the scanner's network settings.
+
+```
+sudo nmcli con add type ethernet ifname eth0 con-name scanner
+```
+
+```
+sudo nmcli con modify scanner ipv4.method shared ipv4.addresses 10.42.0.1/24
+```
+
+```
+sudo nmcli con modify scanner connection.autoconnect-priority 10
+```
+
+```
+sudo nmcli con up scanner
+```
+
+Then carry on with Step 3. When the setup asks for the SDS200's network IP address, type `10.42.0.5`. The Pi sets this connection up again by itself every time it starts.
+
+> **Other computers use the station, not the scanner.** — With this cabling only the Pi can reach the scanner. On your phone, open the station's web page. In SDS Studio on another computer, choose **Station** on the **Live** tab and type the **Pi's** Wi-Fi address (User Manual, Chapter 11). **Network (SDS200)** with `10.42.0.5` will not work from another computer, and neither will ProScan. Sound comes through the station too.
+
+To undo it, type `sudo nmcli con delete scanner` on the Pi and press **Enter**. The Pi's network socket then works in the ordinary way again. Set the scanner's network settings back to automatic before you plug it into your router.
 
 
 ## Step 3: Run the One-Command Setup
@@ -747,8 +793,10 @@ You can do both: the station runs several scanners at once.
 On the Pi, paste this line and press **Enter**:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1
 ```
+
+> **Copy the whole line, including the end.** — The ending `-s -- --version 0.9.0-beta.1` asks for the first **test release**, the only one published so far. Without it the setup looks for a finished release, finds none, and stops with **Could not reach GitHub**. Once a finished release is on the releases page (https://github.com/KE4CON/SdsStudio/releases), leave that ending off to get the newest one.
 
 If it asks for a password, type the Pi password (nothing shows as you type) and press **Enter**. The first part runs by itself:
 
@@ -986,7 +1034,8 @@ To make a fresh token by hand, type `sdsstudio-server --generate-token`. It prin
 - **"NOTE: This SDS Studio release does not include the station server yet — skipping this part."** — The release you installed has no station server. Install a newer release later and run the setup again.
 - **The phone says the site cannot be reached.** — Check the phone is on the same Wi-Fi (not cellular), that you typed `http://` and `:8536`, and that the station is running (`systemctl status sdsstudio-server`). If `raspberrypi.local` does not work on your phone, use the number address instead.
 - **"That token wasn't accepted. Check it and try again."** — The token is wrong; it is case-sensitive. See it with `sudo cat /etc/sdsstudio/server.json`. If you re-ran the setup and answered `n` to 'Keep them?', the token changed.
-- **A scanner's card on the phone shows an error, or never shows any activity.** — For USB: check the scanner is on and in **Serial Port** mode (unplug and replug the cable, and press **. / no**). For a network SDS200: check its address has not changed (see Chapter 6).
+- **A scanner's card on the phone shows an error, or never shows any activity.** — For USB: check the scanner is on and in **Serial Port** mode (unplug and replug the cable, and press **. / no**). For a network SDS200: check its address has not changed (see Chapter 6). For an SDS200 cabled straight to the Pi: type `ping -c 3 10.42.0.5` on the Pi; if nothing answers, check the cable, then type `sudo nmcli con up scanner`.
+- **The setup stops with "Could not reach GitHub", but the internet works.** — The command was pasted without its ending, so it looked for a finished release and there is none yet. Paste the whole line from Step 3, including `--version 0.9.0-beta.1`.
 - **The USB scanner was not offered during setup.** — It was probably in Mass Storage mode, or off. Fix that and run the setup again.
 - **"ERROR: Your Raspberry Pi OS is the 32-bit version"** — Reinstall the Pi with **Raspberry Pi OS (64-bit)** (Step 1).
 
@@ -1357,7 +1406,7 @@ By hand: download the new `.dmg`, open it, and drag **SDS Studio** onto **Applic
 ## Updating on Linux and the Raspberry Pi Station
 
 1. Close the SDS Studio desktop app if it is open.
-2. In a terminal, paste the same command as before: `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash`
+2. In a terminal, paste: `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash`. This gets the newest **finished** release. To move to a newer **test** release instead, add ` -s -- --version ` and its number to the end, for example `-s -- --version 0.9.0-beta.1`.
 3. It downloads and installs the newest package over the old one.
 4. **Station server only:** when it asks **Settings already exist in /etc/sdsstudio/server.json. Keep them (and the same access token)? [Y/n]**, press **Enter**. Your scanners and token stay the same, so phones keep working without retyping anything. The station restarts on the new version and the setup prints its address again.
 
@@ -1468,7 +1517,7 @@ If the checks work but the desktop app does not, the problem is in the app's set
 | **Mac: "SDS Studio needs macOS 12 (Monterey) or newer."** | Update macOS if your Mac allows it; otherwise SDS Studio cannot run on it. |
 | **Linux: "This setup needs administrator rights."** | Paste the command again exactly as shown in Chapter 4 — it must end with the words `sudo bash`. |
 | **Linux / Pi: "This is a 32-bit system"** or **"Your Raspberry Pi OS is the 32-bit version"** | Install **Raspberry Pi OS (64-bit)** with Raspberry Pi Imager, then run the setup again. (Chapter 5) |
-| **Any: "Could not reach GitHub"** | Check the internet connection (open any web page). Then try again, or install by hand from the releases page. |
+| **Any: "Could not reach GitHub"** | Check the internet connection (open any web page). Then try again, or install by hand from the releases page. If the internet works, there may be no finished release yet: on Linux or a Pi, use the command in Chapter 4 or 5 with its `--version` ending. |
 | **Any: "The download is damaged (checksum mismatch)."** | Run the setup again for a fresh download. |
 | **Any: "Release … has no … package / installer / disk image"** | That release is missing your file. Check the releases page, or install an earlier release with the version option. (Chapter 8) |
 | **Linux: "Unable to locate package" installing by hand** | Put `./` before the file name and run the command from the folder holding the file (`cd ~/Downloads`). |
