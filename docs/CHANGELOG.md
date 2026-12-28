@@ -8,6 +8,17 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-27
 
+### Guides rebuilt, with steps for the test release and a scanner cabled to the Pi (PR #23)
+
+- The Word files, PDFs and printed test checklists now include listening through the station and using the full
+  program through it. They had not been rebuilt since those features were added.
+- The Installation Guide's Linux and Raspberry Pi commands now name the first test release, 0.9.0-beta.1. Without
+  that ending the setup finds nothing to install. The Windows and Mac chapters say that their installers are not
+  out yet.
+- New in the Raspberry Pi chapter: plugging an SDS200 straight into the Pi, with the Pi on Wi-Fi. It is marked as
+  not yet tried on real hardware.
+- The PDFs can now be made with Microsoft Word on a Mac, and use the house font (Segoe UI) again.
+
 ### Mac: sound works when SDS Studio is opened from Finder (PR #22)
 
 On a Mac, SDS Studio found the free SoX program, which plays the scanner's sound, only when it was started from

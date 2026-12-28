@@ -17,6 +17,9 @@ after the Contents page itself takes up room), then export the PDF.
 
 On Windows with Microsoft Word installed, Word does the job instead (word_pdf.ps1, added
 2026-11-08): it updates the same TOC field and exports the PDF, closing the .docx without saving.
+On a Mac with Microsoft Word installed, Word does it too (word_pdf.applescript, added 2026-12-27; Word for Mac
+fetches the Segoe UI house font from Microsoft by itself, so the fonts are the same as on Windows). The first
+run may make macOS ask whether this program may control Microsoft Word: click Allow.
 Set PDF_ENGINE=libreoffice (or word) to choose. Word's page breaks differ from LibreOffice's (the
 User Manual came out 226 pages vs 238), and Word is the closer match: the guides ARE Word files.
 
@@ -112,10 +115,22 @@ def _insert_contents(doc):
 
 
 WORD_SCRIPT = os.path.join(HERE, "word_pdf.ps1")
+MAC_WORD_SCRIPT = os.path.join(HERE, "word_pdf.applescript")
+MAC_WORD_ID = "com.microsoft.Word"
+MAC_WORD_APPS = ["/Applications/Microsoft Word.app", os.path.expanduser("~/Applications/Microsoft Word.app")]
+
+
+def _mac_word_installed():
+    if any(os.path.isdir(app) for app in MAC_WORD_APPS):
+        return True
+    found = subprocess.run(["mdfind", f"kMDItemCFBundleIdentifier == '{MAC_WORD_ID}'"], capture_output=True, text=True)
+    return bool(found.stdout.strip())
 
 
 def word_available():
-    """True on Windows when Microsoft Word is installed (its COM class is registered)."""
+    """True when Microsoft Word is installed: on Windows its COM class is registered; on a Mac the app is there."""
+    if sys.platform == "darwin":
+        return _mac_word_installed()
     if sys.platform != "win32":
         return False
     import winreg
@@ -126,8 +141,33 @@ def word_available():
         return False
 
 
+def convert_with_mac_word(docx_paths):
+    """
+    macOS: Word fills in the Contents page and saves each PDF (see word_pdf.applescript). Word works on copies in
+    a temporary folder, so the .docx in docs/published/ is never open in Word and only a finished PDF is copied back.
+    """
+    written = []
+    with tempfile.TemporaryDirectory(prefix="word-pdf-") as tmp:
+        for docx in map(os.path.abspath, docx_paths):
+            staged = os.path.join(os.path.realpath(tmp), os.path.basename(docx))
+            staged_pdf = os.path.splitext(staged)[0] + ".pdf"
+            pdf = os.path.splitext(docx)[0] + ".pdf"
+            shutil.copyfile(docx, staged)
+            result = subprocess.run(["osascript", MAC_WORD_SCRIPT, staged], capture_output=True, text=True)
+            print((result.stdout + result.stderr).rstrip().replace(staged_pdf, pdf))
+            if result.returncode == 0 and os.path.exists(staged_pdf):
+                shutil.copyfile(staged_pdf, pdf)
+                written.append(pdf)
+    if len(written) != len(docx_paths):
+        print("WARNING: Word did not write every PDF. Look at Word for an open question or message, and check System "
+              "Settings > Privacy & Security > Automation lets this program control Microsoft Word.")
+    return written
+
+
 def convert_with_word(docx_paths):
     """Windows: Word fills in the Contents page and exports each PDF (see word_pdf.ps1)."""
+    if sys.platform == "darwin":
+        return convert_with_mac_word(docx_paths)
     paths = [os.path.abspath(p) for p in docx_paths]
     before = {p: os.path.getmtime(os.path.splitext(p)[0] + ".pdf") if os.path.exists(os.path.splitext(p)[0] + ".pdf") else None
               for p in paths}
@@ -149,7 +189,7 @@ def convert_with_word(docx_paths):
 def convert(docx_paths, soffice=None):
     """
     Writes <name>.pdf beside each .docx. Returns the PDF paths written.
-    Engine: PDF_ENGINE=word|libreoffice overrides; otherwise Word on Windows when installed, else
+    Engine: PDF_ENGINE=word|libreoffice overrides; otherwise Word on Windows or a Mac when installed, else
     LibreOffice. Both fill in the Contents page with real page numbers.
     """
     engine = os.environ.get("PDF_ENGINE", "").strip().lower()

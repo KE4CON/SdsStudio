@@ -52,7 +52,7 @@
     {"h1": "Updating on Linux and the Raspberry Pi Station"},
     {"steps": [
       "Close the SDS Studio desktop app if it is open.",
-      "In a terminal, paste the same command as before: `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash`",
+      "In a terminal, paste: `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash`. This gets the newest **finished** release. To move to a newer **test** release instead, add ` -s -- --version ` and its number to the end, for example `-s -- --version 0.9.0-beta.1`.",
       "It downloads and installs the newest package over the old one.",
       "**Station server only:** when it asks **Settings already exist in /etc/sdsstudio/server.json. Keep them (and the same access token)? [Y/n]**, press **Enter**. Your scanners and token stay the same, so phones keep working without retyping anything. The station restarts on the new version and the setup prints its address again."
     ]},

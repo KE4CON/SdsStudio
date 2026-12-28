@@ -43,7 +43,7 @@
         ["**Mac: \"SDS Studio needs macOS 12 (Monterey) or newer.\"**", "Update macOS if your Mac allows it; otherwise SDS Studio cannot run on it."],
         ["**Linux: \"This setup needs administrator rights.\"**", "Paste the command again exactly as shown in Chapter 4 — it must end with the words `sudo bash`."],
         ["**Linux / Pi: \"This is a 32-bit system\"** or **\"Your Raspberry Pi OS is the 32-bit version\"**", "Install **Raspberry Pi OS (64-bit)** with Raspberry Pi Imager, then run the setup again. (Chapter 5)"],
-        ["**Any: \"Could not reach GitHub\"**", "Check the internet connection (open any web page). Then try again, or install by hand from the releases page."],
+        ["**Any: \"Could not reach GitHub\"**", "Check the internet connection (open any web page). Then try again, or install by hand from the releases page. If the internet works, there may be no finished release yet: on Linux or a Pi, use the command in Chapter 4 or 5 with its `--version` ending."],
         ["**Any: \"The download is damaged (checksum mismatch).\"**", "Run the setup again for a fresh download."],
         ["**Any: \"Release … has no … package / installer / disk image\"**", "That release is missing your file. Check the releases page, or install an earlier release with the version option. (Chapter 8)"],
         ["**Linux: \"Unable to locate package\" installing by hand**", "Put `./` before the file name and run the command from the folder holding the file (`cd ~/Downloads`)."]

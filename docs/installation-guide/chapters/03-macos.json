@@ -16,6 +16,7 @@
     "Troubleshooting"
   ],
   "blocks": [
+    {"callout": {"kind": "important", "label": "Not available yet.", "text": "There is no Mac installer on the releases page yet. The first test release, 0.9.0-beta.1, is for Raspberry Pi and Linux only; the Mac one will follow once it is signed. This chapter describes how it will work. Look at https://github.com/KE4CON/SdsStudio/releases first: when a release there lists a Mac file, these steps apply."}},
     {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Open **Terminal**, paste `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/setup-macos.sh | bash`, and press **Return**. Do **not** put `sudo` in front. Press **Return** at each question to accept the default. SDS Studio lands in your **Applications** folder and opens. If macOS says it cannot be opened, approve it once (this chapter shows exactly how) and it opens normally from then on."}},
 
     {"h1": "Apple Silicon or Intel?"},

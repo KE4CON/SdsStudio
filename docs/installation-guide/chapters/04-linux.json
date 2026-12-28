@@ -16,14 +16,15 @@
     "Troubleshooting"
   ],
   "blocks": [
-    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Open a terminal, paste `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash`, press **Enter**, and type your password when asked. Press **Enter** at every question to accept the default. When it says **All done**, **log out and log back in** once so you are allowed to use the scanner's USB cable. Then find **SDS Studio** in your applications menu."}},
+    {"callout": {"kind": "tip", "label": "In a nutshell", "text": "Open a terminal, paste `curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1`, press **Enter**, and type your password when asked. Press **Enter** at every question to accept the default. When it says **All done**, **log out and log back in** once so you are allowed to use the scanner's USB cable. Then find **SDS Studio** in your applications menu."}},
     {"callout": {"kind": "note", "label": "Setting up a Raspberry Pi?", "text": "The same command installs SDS Studio on a Raspberry Pi. Chapter 5 walks through it for a Pi, including the phone/tablet **station server**, which this chapter only touches on. On a regular desktop PC you can skip the station server."}},
 
     {"h1": "Step 1: Open a Terminal"},
     {"p": "A **terminal** is a window where you type commands. On most Linux desktops, press **Ctrl + Alt + T**. If nothing happens, open your applications menu and search for **Terminal**. A window opens with a line ending in `$` — for example `jim@shack-pc:~$`. That is the **prompt**."},
 
     {"h1": "Step 2: Paste the Setup Command"},
-    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1"},
+    {"callout": {"kind": "important", "label": "Copy the whole line, including the end.", "text": "The ending `-s -- --version 0.9.0-beta.1` asks for the first **test release**, the only one published so far. Without it the setup looks for a finished release, finds none, and stops with **Could not reach GitHub**. Once a finished release is on the releases page (https://github.com/KE4CON/SdsStudio/releases), leave that ending off to get the newest one."}},
     {"steps": [
       "Copy the line above.",
       "In the terminal, paste it with **Ctrl + Shift + V** (plain Ctrl + V does not paste in most terminals), or right-click and choose **Paste**.",
@@ -136,7 +137,7 @@
 
     {"h1": "Options for the Setup Command"},
     {"p": "Add `-s --` after `bash` and then the option, for example:"},
-    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --dry-run"},
+    {"code": "curl -fsSL https://raw.githubusercontent.com/KE4CON/SdsStudio/main/scripts/sdsstudio-setup.sh | sudo bash -s -- --version 0.9.0-beta.1 --dry-run"},
     {"table": {
       "headers": ["Option", "What it does"],
       "widths": [1.8, 4.7],

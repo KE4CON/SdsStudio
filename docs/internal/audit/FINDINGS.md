@@ -57,9 +57,29 @@ Lessons from this project that may belong in the KE4CON Engineering Standard for
 All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standards PR #4): QA.md
 "Testing against real hardware" and the date-masked drift guard (WORKFLOW.md, `templates/build_all.py`).
 
+- ☐ **Word on a Mac makes the final PDFs too.** Evidence: 2026-12-27, Word for Mac 16.118.1 driven by
+  `docs/docs_generators/word_pdf.applescript` produced PDFs with the real Segoe UI embedded. General because: every
+  project uses the same PDF maker, and DOCUMENTATION.md says final files need Windows. Needs `make_pdf.py` and the
+  new script in the standard's `templates/`.
+
 ---
 
 ## Sessions
+
+### 2026-12-27 — Guides rebuilt with Word on Jim's Mac (PR #23)
+- Method: all three guides built on the MacBook with Word for Mac 16.118.1, checklists with Google Chrome. The fonts
+  inside each PDF were read back, the Contents page numbers were compared with the pages the chapters start on, and
+  sample pages were looked at.
+- Result: Installation Guide 81 pages, Programming Guide 234, User Manual 231. Segoe UI is embedded in all three, all
+  666 Contents entries point to the right page, and no page is blank.
+- ☑ The published PDFs and checklists were out of date since PR #20 and #21. Rebuilt.
+- ☑ The Linux and Pi setup command in the guides could not install anything: with only a pre-release published,
+  GitHub's "latest release" answers 404. The guides and checklists now name the version.
+- ☐ In that case the setup script says "Could not reach GitHub", which is misleading. The script was not changed here.
+- ☐ When the first finished release is out, take `--version 0.9.0-beta.1` and the "not available yet" boxes out of the
+  Installation Guide (Chapters 1 to 5, 8 and 9) and the checklists.
+- ☐ An SDS200 cabled straight to a Pi: test checklist, Raspberry Pi section 2.
+- ☐ Still old: the four live-*.png pictures and web-remote-preview.png (see the PR #20 and #21 entries).
 
 ### 2026-12-27 — SoX on Jim's Mac (PR #22)
 - Method: SoX 14.4.2 installed with Homebrew on the MacBook (Apple Silicon). The program's own macOS sound output was
