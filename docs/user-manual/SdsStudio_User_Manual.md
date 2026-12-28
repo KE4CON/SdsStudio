@@ -2,7 +2,7 @@
 
 *Every screen, button, and option in SDS Studio, explained in plain language.*
 
-*Generated December 15, 2026 · Markdown is the living source of truth.*
+*Generated December 27, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -2992,7 +2992,7 @@ On a computer with no screen, `sds monitor --serial /dev/ttyACM0` (or `--udp` an
 
 *Run one or more scanners from a Raspberry Pi (or any computer) with no screen, and control them from your phone or tablet's web browser.*
 
-> **In a nutshell** — Set up the station with the one-command setup in the **Installation Guide, Chapter 5**. Then, on a phone on the same Wi-Fi, open the address the setup printed, for example `http://192.168.1.50:8536`. Type the access token once and tap **Connect**. Each scanner gets a card showing what it hears, with **Channel / Dept / System** and **Hold**, **Avoid**, **Scan**, **Next** buttons. **Recent hits** lists the last 50 transmissions.
+> **In a nutshell** — Set up the station with the one-command setup in the **Installation Guide, Chapter 5**. Then, on a phone on the same Wi-Fi, open the address the setup printed, for example `http://192.168.1.50:8536`. Type the access token once and tap **Connect**. Each scanner gets a card showing what it hears, with **Channel / Dept / System** and **Hold**, **Avoid**, **Scan**, **Next** buttons. An SDS200 on the network also gets a **Listen** button, so you can hear it on that phone. **Recent hits** lists the last 50 transmissions.
 
 
 ## What the Station Server Does
@@ -3001,9 +3001,10 @@ The **station server** (`sdsstudio-server`) is a program with no window. It is d
 
 - connects to one or more SDS100 and SDS200 scanners, by USB serial or (SDS200) the network, and reconnects by itself if one drops;
 - logs every hit to its activity database, exactly like the desktop app;
+- passes on an SDS200's sound over your home network, to several phones and computers at once;
 - serves a **web remote**: a single page you open in any phone, tablet or computer browser, with no app to install and no internet needed.
 
-The web remote is deliberately simple — what is playing, and four buttons. Programming the card, the database, the map, settings, reports and alerts stay in the desktop app.
+The web remote is deliberately simple — what is playing, four control buttons, and **Listen**. Programming the card, the database, the map, settings, reports and alerts stay in the desktop app.
 
 
 ## Installing It
@@ -3067,6 +3068,21 @@ A short message slides up at the bottom confirming each command, for example **H
 > **Not yet confirmed on a real radio.** — Hold and Next on a talkgroup while the scanner is in ID Search mode, and the exact reconnect behavior after some USB errors, are still to be checked on real radios. Volume and squelch are shown but cannot be changed from the web remote: Uniden's command document has no command to set them.
 
 
+## Listening to the Scanner
+
+The SDS200 can send its sound over the network, and the station passes it on. The **Listen** button appears on the card of an SDS200 whose network address the station knows. An SDS100 has no network port, so its card has no **Listen** button.
+
+1. Tap **Listen** on the scanner's card. The button turns green and reads **Stop listening**. Under it you see **Connecting to the scanner's sound…**, then **Listening. It is quiet until the scanner hears something.**
+2. Set the loudness with the phone's own volume buttons.
+3. Tap **Stop listening** when you are done. Tapping **Listen** on another scanner's card switches to that one.
+
+Several people can listen at the same time. The SDS200 itself is reported to allow only one listener, so the station makes that one connection and copies the sound to everybody. It connects only while someone is listening, and lets go of the scanner about 10 seconds after the last person stops.
+
+> **Close other listening programs.** — While the station is playing the scanner's sound, another program that connects **straight to the scanner** (ProScan, or SDS Studio's own **Audio** panel using the SDS200's address) may not get any, and the other way round. Listen through the station on every device instead.
+
+> **Not yet confirmed on a real radio.** — Listening through the station has been tried only with a simulated scanner and a computer's browser. A real SDS200, a Raspberry Pi and phones are still to be checked, including whether the sound keeps playing when the phone's screen is locked.
+
+
 ## Recent Hits
 
 Under the cards, **Recent hits** lists the last 50 transmissions from all scanners, newest first: the time, the channel, how long it lasted, and a line with the system, department and frequency or talkgroup (and the scanner's name when there is more than one). Before the first one it says **Nothing heard yet.** The full history is in the activity database.
@@ -3109,7 +3125,7 @@ The setup writes the settings file `/etc/sdsstudio/server.json` for you. These o
 | `--version` | Prints the version, the copyright line and the license notice, then stops. Every time the station starts, it also writes a one-line version and license notice to its log. |
 | `--help` | Prints the options. |
 
-Each scanner in the settings file has an `id`, a `name`, and either `serial` (for example `/dev/ttyACM0`) or `udp` (for example `192.168.1.50`), plus optional `udpPort`, `pollIntervalMs` and `hitsCsv`. A typo in a setting name is reported rather than ignored. After editing by hand, restart the service with `sudo systemctl restart sdsstudio-server`.
+Each scanner in the settings file has an `id`, a `name`, and either `serial` (for example `/dev/ttyACM0`) or `udp` (for example `192.168.1.50`), plus optional `udpPort`, `pollIntervalMs` and `hitsCsv`. For listening, add `audioHost` (the SDS200's network address) when an SDS200 is controlled over USB but is also plugged into the network, or `"audio": false` to switch **Listen** off for a scanner. A typo in a setting name is reported rather than ignored. After editing by hand, restart the service with `sudo systemctl restart sdsstudio-server`.
 
 
 ## Keeping It Safe
@@ -3127,6 +3143,9 @@ Each scanner in the settings file has an `id`, a `name`, and either `serial` (fo
 - **No scanners are configured on this station.** — Run the setup again and add scanners (Installation Guide, Chapter 5).
 - **A card says No connection.** — The scanner is off, unplugged, or its address changed. The footer's red line gives the reason; the station keeps retrying.
 - **Couldn't reach the station.** after tapping a button — The phone lost Wi-Fi briefly; try again.
+- **There is no Listen button.** — The card is for an SDS100, or for an SDS200 connected by USB whose network address the station doesn't know. Add `audioHost` to that scanner in the settings file.
+- **Listen says No sound from the scanner yet.** — Another program may be using the scanner's sound. Close it and wait about a minute; the station keeps trying by itself.
+- **Listen says Listening, but you hear nothing.** — Wait for the **RX** badge to pulse: between transmissions there is nothing to hear. Then turn up the phone's volume, and check that the phone is not on silent.
 - **The browser warns about the certificate (HTTPS).** — Expected with `--https`; choose to continue once.
 - **The station will not start: No access token. Refusing to start an open web remote.** — Make a token with `sdsstudio-server --generate-token` and add it (Installation Guide, Chapter 5).
 

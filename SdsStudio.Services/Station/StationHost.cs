@@ -89,6 +89,12 @@ public sealed class StationHost : IAsyncDisposable
     {
         if (Interlocked.Exchange(ref _stopped, 1) == 1) return;
         _stop.Cancel();
+        foreach (var s in Scanners)
+        {
+            if (s.Audio is null) continue;
+            try { await s.Audio.DisposeAsync(); }
+            catch (Exception ex) { _lastBackgroundError = $"Audio shutdown: {ex.Message}"; }
+        }
         try { await Task.WhenAll(_loops); }
         catch (Exception ex) { _lastBackgroundError = $"Shutdown: {ex.Message}"; }
         _hitQueue.Writer.TryComplete();

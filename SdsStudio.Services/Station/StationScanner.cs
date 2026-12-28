@@ -1,4 +1,6 @@
 using SdsStudio.Protocol;
+using SdsStudio.Protocol.Audio;
+using SdsStudio.Services.Audio;
 
 namespace SdsStudio.Services.Station;
 
@@ -29,6 +31,12 @@ public sealed class StationScanner
         _snapshot = ScannerSnapshot.Initial(config);
         _hitLogger = new HitLogger { MinimumDuration = options.MinimumHitDuration, ScannerId = Config.Id, ScannerName = Config.Name };
         _hitLogger.HitEnded += hit => _hitEnded(this, hit);
+        if (config.EffectiveAudioHost is { } audioHost)
+            Audio = new StationAudio(options.AudioOptionsFactory?.Invoke(config) ?? new ScannerAudioPlayerOptions
+            {
+                Stream = new RtspAudioStreamOptions { Host = audioHost, Port = config.AudioPort },
+                EnableOutput = false,   // the station passes the sound on; it doesn't play it
+            }, options.AudioLinger, options.MaxAudioListeners);
         Sinks = string.IsNullOrWhiteSpace(config.HitsCsv) ? [] : [new CsvHitSink(config.HitsCsv!)];
     }
 
@@ -49,6 +57,9 @@ public sealed class StationScanner
     /// client is created on every reconnect.
     /// </summary>
     public ScannerClient? Client => _client;
+
+    /// <summary>This scanner's shared network audio, or null when it has none. Idle until someone listens.</summary>
+    public StationAudio? Audio { get; }
 
     /// <summary>This scanner's hit logger (e.g. for <c>HitRecorder</c>, which needs hit start/end events).</summary>
     public HitLogger HitLogger => _hitLogger;

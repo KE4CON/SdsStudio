@@ -61,6 +61,19 @@ All three were promoted to the standard in 1.1.0 (2026-12-12; Engineering-Standa
 
 ## Sessions
 
+### 2026-12-27 — Shared station audio (PR #20)
+- Method: MacBook (macOS), the real `sdsstudio-server`, a simulated SDS200 (UDP commands plus an RTSP/RTP server
+  sending a 440 Hz tone, one second on, one second off), and the web page in a Chromium browser. No scanner, Pi or
+  phone was involved.
+- Result: a sound meter in the page read the tone at the level sent (0.24 of full scale), on and off each second,
+  with 0 gaps between 151 pieces. After the server was stopped and restarted, the sound came back with no tap.
+- Tests: `StationAudioTests` (one scanner connection for many listeners, release after the last one leaves, slow
+  listener, refusals, shutdown).
+- ☐ Real SDS200, Raspberry Pi, iPhone and Android: test checklist section 16, the Listen steps.
+- ☐ web-remote-preview.png predates the Listen button. Retake it on Linux or WSL: `python docs/screenshots/capture.py
+  web-remote-preview.png`.
+- ☐ The published PDFs and checklists were not rebuilt (final files are built on Windows).
+
 ### 2026-12-15 — Web remote picture; every AUTO picture scripted (PR #18)
 - ☑ web-remote-preview.png never existed (the User Manual showed a placeholder; its path also pointed at
   docs/internal/ instead of docs/internal/screenshots/, and the Installation Guide had a text placeholder).

@@ -31,6 +31,8 @@ public sealed record ScannerSnapshot
     public string Model { get; init; } = "";
     public string Firmware { get; init; } = "";
     public DateTime? ConnectedSince { get; init; }
+    /// <summary>The station can play this scanner's sound (an SDS200 with a known network address).</summary>
+    public bool AudioAvailable { get; init; }
     public DateTime UpdatedAt { get; init; }
     public long Version { get; init; }
 
@@ -62,6 +64,7 @@ public sealed record ScannerSnapshot
     {
         Id = config.Id, Name = config.DisplayName, Connection = config.ConnectionDescription,
         Status = ScannerStatus.Idle, UpdatedAt = DateTime.Now,
+        AudioAvailable = config.EffectiveAudioHost is not null,
     };
 
     /// <summary>Copies the radio-facing fields out of a GSI reply.</summary>

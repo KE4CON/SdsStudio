@@ -6,6 +6,17 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ---
 
+## 2026-12-27
+
+### Listen to the SDS200 through the station (PR #20)
+
+The station server (for example a Raspberry Pi next to the scanner) can now pass on the SDS200's sound. The web
+page shows a **Listen** button on the SDS200's card, and several phones and computers can listen at once. The
+scanner is reported to allow only one listener, so the station makes that one connection and copies the sound to
+everyone. It connects only while someone is listening. There is nothing to set up for an SDS200 on the network;
+one that is controlled over USB needs its network address added as `audioHost`. Tried so far only with a
+simulated scanner: a real SDS200, a Raspberry Pi and phones are still to be tested.
+
 ## 2026-12-19 — Engineering foundation
 
 - Sync 1.4.1 to 1.5.0. Align Codex and Claude with the Full tier. Record review gaps and the proposed recovery exercise in the findings ledger. No runtime changes.

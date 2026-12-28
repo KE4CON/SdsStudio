@@ -65,6 +65,11 @@ public static class WebRemotePage
   .controls button:active { transform:scale(.97); background:var(--line); }
   .controls button.on { background:var(--amber); color:#1a1200; border-color:var(--amber); }
   .controls button:disabled { opacity:.4; }
+  .listen { width:100%; min-height:48px; margin-top:8px; border-radius:12px; border:1px solid var(--line); background:var(--card2); color:var(--txt); font-size:15px; font-weight:700; touch-action:manipulation; }
+  .listen[hidden] { display:none; }
+  .listen.on { background:var(--green); color:#04210f; border-color:var(--green); }
+  .listennote { margin-top:6px; font-size:12px; color:var(--dim); }
+  .listennote.bad { color:var(--amber); }
   .foot { margin-top:10px; font-size:12px; color:var(--dim); display:flex; flex-wrap:wrap; gap:4px 10px; }
   .foot .err { color:var(--red); flex-basis:100%; }
 
@@ -155,6 +160,7 @@ public static class WebRemotePage
   }
 
   function showAuth(rejected) {
+    stopListening();
     $("authbad").hidden = !rejected;
     $("auth").hidden = false;
     setConn("", rejected ? "Token rejected" : "Token needed");
@@ -216,8 +222,12 @@ public static class WebRemotePage
     c.scan.onclick = function () { command(id, { action: "scan" }, "Scan"); };
     c.next.onclick = function () { command(id, { action: "next", level: levels[id] || "channel" }, "Next"); };
 
+    c.listen = el("button", "listen", "Listen"); c.listen.type = "button";
+    c.listen.onclick = function () { toggleListen(id); };
+    c.listenNote = el("div", "listennote");
+
     c.foot = el("div", "foot");
-    [top, c.mode, c.channel, c.path, meta, seg, ctl, c.foot].forEach(function (n) { c.root.appendChild(n); });
+    [top, c.mode, c.channel, c.path, meta, seg, ctl, c.listen, c.listenNote, c.foot].forEach(function (n) { c.root.appendChild(n); });
     return c;
   }
 
@@ -256,6 +266,15 @@ public static class WebRemotePage
     c.hold.className = held ? "on" : "";
     [c.hold, c.avoid, c.scan, c.next].forEach(function (b) { b.disabled = !up; });
 
+    var on = audio.id === id;
+    c.listen.hidden = !s.audioAvailable && !on;
+    c.listen.textContent = on ? "Stop listening" : "Listen";
+    c.listen.className = "listen" + (on ? " on" : "");
+    c.listen.setAttribute("aria-pressed", on ? "true" : "false");
+    c.listenNote.hidden = !on;
+    c.listenNote.textContent = on ? audio.note : "";
+    c.listenNote.className = "listennote" + (on && audio.bad ? " bad" : "");
+
     c.foot.textContent = "";
     c.foot.appendChild(el("span", "", STATUS_TEXT[s.status] || s.status));
     c.foot.appendChild(el("span", "", s.connection));
@@ -274,6 +293,93 @@ public static class WebRemotePage
       if (!ids.length) host.appendChild(el("div", "notice", "No scanners are configured on this station."));
     }
     list.forEach(function (s) { scanners[s.id] = s; render(s.id); });
+  }
+
+  // ---- listening ----------------------------------------------------------------------------
+  // One scanner at a time. The station sends G.711 mu-law (8000 samples a second) over its own WebSocket;
+  // each piece is decoded here and queued on the browser's audio clock. AudioWorklet is NOT used: browsers
+  // only offer it on https pages, and the station is normally plain http on the home network.
+  var AUDIO_LEAD = 0.25;      // seconds held back so Wi-Fi hiccups don't cause gaps
+  var AUDIO_MAX_LAG = 1.5;    // further behind than this: skip ahead to stay live
+  var audio = { id: null, ws: null, ctx: null, rate: 8000, next: 0, retry: 0, timer: null, note: "", bad: false };
+
+  var MULAW = (function () {
+    var t = new Float32Array(256);
+    for (var i = 0; i < 256; i++) {
+      var u = ~i & 0xff, v = (((u & 0x0f) << 3) + 0x84) << ((u & 0x70) >> 4);
+      t[i] = ((u & 0x80) ? 0x84 - v : v - 0x84) / 32768;
+    }
+    return t;
+  })();
+
+  function audioNote(text, bad) {
+    audio.note = text; audio.bad = !!bad;
+    if (audio.id) render(audio.id);
+  }
+
+  function toggleListen(id) {
+    var was = audio.id;
+    stopListening();
+    if (was === id) return;
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) { toast("This browser can't play live sound.", true); return; }
+    // Created inside the tap: phones refuse to play sound that no tap asked for.
+    // At the scanner's own rate, pieces join without clicks; a browser that refuses the rate gets its default.
+    try { audio.ctx = new Ctx({ sampleRate: 8000 }); } catch (e) { audio.ctx = new Ctx(); }
+    if (audio.ctx.resume) audio.ctx.resume();
+    audio.id = id; audio.retry = 0;
+    audioNote("Connecting to the scanner's sound…");
+    openAudio();
+  }
+
+  function stopListening() {
+    var was = audio.id;
+    audio.id = null;
+    clearTimeout(audio.timer); audio.timer = null;
+    if (audio.ws) { audio.ws.onclose = null; audio.ws.onmessage = null; try { audio.ws.close(); } catch (e) {} audio.ws = null; }
+    if (audio.ctx) { try { audio.ctx.close(); } catch (e) {} audio.ctx = null; }
+    if (was) render(was);
+  }
+
+  function openAudio() {
+    var url = (location.protocol === "https:" ? "wss://" : "ws://") + location.host +
+      "/ws/audio?scanner=" + encodeURIComponent(audio.id) + "&token=" + encodeURIComponent(token);
+    var sock = new WebSocket(url);
+    sock.binaryType = "arraybuffer";
+    audio.ws = sock; audio.next = 0;
+    sock.onmessage = function (ev) {
+      if (audio.ws !== sock) return;
+      if (typeof ev.data !== "string") { playAudio(new Uint8Array(ev.data)); return; }
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === "audio") audio.rate = m.sampleRate || 8000;
+      else if (m.type === "status") {
+        audio.retry = 0;
+        if (m.state === "playing") audioNote("Listening. It is quiet until the scanner hears something.");
+        else if (m.error) audioNote("No sound from the scanner yet; trying again. Another program may be using its sound. (" + m.error + ")", true);
+        else audioNote("Connecting to the scanner's sound…");
+      }
+    };
+    sock.onclose = function () {
+      if (audio.ws !== sock) return;
+      audio.ws = null;
+      audioNote("Lost the sound from the station; trying again…", true);
+      audio.timer = setTimeout(function () { audio.timer = null; if (audio.id) openAudio(); }, Math.min(10000, 1000 * Math.pow(2, audio.retry++)));
+    };
+  }
+
+  function playAudio(bytes) {
+    var ctx = audio.ctx;
+    if (!ctx || !bytes.length) return;
+    // A phone call or the lock screen can suspend sound; ask for it back, and don't pile sound up meanwhile.
+    if (ctx.state !== "running") { if (ctx.resume) ctx.resume(); return; }
+    var now = ctx.currentTime;
+    if (audio.next < now) audio.next = now + AUDIO_LEAD;
+    else if (audio.next > now + AUDIO_MAX_LAG) return;
+    var buf = ctx.createBuffer(1, bytes.length, audio.rate), ch = buf.getChannelData(0);
+    for (var i = 0; i < bytes.length; i++) ch[i] = MULAW[bytes[i]];
+    var src = ctx.createBufferSource();
+    src.buffer = buf; src.connect(ctx.destination); src.start(audio.next);
+    audio.next += buf.duration;
   }
 
   // ---- hits ---------------------------------------------------------------------------------

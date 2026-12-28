@@ -2,7 +2,7 @@
 
 *How SDS Studio works inside, and why it was built that way — the maintainer's book.*
 
-*Generated December 15, 2026 · Markdown is the living source of truth.*
+*Generated December 27, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -3177,7 +3177,7 @@ if (token.Length == 0)
 
 ### Routes and authentication
 
-The API is small: `GET /api/scanners`, `GET /api/scanners/{id}`, `POST /api/scanners/{id}/command`, `GET /api/hits`, and the `/ws` WebSocket. One middleware adds security headers to every response and requires the token on every `/api` and `/ws` request, as `Authorization: Bearer …` or `?token=`. The page at `/` holds no data and is served to anyone, so it can ask for the token:
+The API is small: `GET /api/scanners`, `GET /api/scanners/{id}`, `POST /api/scanners/{id}/command`, `GET /api/hits`, the `/ws` WebSocket, and the `/ws/audio?scanner={id}` WebSocket. One middleware adds security headers to every response and requires the token on every `/api` and `/ws` request, as `Authorization: Bearer …` or `?token=`. The page at `/` holds no data and is served to anyone, so it can ask for the token:
 
 ```
 app.Use(async (ctx, next) =>
@@ -3222,6 +3222,23 @@ Command outcomes map to HTTP status codes (400 invalid, 404 unknown scanner, 409
 ### WebSocket pushes
 
 A connected page first receives a `hello` message with every scanner's snapshot and the recent hits. After that, at most every 250 ms (about 4 Hz), it receives a `state` message for each scanner whose snapshot `Version` changed, and a `hit` message for each finished hit. Each client has its own bounded hit queue that drops the oldest, so a slow phone cannot hold up the station. Incoming messages are ignored — commands use POST — and a close frame or shutdown ends the session with a proper close.
+
+
+### Shared audio
+
+**What it does.** `StationAudio` (in `SdsStudio.Services/Station/StationAudio.cs`) shares one SDS200 network audio stream with many listeners. Each `StationScanner` with a known network address has one. `/ws/audio` hands each client a `StationAudioListener` and forwards what it reads.
+
+**Why it was built this way.** The SDS200 is reported to serve one audio listener at a time (a community report, not yet checked on hardware). The station therefore holds the single connection. It opens it for the first listener and closes it `AudioLinger` (10 seconds) after the last one leaves, so an idle station never blocks another program, and a page reload does not cause the rapid reconnects that reportedly lock up the scanner.
+
+**How it works.** It reuses `ScannerAudioPlayer` with `EnableOutput = false`, so reconnect and backoff behave exactly as on the desktop. Start and stop decisions run one at a time behind a semaphore, and each asks "is anyone listening now?" inside it, so a listener who arrives during a stop is still served. Each listener has its own queue of 50 chunks that drops the oldest: a slow phone loses its own sound and nobody else's. Sound travels as G.711 mu-law, about 8 kB per second per listener.
+
+| Message on `/ws/audio` | When | Content |
+| --- | --- | --- |
+| Text `status` | First, and on every change | `state` (stopped, connecting, playing, reconnecting) and `error` |
+| Text `audio` | Before the first sound, and if the rate changes | `codec` (`mulaw`), `sampleRate`, `channels` |
+| Binary | Continuously | Sound in the announced format, one byte per sample |
+
+An unknown scanner, or one without audio, is refused with 404, and a listener over the limit of 20 with 503. The page decodes mu-law itself and queues the pieces on the browser's audio clock, a quarter of a second ahead. It does not use AudioWorklet, because browsers offer that only on HTTPS pages and the station normally serves plain HTTP.
 
 
 ### The inline web page
