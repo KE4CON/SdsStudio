@@ -185,6 +185,8 @@ UNVERIFIED = {
     "srv_serialerr":("Station server (Phase 14)", "whether a serial ErrorReceived should force a reconnect"),
     "srv_audio":    ("Station server (Phase 14)", "listening through the station has only met a simulated scanner"),
     "srv_audiophone":("Station server (Phase 14)", "sound on real phones (iPhone and Android), with the screen locked"),
+    "srv_desktop":  ("Station server (Phase 14)", "SDS Studio on another computer has only used a simulated scanner this"),
+    "srv_dtwater":  ("Station server (Phase 14)", "one computer's waterfall while others send commands"),
     "usb_ids":      ("Installers (Phase 16)", "SDS100/SDS200 USB product IDs are unpublished"),
     "ttyacm":       ("Installers (Phase 16)", "That the radios enumerate as /dev/ttyACM* in Serial mode."),
     "installers":   ("Installers (Phase 16)", "Windows/macOS installers, .rpm install, and signing are verified only in CI/structurally"),
@@ -1272,6 +1274,18 @@ section("16", "Station server and web remote", "The headless server and the phon
     I("Listen on an iPhone and on an Android phone; lock each screen for a minute, then unlock.",
       "Write for each phone whether the sound went on while locked and whether it came back by itself.", "200",
       star="srv_audiophone"),
+    I("On another computer open SDS Studio's Live tab, click Station, type the Pi's address and the access token, "
+      "and click Connect (pick the SDS200 if a Scanner list appears).",
+      "The badge turns green and the card shows the same channel as the radio. Hold, Release, Avoid and Next each "
+      "work within about a second.", "200", star="srv_desktop"),
+    I("In its Audio panel click Listen while a phone is also listening through the station.",
+      "The panel says Sound comes through the station; both play the radio.", "200", star="srv_desktop"),
+    I("Start the waterfall on that computer. From the phone page, tap Hold and then Release.",
+      "The waterfall keeps moving and the phone's buttons still work. Write anything that stalls.", "200",
+      star="srv_dtwater"),
+    I("Turn the Pi's Wi-Fi or network off for a minute, then on again, with SDS Studio still connected.",
+      "The badge says No connection — trying again…, then turns green by itself. Write how long it took.", "200",
+      star="srv_desktop"),
     I("Put the radio in ID Search mode on a trunked system (owner's manual). Tap Channel, Hold on a talkgroup, "
       "then Next.",
       "The radio holds that talkgroup, then steps to the next one. Write what happened.", "both",

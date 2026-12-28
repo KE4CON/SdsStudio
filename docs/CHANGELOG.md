@@ -8,6 +8,15 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-27
 
+### Use the full program through the station (PR #21)
+
+The **Live** tab has a third way to connect: **Station**. Type the address and access token of a station server
+(for example a Raspberry Pi next to the scanner), and this computer uses its scanner as if it were plugged in
+here: status, hold and avoid, keys, waterfall, site analysis, recording and sound. This computer only needs to
+reach the station, not the scanner. Up to 8 computers can share one scanner, and extra computers do not make the
+scanner work harder. The station and the computer both need this version. Tried so far only with a simulated
+scanner: a real SDS200 and a Raspberry Pi are still to be tested.
+
 ### Listen to the SDS200 through the station (PR #20)
 
 The station server (for example a Raspberry Pi next to the scanner) can now pass on the SDS200's sound. The web

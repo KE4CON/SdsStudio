@@ -524,6 +524,7 @@
    ],
    "shows": "Site analysis running in Current Activity mode on site index 1.",
    "kind": "LIVE",
+   "retake": true,
    "note": "Needs an SDS200 running Site analysis."
   },
   {
@@ -533,6 +534,7 @@
    ],
    "shows": "The Audio panel on the Live tab, before listening: SDS200 address, Listen and Mute, the Volume slider, Record each transmission, and the recordings folder.",
    "kind": "LIVE",
+   "retake": true,
    "note": "Needs an SDS200 on the network (the Audio panel)."
   },
   {
@@ -542,6 +544,7 @@
    ],
    "shows": "The Live tab, connected to an SDS200: the connection bar, the dark status card with Control and Scanner keys under it, Recent hits on the right, and the panel tabs (here Rig link) underneath.",
    "kind": "LIVE",
+   "retake": true,
    "note": "Needs an SDS200 connected over the network (the Live tab with status, keys and Recent hits)."
   },
   {
@@ -551,6 +554,7 @@
    ],
    "shows": "The Waterfall panel running: the buttons along the top, the line count, and the band edges under the picture.",
    "kind": "LIVE",
+   "retake": true,
    "note": "Needs an SDS200 running the waterfall."
   },
   {

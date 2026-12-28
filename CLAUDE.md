@@ -171,6 +171,12 @@ Docs (continuous): every phase updates the User Manual chapters and `docs/CHANGE
   connection and shares it, only while someone is listening. Finding: the scanner reportedly serves one listener
   at a time (community, unverified). Reopen if the real SDS200 turns out to serve several listeners, or refuses
   to release its audio after TEARDOWN.
+- DECISION (2026-12-27, Jim asked for the feature; design by Claude): the desktop reaches a station's scanner by
+  passing the scanner's own commands through `/ws/scanner` (`StationRelay`, allow-list), not through the web API.
+  Finding: the web API carries only a phone page's summary, with no waterfall or site analysis. A new `ScannerClient`
+  command must be added to `StationRelay.AllowedCommands`. Reopen if a real scanner is too slow for several
+  computers. The desktop accepts the station's self-made certificate, which is new at every start and so can't be
+  remembered: encrypted, but not proof of who answered. Reopen if the station starts keeping its certificate.
 
 ## Verified on a real card (2026-10-18, copy of Jim's SDS200 card, firmware 1.26.01)
 - All 77 `.hpd`/`.cfg`/`.avd`/`.inf` files (favorites, profile, discovery, app_data, scanner.inf,
@@ -290,6 +296,10 @@ Docs (continuous): every phase updates the User Manual chapters and `docs/CHANGE
   Shared audio (2026-12-27): listening through the station has only met a simulated scanner on a Mac, never a
   real SDS200 or a Raspberry Pi; sound on real phones (iPhone and Android), with the screen locked, is untried.
   Our own choices, not facts about the radio: 10 s linger after the last listener, 20 listeners per scanner.
+  Desktop through a station (2026-12-27): SDS Studio on another computer has only used a simulated scanner this
+  way, never a real SDS200 on a Raspberry Pi over Wi-Fi. Our own choices: 8 computers per scanner, status answers
+  up to two poll intervals old. How the radio copes with one computer's waterfall while others send commands is
+  also untried.
 - Installers (Phase 16): SDS100/SDS200 USB product IDs are unpublished (usb.ids lacks them), so
   the udev rule matches Uniden vendor 1965 for any product — narrow it after running `lsusb` with
   each radio. SDS200 now read from Windows (front 001A, back 0019 — see "Verified on a real radio");

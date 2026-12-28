@@ -35,21 +35,36 @@
     <!-- ===== Connection bar ===== -->
     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
       <WrapPanel>
-        <RadioButton Content="USB serial" IsChecked="{Binding !UseNetwork}" GroupName="conn" Margin="0,0,8,6"
+        <RadioButton Content="USB serial" IsChecked="{Binding UseSerial}" GroupName="conn" Margin="0,0,8,6"
                      ToolTip.Tip="SDS100 or SDS200 on a USB cable. On the scanner, set Settings → USB mode to Serial." />
         <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" Width="170" Margin="0,0,4,6"
-                  IsEnabled="{Binding !UseNetwork}" PlaceholderText="No ports found" />
+                  IsEnabled="{Binding UseSerial}" PlaceholderText="No ports found" />
         <Button Content="↻" Command="{Binding RefreshPortsCommand}" ToolTip.Tip="Refresh the list of serial ports" />
         <RadioButton Content="Network (SDS200)" IsChecked="{Binding UseNetwork}" GroupName="conn" Margin="10,0,8,6"
                      ToolTip.Tip="SDS200 on your home network (Ethernet). Type its IP address, shown in the scanner's network settings menu (see your scanner's manual)." />
         <TextBox Text="{Binding Host}" Width="150" Margin="0,0,10,6" PlaceholderText="e.g. 192.168.1.50"
                  IsEnabled="{Binding UseNetwork}" />
+        <RadioButton Content="Station" IsChecked="{Binding UseStation}" GroupName="conn" Margin="0,0,10,6"
+                     ToolTip.Tip="A scanner that another computer looks after, such as a Raspberry Pi running the SDS Studio station server. Everything, including the sound, comes through that computer." />
         <Button Content="Connect" Command="{Binding ConnectCommand}" Classes="accent" />
         <Button Content="Disconnect" Command="{Binding DisconnectCommand}" />
         <Border CornerRadius="10" Padding="10,3" Margin="6,0,0,6" VerticalAlignment="Center"
                 Background="{Binding IsOnline, Converter={x:Static conv:OnlineBrushConverter.Instance}}">
           <TextBlock Text="{Binding ConnectionText}" Foreground="White" FontWeight="SemiBold" FontSize="12" />
         </Border>
+      </WrapPanel>
+      <WrapPanel IsVisible="{Binding UseStation}" IsEnabled="{Binding !IsConnected}">
+        <TextBlock Classes="label" Text="Station address" Margin="0,0,8,6" />
+        <TextBox Text="{Binding StationAddress}" Width="190" Margin="0,0,12,6" PlaceholderText="e.g. 192.168.1.40"
+                 ToolTip.Tip="The address of the computer running the station server: the same one you open its web page with." />
+        <TextBlock Classes="label" Text="Access token" Margin="0,0,8,6" />
+        <TextBox Text="{Binding StationToken}" PasswordChar="•" Width="190" Margin="0,0,12,6"
+                 ToolTip.Tip="The same access token the station's web page asks for. It is kept on this computer, apart from the other settings." />
+        <StackPanel Orientation="Horizontal" IsVisible="{Binding HasStationChoice}">
+          <TextBlock Classes="label" Text="Scanner" Margin="0,0,8,6" />
+          <ComboBox ItemsSource="{Binding StationScanners}" SelectedItem="{Binding SelectedStationScanner}" Width="190"
+                    Margin="0,0,0,6" PlaceholderText="Pick a scanner" />
+        </StackPanel>
       </WrapPanel>
       <TextBlock Text="{Binding ErrorText}" Foreground="#C0392B" TextWrapping="Wrap"
                  IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -196,11 +211,13 @@
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
               <StackPanel DataContext="{Binding Audio}" x:DataType="vm:LiveAudioViewModel" Spacing="4">
                 <TextBlock Classes="note" Text="Hear the SDS200 through this computer's speakers over your network. The SDS100 has no network port, so this panel is for the SDS200 only." />
-                <TextBlock Foreground="#C0392B" Text="The connected scanner is an SDS100 — it can't send audio over the network."
+                <TextBlock Foreground="#C0392B" Text="{Binding UnavailableText}"
                            IsVisible="{Binding !IsAvailable}" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4,0,0">
-                  <TextBlock Classes="label" Text="SDS200 address" Margin="0,0,8,6" />
+                  <TextBlock Classes="label" Text="SDS200 address" Margin="0,0,8,6" IsVisible="{Binding !ViaStation}" />
+                  <TextBlock Classes="label" Text="Sound comes through the station" Grid.ColumnSpan="2" Margin="0,0,8,6" IsVisible="{Binding ViaStation}" />
                   <TextBox Grid.Column="1" Text="{Binding ScannerHost}" Width="160" PlaceholderText="e.g. 192.168.1.50" Margin="0,0,8,6"
+                           IsVisible="{Binding !ViaStation}"
                            ToolTip.Tip="Filled in from the connection bar when you connect over the network" />
                   <StackPanel Grid.Column="2" Orientation="Horizontal">
                     <ToggleButton Classes="live" IsChecked="{Binding IsListening, Mode=OneWay}" Command="{Binding ToggleListenCommand}"

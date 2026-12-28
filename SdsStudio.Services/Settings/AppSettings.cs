@@ -13,6 +13,12 @@ public sealed record ConnectionSettings
 {
     /// <summary>True = SDS200 over the network (UDP); false = USB serial (SDS100 or SDS200).</summary>
     public bool UseNetwork { get; init; }
+    /// <summary>True = through a station server (for example a Raspberry Pi); beats <see cref="UseNetwork"/>.</summary>
+    public bool UseStation { get; init; }
+    /// <summary>The station's address, e.g. 192.168.1.40:8536. Its access token is in <see cref="AppSecrets"/>.</summary>
+    public string StationAddress { get; init; } = "";
+    /// <summary>Id of the scanner last used on that station.</summary>
+    public string StationScannerId { get; init; } = "";
     /// <summary>Last serial port used, e.g. COM4 or /dev/ttyACM0.</summary>
     public string SerialPort { get; init; } = "";
     /// <summary>SDS200 IP address, e.g. 192.168.1.50.</summary>
@@ -78,6 +84,8 @@ public sealed record AppSettings
 /// </summary>
 public sealed record AppSecrets
 {
+    /// <summary>The station server's access token.</summary>
+    public string? StationToken { get; init; }
     public string? MqttUsername { get; init; }
     public string? MqttPassword { get; init; }
     public string? NtfyAccessToken { get; init; }

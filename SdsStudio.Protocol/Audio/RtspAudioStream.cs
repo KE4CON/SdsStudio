@@ -65,13 +65,35 @@ public sealed class RtspAudioStreamOptions
 public sealed record AudioFrame(short[] Samples, int SampleRate, bool IsConcealment);
 
 /// <summary>
+/// One live audio connection, whatever it comes through: straight from the scanner
+/// (<see cref="RtspAudioStream"/>) or through a station server. One use only: start, listen, stop.
+/// </summary>
+public interface IScannerAudioStream : IAsyncDisposable
+{
+    /// <summary>Decoded audio, in order (raised on a background thread). Keep handlers quick.</summary>
+    event Action<AudioFrame>? FrameReceived;
+    /// <summary>Where the sound comes from, for status messages.</summary>
+    string Url { get; }
+    /// <summary>The format once started, e.g. "PCMU/8000 (Udp)".</summary>
+    string FormatDescription { get; }
+    int SampleRate { get; }
+    /// <summary>Packet counters, when the source has them.</summary>
+    RtpStatistics? Statistics { get; }
+    /// <summary>Completes when the stream ends: successfully after Stop, faulted on an error.</summary>
+    Task Completion { get; }
+    /// <summary>Connects; throws with a plain-language message when that fails.</summary>
+    Task StartAsync(CancellationToken ct = default);
+    Task StopAsync(CancellationToken ct = default);
+}
+
+/// <summary>
 /// Opens the SDS200 audio stream (OPTIONS → DESCRIBE → SETUP → PLAY), receives RTP over UDP or
 /// TCP-interleaved, reorders it, decodes G.711 to PCM, and keeps the session alive with
 /// GET_PARAMETER. <see cref="Completion"/> finishes when the stream stops (faulted on error).
 /// This class throws from <see cref="StartAsync"/> when the handshake fails; the Services-layer
 /// player wraps it so nothing ever throws into a caller's loop.
 /// </summary>
-public sealed class RtspAudioStream : IAsyncDisposable
+public sealed class RtspAudioStream : IScannerAudioStream
 {
     private readonly RtspAudioStreamOptions _options;
     private readonly RtspClient _rtsp;
@@ -99,6 +121,9 @@ public sealed class RtspAudioStream : IAsyncDisposable
     public RtpMap? Format { get; private set; }
     public RtspTransportInfo? TransportInfo { get; private set; }
     public TimeSpan KeepAliveInterval { get; private set; }
+    public string FormatDescription => $"{Format?.EncodingName}/{Format?.ClockRate}, {_options.Transport}";
+    public int SampleRate => Format?.ClockRate ?? G711.SampleRate;
+    RtpStatistics? IScannerAudioStream.Statistics => Statistics;
     public RtpStatistics Statistics { get { lock (_depacketizerLock) return _depacketizer.Statistics; } }
     /// <summary>Completes when the stream ends: successfully after Stop, faulted on an error.</summary>
     public Task Completion => _completion.Task;

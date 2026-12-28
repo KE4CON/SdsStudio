@@ -33,7 +33,25 @@ public partial class LiveViewModel : ViewModelBase
     public ObservableCollection<string> DisplayLines { get; } = new();
 
     // ---- connection bar -----------------------------------------------------------------
-    [ObservableProperty] public partial bool UseNetwork { get; set; }
+    // Three ways to connect, exactly one chosen: serial is "neither of the other two".
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(UseSerial))] public partial bool UseNetwork { get; set; }
+    /// <summary>Through a station server on another computer (for example a Raspberry Pi beside the scanner).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(UseSerial))] public partial bool UseStation { get; set; }
+    public bool UseSerial
+    {
+        get => !UseNetwork && !UseStation;
+        set { if (value) UseNetwork = UseStation = false; }
+    }
+    partial void OnUseNetworkChanged(bool value) { if (value) UseStation = false; }
+    partial void OnUseStationChanged(bool value) { if (value) UseNetwork = false; }
+
+    [ObservableProperty] public partial string StationAddress { get; set; } = "";
+    [ObservableProperty] public partial string StationToken { get; set; } = "";
+    public ObservableCollection<StationScannerInfo> StationScanners { get; } = new();
+    [ObservableProperty] public partial StationScannerInfo? SelectedStationScanner { get; set; }
+    /// <summary>True when the station has more than one scanner, so the user has to pick.</summary>
+    [ObservableProperty] public partial bool HasStationChoice { get; set; }
+
     [ObservableProperty] public partial string? SelectedPort { get; set; }
     [ObservableProperty] public partial string Host { get; set; } = "";
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand))]
@@ -112,7 +130,10 @@ public partial class LiveViewModel : ViewModelBase
 
         var c = app.Settings.Load().Connection;
         UseNetwork = c.UseNetwork;
+        UseStation = c.UseStation;
         Host = c.Host;
+        StationAddress = c.StationAddress;
+        StationToken = app.Settings.LoadSecrets().StationToken ?? "";
         RefreshPorts();
         if (c.SerialPort.Length > 0)
         {
@@ -317,6 +338,7 @@ public partial class LiveViewModel : ViewModelBase
     private async Task Connect()
     {
         if (_app is null || _session is null) return;
+        if (UseStation) { await ConnectToStationAsync(); return; }
         if (UseNetwork && string.IsNullOrWhiteSpace(Host)) { Status = "Type the SDS200's IP address (for example 192.168.1.50) first."; return; }
         if (!UseNetwork && string.IsNullOrWhiteSpace(SelectedPort))
         {
@@ -329,6 +351,7 @@ public partial class LiveViewModel : ViewModelBase
             Connection = s.Connection with
             {
                 UseNetwork = UseNetwork,
+                UseStation = false,
                 Host = UseNetwork ? Host.Trim() : s.Connection.Host,
                 SerialPort = UseNetwork ? s.Connection.SerialPort : SelectedPort!.Trim(),
             },
@@ -339,6 +362,60 @@ public partial class LiveViewModel : ViewModelBase
             IsConnected = true;
             Status = UseNetwork ? $"Connecting to the SDS200 at {Host.Trim()}…" : $"Connecting on {SelectedPort}…";
             Audio.OnConnected(saved.Connection);
+        }
+        catch (Exception ex)
+        {
+            Status = $"Could not connect: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Asks the station which scanners it has (which also proves the address and token), then connects to
+    /// the chosen one. With several and none chosen yet, it fills the list and waits for the user.
+    /// </summary>
+    private async Task ConnectToStationAsync()
+    {
+        if (StationLink.ParseAddress(StationAddress) is not { } address)
+        {
+            Status = "Type the station's address (for example 192.168.1.40) first.";
+            return;
+        }
+        var token = StationToken.Trim();
+        if (token.Length == 0) { Status = "Type the station's access token first. It is the one you use for the web page."; return; }
+
+        try
+        {
+            var link = new StationLink(address, token);
+            Status = $"Contacting the station at {address.Authority}…";
+            var scanners = await link.ListScannersAsync();
+            var wanted = SelectedStationScanner?.Id ?? _app!.Settings.Load().Connection.StationScannerId;
+            StationScanners.Clear();
+            foreach (var s in scanners) StationScanners.Add(s);
+            HasStationChoice = scanners.Count > 1;
+            SelectedStationScanner = scanners.FirstOrDefault(s => string.Equals(s.Id, wanted, StringComparison.OrdinalIgnoreCase))
+                                     ?? (scanners.Count == 1 ? scanners[0] : null);
+            if (scanners.Count == 0) { Status = "That station has no scanners set up."; return; }
+
+            // The station accepted the token, so remember it (in secrets.json, never in the settings file).
+            _app!.Settings.UpdateSecrets(s => s with { StationToken = token });
+            var saved = _app.Settings.Update(s => s with
+            {
+                Connection = s.Connection with
+                {
+                    UseNetwork = false, UseStation = true, StationAddress = StationAddress.Trim(),
+                    StationScannerId = SelectedStationScanner?.Id ?? s.Connection.StationScannerId,
+                },
+            });
+            if (SelectedStationScanner is not { } scanner)
+            {
+                Status = $"The station has {scanners.Count} scanners. Pick one from the list, then press Connect again.";
+                return;
+            }
+
+            await _session!.ConnectAsync(saved.Connection, station: link with { ScannerId = scanner.Id, ScannerName = scanner.ToString() });
+            IsConnected = true;
+            Status = $"Connecting to {scanner} through the station at {address.Authority}…";
+            Audio.OnConnectedToStation(scanner.AudioAvailable);
         }
         catch (Exception ex)
         {

@@ -67,6 +67,9 @@ public sealed class StationScanner
     /// <summary>Raised (on the polling thread) after each connect, once model/firmware are read.</summary>
     public event Action<ScannerClient>? ClientConnected;
 
+    /// <summary>Raised after a connection to the scanner has ended (it may come back).</summary>
+    public event Action? ClientLost;
+
     /// <summary>Raised (on the polling thread) after every successful GSI poll.</summary>
     public event Action<ScannerInfo>? InfoPolled;
 
@@ -168,6 +171,8 @@ public sealed class StationScanner
             _client = null;
             _lastInfo = null;
             CloseHit();
+            try { ClientLost?.Invoke(); }
+            catch (Exception ex) { RecordError($"ClientLost handler: {ex.Message}"); }
             if (client is not null)
             {
                 try { await client.DisposeAsync(); }
@@ -187,6 +192,34 @@ public sealed class StationScanner
     {
         try { _hitLogger.Close(); }
         catch (Exception ex) { RecordError($"Hit log: {ex.Message}"); }
+    }
+
+    // ---- relays (SDS Studio on another computer) ------------------------------------------
+
+    private readonly object _relayLock = new();
+    private readonly List<StationRelay> _relays = new();
+
+    /// <summary>
+    /// Lets one other computer use this scanner through the station. Dispose the result to end it. Null when
+    /// <see cref="StationHostOptions.MaxRelays"/> computers are connected already.
+    /// </summary>
+    public StationRelay? TryOpenRelay()
+    {
+        lock (_relayLock)
+        {
+            if (_relays.Count >= _options.MaxRelays) return null;
+            var relay = new StationRelay(this);
+            _relays.Add(relay);
+            return relay;
+        }
+    }
+
+    internal void RemoveRelay(StationRelay relay) { lock (_relayLock) _relays.Remove(relay); }
+
+    /// <summary>True when a relay other than <paramref name="except"/> is showing the waterfall.</summary>
+    internal bool AnotherRelayWatchesWaterfall(StationRelay except)
+    {
+        lock (_relayLock) return _relays.Any(r => r != except && r.WatchesWaterfall);
     }
 
     // ---- commands -------------------------------------------------------------------------
