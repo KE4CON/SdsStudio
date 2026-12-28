@@ -767,6 +767,7 @@
    ],
    "shows": "The web remote on a phone: two scanner cards (the first is receiving and held on its channel), and the start of Recent hits with a confirmation message at the bottom.",
    "kind": "AUTO",
+   "retake": true,
    "scene": {
     "web_remote": "docs/screenshots/scene-data/web-remote.json"
    }

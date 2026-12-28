@@ -166,6 +166,12 @@ Phase 16: Installers + releases — NSIS/DMG/.deb/.rpm, dormant signing, update 
 Docs (continuous): every phase updates the User Manual chapters and `docs/CHANGELOG.md`; Installation
   Guide, User Manual, Programming Guide via the house pipeline.
 
+## Station Server Decisions
+- DECISION (2026-12-27, Jim asked for the features; design by Claude): the station holds the SDS200's ONE audio
+  connection and shares it, only while someone is listening. Finding: the scanner reportedly serves one listener
+  at a time (community, unverified). Reopen if the real SDS200 turns out to serve several listeners, or refuses
+  to release its audio after TEARDOWN.
+
 ## Verified on a real card (2026-10-18, copy of Jim's SDS200 card, firmware 1.26.01)
 - All 77 `.hpd`/`.cfg`/`.avd`/`.inf` files (favorites, profile, discovery, app_data, scanner.inf,
   hpdb.cfg and 68 HPDB state files, ~57 MB) round-trip byte-for-byte — including profile.cfg, which
@@ -281,6 +287,9 @@ Docs (continuous): every phase updates the User Manual chapters and `docs/CHANGE
 - Station server (Phase 14): hold/next on talkgroups in ID Search mode (GSI doesn't say which mode;
   sends TGID with the index); the `CCHIT` target keyword; whether a serial ErrorReceived should force
   a reconnect (it currently does). Volume/squelch are read-only — the v1.02 spec has no set command.
+  Shared audio (2026-12-27): listening through the station has only met a simulated scanner on a Mac, never a
+  real SDS200 or a Raspberry Pi; sound on real phones (iPhone and Android), with the screen locked, is untried.
+  Our own choices, not facts about the radio: 10 s linger after the last listener, 20 listeners per scanner.
 - Installers (Phase 16): SDS100/SDS200 USB product IDs are unpublished (usb.ids lacks them), so
   the udev rule matches Uniden vendor 1965 for any product — narrow it after running `lsusb` with
   each radio. SDS200 now read from Windows (front 001A, back 0019 — see "Verified on a real radio");

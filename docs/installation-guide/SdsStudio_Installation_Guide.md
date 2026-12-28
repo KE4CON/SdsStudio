@@ -2,7 +2,7 @@
 
 *Install the app, connect your SDS100 or SDS200, and set up every option — step by step, in plain language.*
 
-*Generated December 15, 2026 · Markdown is the living source of truth.*
+*Generated December 27, 2026 · Markdown is the living source of truth.*
 
 
 ---
@@ -960,6 +960,8 @@ A file written by the setup looks like this (your token and scanners will differ
 | `udp` and `udpPort` | For an SDS200 on the network: its IP address, and the port **50536** (the SDS200's network-control port). |
 | `pollIntervalMs` | Optional. How often the station asks the scanner what it is doing, in thousandths of a second. Default **250** (four times a second). |
 | `hitsCsv` | Optional. A file to also write this scanner's hits to as a spreadsheet-friendly CSV, for example `/var/lib/sdsstudio/sds100-hits.csv`. |
+| `audio` | Optional. `false` switches the **Listen** button off for this scanner. Normally on for an SDS200 on the network. |
+| `audioHost` and `audioPort` | Optional. The network address of an SDS200 that is controlled over USB but is **also** plugged into the network, so people can listen to it. Not needed with `udp`. The port is normally **554** and can be left out. |
 
 > **Spelling counts.** — The station rejects any setting name it does not know (for example `udpport` instead of `udpPort`) instead of silently ignoring it, and tells you which one in its messages. That is deliberate: a typo should never leave a scanner quietly unconnected.
 

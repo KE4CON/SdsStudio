@@ -13,6 +13,8 @@
       "name": "Shack SDS200",
       "udp": "192.168.1.50",
       "udpPort": 50536,
+      // Optional: "audio": false hides the Listen button. Listening uses the "udp" address; for an SDS200
+      // on USB that is ALSO on the network, add "audioHost": "192.168.1.50" instead.
       "pollIntervalMs": 250
     },
     {

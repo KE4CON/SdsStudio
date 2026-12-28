@@ -44,12 +44,10 @@
 | `import-chirp.png` | tab=Program, click=From CHIRP (CSV file)…, files={'Documents/chirp_sample.csv': 'SdsStudio.Tests/Fixtures/Import/chirp_sample.csv'}, set={'FilePath': '{home}/Documents/chirp_sample.csv', 'DepartmentName': 'chirp_sample', 'SkipBecomesAvoid': 'true'}, run=ImportCommand | user-manual/07-import-export.json |
 | `import-ics205.png` | tab=Program, click=From an ICS 205 radio plan (CSV file)…, files={'Documents/ics205_sample.csv': 'SdsStudio.Tests/Fixtures/Import/ics205_sample.csv'}, set={'FilePath': '{home}/Documents/ics205_sample.csv', 'SystemName': 'River Flood'}, run=ImportCommand | user-manual/07-import-export.json |
 | `import-menu-repeaterbook.png` | tab=Program, open_menu=Import ▾ | user-manual/07-import-export.json |
-| `import-radioreference-report.png` | not scripted yet | (not used) |
 | `import-radioreference.png` | tab=Program, click=From RadioReference…, radioreference_replies=SdsStudio.Tests/Fixtures/RadioReference, set={'Username': 'ke4con', 'Password': 'example', 'AppKey': 'example', 'ZipCode': '52401'}, run=LookUpCommand, set_after={'Systems[SARA Network].IsSelected': 'true', 'Categories[Linn County].Items[Linn County].IsSelected': 'true'} | user-manual/07-import-export.json |
 | `import-repeaterbook-report.png` | tab=Program, click=From RepeaterBook (ham repeaters)…, repeaterbook_results=SdsStudio.Tests/Fixtures/RepeaterBook/export_mchenry.json, run=ImportCommand | user-manual/07-import-export.json |
 | `import-repeaterbook-results.png` | tab=Program, click=From RepeaterBook (ham repeaters)…, repeaterbook_results=SdsStudio.Tests/Fixtures/RepeaterBook/export_mchenry.json | user-manual/07-import-export.json |
 | `import-repeaterbook.png` | tab=Program, click=From RepeaterBook (ham repeaters)… | (not used) |
-| `live.png` | not scripted yet | (not used) |
 | `map-preview.png` | tab=Map | user-manual/08-map-tab.json |
 | `preferences-2.png` | tab=Preferences, scroll_end=True | user-manual/18-preferences-updates.json |
 | `preferences.png` | tab=Preferences | user-manual/18-preferences-updates.json |
@@ -63,4 +61,4 @@
 | `trip-3-list-created.png` | tab=Map, subtab=Trip, online_map=True, steps=['Map.Trip.NewStopText=10001,10002,20002,20009', 'Map.Trip.AddStopCommand', 'Map.Trip.FindCommand', 'Map.Trip.PickAllCommand'], run=Map.Trip.CreateTravelListCommand, then_click=Create, card_folders={'BCDx36HP/HPDB': 'docs/screenshots/scene-data/trip-card/BCDx36HP/HPDB', 'BCDx36HP/firmware': 'docs/screenshots/scene-data/trip-card/BCDx36HP/firmware'} | user-manual/09-trip-planner.json |
 | `trip-4-click-map-stops.png` | tab=Map, subtab=Trip, online_map=True, steps=['Map.Trip.ToggleDrawingCommand', 'Map.Trip.AddPoint(42.3148,-88.4481)', 'Map.Trip.AddPoint(42.6000,-88.8800)', 'Map.Trip.AddPoint(42.8000,-89.1500)', 'Map.Trip.FitRouteCommand'], card_folders={'BCDx36HP/HPDB': 'docs/screenshots/scene-data/trip-card/BCDx36HP/HPDB', 'BCDx36HP/firmware': 'docs/screenshots/scene-data/trip-card/BCDx36HP/firmware'} | user-manual/09-trip-planner.json |
 | `update-banner.png` | tab=Program, fake_update=1.1.0 | user-manual/01-introduction.json, user-manual/02-tour-of-the-window.json |
-| `web-remote-preview.png` | web_remote=docs/screenshots/scene-data/web-remote.json | user-manual/20-station-server-web-remote.json |
+| `web-remote-preview.png` | web_remote=docs/screenshots/scene-data/web-remote.json | user-manual/20-station-server-web-remote.json, installation-guide/05-raspberry-pi-station.json |

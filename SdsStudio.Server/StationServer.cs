@@ -45,6 +45,8 @@ public sealed class StationServer : IAsyncDisposable
     private const int HitQueuePerClient = 100;
     private const long MaxRequestBodyBytes = 16 * 1024;
     private const int MaxIncomingWsMessageBytes = 4 * 1024;
+    /// <summary>The only audio format sent: G.711 μ-law, mono (one byte per sample).</summary>
+    public const string AudioCodec = "mulaw";
     private static readonly TimeSpan WebSocketKeepAlive = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(2);
 
@@ -232,8 +234,38 @@ public sealed class StationServer : IAsyncDisposable
             using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
             var remote = ctx.Connection.RemoteIpAddress;
             _log.LogInformation("Web remote connected from {Remote}.", remote);
-            await RunSocketAsync(ws, ctx.RequestAborted);
+            await RunSocketAsync(ws, ctx.RequestAborted, ct => SendStateAsync(ws, ct));
             _log.LogInformation("Web remote from {Remote} disconnected.", remote);
+        });
+
+        app.Map("/ws/audio", async (HttpContext ctx) =>
+        {
+            if (!ctx.WebSockets.IsWebSocketRequest)
+            {
+                ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await ctx.Response.WriteAsync("WebSocket only.");
+                return;
+            }
+            var id = ctx.Request.Query["scanner"].ToString();
+            var remote = ctx.Connection.RemoteIpAddress;
+            if (_host.Find(id)?.Audio is not { } audio)
+            {
+                ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+                await ctx.Response.WriteAsJsonAsync(new { error = "no_audio", message = $"No scanner '{id}' with network audio." }, JsonOptions);
+                return;
+            }
+            using var listener = audio.TryListen();
+            if (listener is null)
+            {
+                _log.LogWarning("Refused an audio listener from {Remote} for {Scanner}: too many already.", remote, id);
+                ctx.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                await ctx.Response.WriteAsJsonAsync(new { error = "busy", message = "Too many people are listening already." }, JsonOptions);
+                return;
+            }
+            using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+            _log.LogInformation("Audio listener for {Scanner} connected from {Remote}.", id, remote);
+            await RunSocketAsync(ws, ctx.RequestAborted, ct => SendAudioAsync(ws, audio, listener, ct));
+            _log.LogInformation("Audio listener for {Scanner} from {Remote} left.", id, remote);
         });
     }
 
@@ -252,50 +284,21 @@ public sealed class StationServer : IAsyncDisposable
     // ---- WebSocket --------------------------------------------------------------------------
 
     /// <summary>
-    /// Sends {type:"hello",scanners,hits} once, then {type:"state",scanner} whenever a scanner's
-    /// snapshot changes (at most every <see cref="PushInterval"/>) and {type:"hit",hit} for each
-    /// finished hit. Incoming messages are ignored (commands use POST); a close ends the session.
+    /// Runs <paramref name="send"/> until the client leaves or the server stops, then closes the socket
+    /// properly. Incoming messages are ignored (commands use POST); a close ends the session.
     /// </summary>
-    private async Task RunSocketAsync(WebSocket ws, CancellationToken aborted)
+    private async Task RunSocketAsync(WebSocket ws, CancellationToken aborted, Func<CancellationToken, Task> send)
     {
         // The send loop stops on client abort or server shutdown. The receive side only stops on client
         // abort or a close frame, so on shutdown we can still send a proper close and wait for the reply.
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(aborted, _app.Lifetime.ApplicationStopping);
         using var receiveCts = CancellationTokenSource.CreateLinkedTokenSource(aborted);
-        var hits = Channel.CreateBounded<StationHit>(new BoundedChannelOptions(HitQueuePerClient) { FullMode = BoundedChannelFullMode.DropOldest });
-        void OnHit(StationHit h) => hits.Writer.TryWrite(h);
-        _host.HitLogged += OnHit;
         var receive = ReceiveUntilClosedAsync(ws, receiveCts.Token, cts);
-        try
-        {
-            var snapshots = _host.Snapshots();
-            await SendAsync(ws, new
-            {
-                type = "hello",
-                pushIntervalMs = (int)PushInterval.TotalMilliseconds,
-                scanners = snapshots,
-                hits = _host.RecentHits(DefaultHitLimit).Select(HitDto.From),
-            }, cts.Token);
-            var sent = snapshots.ToDictionary(s => s.Id, s => s.Version);
-
-            while (!cts.IsCancellationRequested && ws.State == WebSocketState.Open)
-            {
-                await Task.Delay(PushInterval, cts.Token);
-                while (hits.Reader.TryRead(out var h))
-                    await SendAsync(ws, new { type = "hit", hit = HitDto.From(h) }, cts.Token);
-                foreach (var s in _host.Snapshots())
-                {
-                    if (sent.TryGetValue(s.Id, out var v) && v == s.Version) continue;
-                    sent[s.Id] = s.Version;
-                    await SendAsync(ws, new { type = "state", scanner = s }, cts.Token);
-                }
-            }
-        }
+        try { await send(cts.Token); }
         catch (OperationCanceledException) { }
         catch (WebSocketException ex) { _log.LogDebug("WebSocket ended: {Message}", ex.Message); }
         finally
         {
-            _host.HitLogged -= OnHit;
             if (ws.State is WebSocketState.Open or WebSocketState.CloseReceived)
             {
                 var status = _app.Lifetime.ApplicationStopping.IsCancellationRequested
@@ -308,6 +311,75 @@ public sealed class StationServer : IAsyncDisposable
             catch (TimeoutException) { receiveCts.Cancel(); }
             try { await receive; } catch (Exception ex) when (ex is WebSocketException or OperationCanceledException) { }
         }
+    }
+
+    /// <summary>
+    /// Text messages {type:"audio",codec,sampleRate,channels} (before the first sound and whenever the rate
+    /// changes) and {type:"status",state,error} (whenever the scanner's audio connection changes); every
+    /// binary message is sound in that format.
+    /// </summary>
+    private static async Task SendAudioAsync(WebSocket ws, StationAudio audio, StationAudioListener listener, CancellationToken ct)
+    {
+        var rate = 0;
+        SdsStudio.Services.Audio.AudioPlayerStatus? sent = null;
+        async Task SendStatusIfChangedAsync()
+        {
+            var s = audio.Status;
+            if (sent is not null && sent.State == s.State && sent.LastError == s.LastError) return;
+            sent = s;
+            await SendAsync(ws, new { type = "status", state = s.State, error = s.LastError }, ct);
+        }
+
+        await SendStatusIfChangedAsync();
+        await foreach (var chunk in listener.Reader.ReadAllAsync(ct))
+        {
+            await SendStatusIfChangedAsync();
+            if (chunk.MuLaw.Length == 0) continue;
+            if (chunk.SampleRate != rate)
+            {
+                rate = chunk.SampleRate;
+                await SendAsync(ws, new { type = "audio", codec = AudioCodec, sampleRate = rate, channels = 1 }, ct);
+            }
+            await ws.SendAsync(chunk.MuLaw, WebSocketMessageType.Binary, true, ct);
+        }
+    }
+
+    /// <summary>
+    /// Sends {type:"hello",scanners,hits} once, then {type:"state",scanner} whenever a scanner's
+    /// snapshot changes (at most every <see cref="PushInterval"/>) and {type:"hit",hit} for each
+    /// finished hit.
+    /// </summary>
+    private async Task SendStateAsync(WebSocket ws, CancellationToken ct)
+    {
+        var hits = Channel.CreateBounded<StationHit>(new BoundedChannelOptions(HitQueuePerClient) { FullMode = BoundedChannelFullMode.DropOldest });
+        void OnHit(StationHit h) => hits.Writer.TryWrite(h);
+        _host.HitLogged += OnHit;
+        try
+        {
+            var snapshots = _host.Snapshots();
+            await SendAsync(ws, new
+            {
+                type = "hello",
+                pushIntervalMs = (int)PushInterval.TotalMilliseconds,
+                scanners = snapshots,
+                hits = _host.RecentHits(DefaultHitLimit).Select(HitDto.From),
+            }, ct);
+            var sent = snapshots.ToDictionary(s => s.Id, s => s.Version);
+
+            while (!ct.IsCancellationRequested && ws.State == WebSocketState.Open)
+            {
+                await Task.Delay(PushInterval, ct);
+                while (hits.Reader.TryRead(out var h))
+                    await SendAsync(ws, new { type = "hit", hit = HitDto.From(h) }, ct);
+                foreach (var s in _host.Snapshots())
+                {
+                    if (sent.TryGetValue(s.Id, out var v) && v == s.Version) continue;
+                    sent[s.Id] = s.Version;
+                    await SendAsync(ws, new { type = "state", scanner = s }, ct);
+                }
+            }
+        }
+        finally { _host.HitLogged -= OnHit; }
     }
 
     private static async Task ReceiveUntilClosedAsync(WebSocket ws, CancellationToken ct, CancellationTokenSource session)

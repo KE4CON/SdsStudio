@@ -1,7 +1,7 @@
 {
  "about": "Made-up station data for the web-remote picture (capture.py, scene web_remote). Field names are the station server's JSON (ScannerSnapshot and hit records, camelCase). Hit times are minutes before now.",
  "scanners": [
-  {"id": "sds200", "name": "SDS200 (shack)", "connection": "UDP 192.168.1.50", "status": "connected", "model": "SDS200", "firmware": "Version 1.27.00",
+  {"id": "sds200", "name": "SDS200 (shack)", "connection": "UDP 192.168.1.50", "status": "connected", "audioAvailable": true, "model": "SDS200", "firmware": "Version 1.27.00",
    "mode": "Scan Mode", "favoritesList": "My Local", "system": "Sample County", "department": "Fire", "channel": "Fire Dispatch",
    "frequency": "154.4150MHz", "tgid": "", "serviceType": "Fire Dispatch", "signal": 4, "volume": 12, "squelch": 3,
    "receiving": true, "channelHold": true, "departmentHold": false, "systemHold": false},

@@ -183,6 +183,8 @@ UNVERIFIED = {
     "rb_live":      ("RepeaterBook (Phase 7)", "No live call has been made: SDS Studio is not yet an approved app"),
     "srv_idsearch": ("Station server (Phase 14)", "hold/next on talkgroups in ID Search mode"),
     "srv_serialerr":("Station server (Phase 14)", "whether a serial ErrorReceived should force a reconnect"),
+    "srv_audio":    ("Station server (Phase 14)", "listening through the station has only met a simulated scanner"),
+    "srv_audiophone":("Station server (Phase 14)", "sound on real phones (iPhone and Android), with the screen locked"),
     "usb_ids":      ("Installers (Phase 16)", "SDS100/SDS200 USB product IDs are unpublished"),
     "ttyacm":       ("Installers (Phase 16)", "That the radios enumerate as /dev/ttyACM* in Serial mode."),
     "installers":   ("Installers (Phase 16)", "Windows/macOS installers, .rpm install, and signing are verified only in CI/structurally"),
@@ -1255,6 +1257,21 @@ section("16", "Station server and web remote", "The headless server and the phon
       "both"),
     I("Tap Scan, then Next.",
       "The radio resumes scanning, then steps to the next channel.", "both"),
+    I("On the SDS200's card tap Listen. Wait for a transmission.",
+      "The button turns green and reads Stop listening; the line under it goes from Connecting to the scanner's "
+      "sound… to Listening. You hear the radio on the phone, clear and without gaps, within about a second. The "
+      "SDS100's card has no Listen button.", "200", star="srv_audio"),
+    I("Keep the phone listening and tap Listen on a second phone or computer too.",
+      "Both hear the scanner at the same time.", "200", star="srv_audio"),
+    I("Tap Stop listening on both, wait 15 seconds, then listen straight from the desktop app's Audio panel (the "
+      "SDS200's own address).",
+      "The desktop app gets the sound: the station has let go of the scanner.", "200", star="audio_one"),
+    I("While listening, unplug the SDS200's Ethernet cable for 30 seconds, then plug it back in.",
+      "The line under the button turns amber (No sound from the scanner yet; trying again…); the sound returns by "
+      "itself, within about two minutes. Write how long it took.", "200", star="audio_backoff"),
+    I("Listen on an iPhone and on an Android phone; lock each screen for a minute, then unlock.",
+      "Write for each phone whether the sound went on while locked and whether it came back by itself.", "200",
+      star="srv_audiophone"),
     I("Put the radio in ID Search mode on a trunked system (owner's manual). Tap Channel, Hold on a talkgroup, "
       "then Next.",
       "The radio holds that talkgroup, then steps to the next one. Write what happened.", "both",

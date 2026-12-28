@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 
 using SdsStudio.Protocol;
+using SdsStudio.Protocol.Audio;
+using SdsStudio.Services.Audio;
 
 namespace SdsStudio.Services.Station;
 
@@ -29,6 +31,24 @@ public sealed partial record ScannerConfig
     /// <summary>Optional CSV file this scanner's hits are appended to.</summary>
     public string? HitsCsv { get; init; }
 
+    /// <summary>
+    /// Let people listen through the station (SDS200 only — the SDS100 has no network port). The scanner's audio
+    /// connection is opened only while someone is listening. False = never offer it.
+    /// </summary>
+    public bool Audio { get; init; } = true;
+    /// <summary>
+    /// The SDS200's network address for audio. Not needed with <see cref="Udp"/> (the same address is used); give
+    /// it for an SDS200 that is controlled over USB but is ALSO plugged into the network.
+    /// </summary>
+    public string? AudioHost { get; init; }
+    public int AudioPort { get; init; } = ScannerAudio.DefaultRtspPort;
+
+    /// <summary>Where this scanner's network audio is, or null when the station can't offer any.</summary>
+    internal string? EffectiveAudioHost =>
+        !Audio ? null :
+        !string.IsNullOrWhiteSpace(AudioHost) ? AudioHost.Trim() :
+        !string.IsNullOrWhiteSpace(Udp) ? Udp.Trim() : null;
+
     public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Id : Name.Trim();
 
     public string ConnectionDescription =>
@@ -49,6 +69,7 @@ public sealed partial record ScannerConfig
         var hasUdp = !string.IsNullOrWhiteSpace(Udp);
         if (hasSerial == hasUdp) errors.Add($"{label}: give exactly one connection — \"serial\" or \"udp\".");
         if (UdpPort is < 1 or > 65535) errors.Add($"{label}: udpPort must be 1-65535.");
+        if (AudioPort is < 1 or > 65535) errors.Add($"{label}: audioPort must be 1-65535.");
         if (BaudRate <= 0) errors.Add($"{label}: baudRate must be positive.");
         if (PollIntervalMs < MinimumPollIntervalMs) errors.Add($"{label}: pollIntervalMs must be at least {MinimumPollIntervalMs}.");
         return errors;
@@ -77,6 +98,15 @@ public sealed record StationHostOptions
     public TimeSpan MinimumHitDuration { get; init; } = TimeSpan.FromMilliseconds(500);
     /// <summary>A sink that hasn't finished writing a hit in this time is abandoned for that hit.</summary>
     public TimeSpan SinkWriteTimeout { get; init; } = TimeSpan.FromSeconds(10);
+    /// <summary>
+    /// How long the scanner's audio connection stays open after the last listener leaves. Our own choice: long
+    /// enough for a phone that reloads the page, short enough to free the scanner for another program.
+    /// </summary>
+    public TimeSpan AudioLinger { get; init; } = TimeSpan.FromSeconds(10);
+    /// <summary>Listeners per scanner. Our own limit — it keeps a runaway client from filling a Raspberry Pi's memory.</summary>
+    public int MaxAudioListeners { get; init; } = 20;
+    /// <summary>Audio stream options for a scanner's address. Null = the SDS200 defaults (tests use a fake server).</summary>
+    public Func<ScannerConfig, ScannerAudioPlayerOptions>? AudioOptionsFactory { get; init; }
     /// <summary>Builds the transport for a scanner. Null = <see cref="ScannerConfig.CreateTransport"/>.</summary>
     public Func<ScannerConfig, IScannerTransport>? TransportFactory { get; init; }
 }
