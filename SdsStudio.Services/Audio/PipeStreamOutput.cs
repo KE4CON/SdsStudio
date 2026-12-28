@@ -15,7 +15,7 @@ public abstract class PipeStreamOutput : IAudioStreamOutput
     private Process? _process;
     private Stream? _stdin;
 
-    /// <summary>Executable name (resolved on PATH).</summary>
+    /// <summary>Executable name (resolved on PATH) or full path.</summary>
     protected abstract string FileName { get; }
     protected abstract string BuildArguments(int sampleRateHz, string? deviceName);
     protected virtual void ConfigureEnvironment(ProcessStartInfo psi, string? deviceName) { }
@@ -109,7 +109,20 @@ public sealed class LinuxStreamOutput : PipeStreamOutput
 public sealed class MacStreamOutput : PipeStreamOutput
 {
     public const string PlayerExecutable = "play";
-    protected override string FileName => PlayerExecutable;
+    /// <summary>
+    /// Where Homebrew (Apple Silicon, then Intel) and MacPorts put programs. An app opened from Finder or the
+    /// Dock gets a short PATH without these, so PATH alone finds SoX only when started from Terminal.
+    /// </summary>
+    private static readonly string[] UsualFolders = ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"];
+
+    protected override string FileName => FindPlayer(Environment.GetEnvironmentVariable("PATH"), UsualFolders);
+
+    /// <summary>The player's full path: PATH first, then the usual folders; just its name when it is in neither.</summary>
+    internal static string FindPlayer(string? path, IEnumerable<string> usualFolders) =>
+        (path ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).Concat(usualFolders)
+            .Select(folder => Path.Combine(folder, PlayerExecutable))
+            .FirstOrDefault(File.Exists) ?? PlayerExecutable;
+
     protected override string MissingPlayerMessage =>
         "Could not start SoX 'play' for macOS audio output. Install SoX with 'brew install sox'.";
 
